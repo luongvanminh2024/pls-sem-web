@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLS-SEM (SemInR) Web — prototype</title>
+<meta name="claude:search" content="Bản mẫu bấm thử được của một web app phân tích PLS-SEM: trang chủ, tải dữ liệu khảo sát, vẽ mô hình kéo thả với biến ẩn và biến quan sát, xem kết quả theo 10 thẻ, lưu và chia sẻ bằng link, cùng trang quản trị. Giao diện sáng, xanh dương, có nút chuyển tiếng Việt và tiếng Anh. Tương tự phần mềm mô hình cấu trúc tuyến tính.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== Top bar (every screen) ===== -->
+<header class="topbar">
+  <a class="brand" href="#home">
+    <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true">
+      <circle cx="9" cy="11" r="8" fill="#1E90FF"/>
+      <line x1="17" y1="11" x2="23" y2="11" stroke="#1A1A1A" stroke-width="1.4"/>
+      <path d="M22 8 L26 11 L22 14 Z" fill="#1A1A1A"/>
+      <rect x="25.5" y="7" width="4" height="8" fill="#FFFF00" stroke="#C9B800"/>
+    </svg>
+    <span data-i18n="brand.name"></span> <small data-i18n="brand.tag"></small>
+  </a>
+  <span class="spacer"></span>
+  <div class="tb-model hidden" id="tb-model" data-i18n-title="tb.modelHint">
+    <span class="tb-label" data-i18n="tb.model"></span>
+    <input id="tb-name" aria-label="model name">
+    <span class="tb-pen" aria-hidden="true">✎</span>
+  </div>
+  <span id="topbar-extra"></span>
+  <div class="dropdown" id="acct"></div>
+  <button class="btn sm proto" id="flowmap-btn" data-i18n="proto.map"></button>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-lang="vi">VI</button><button data-lang="en">EN</button>
+  </div>
+</header>
+
+<!-- ===== M1 Home ===== -->
+<section class="screen" data-screen="home">
+  <div class="container">
+    <div class="hero">
+      <div>
+        <span class="badge blue" data-i18n="home.kicker"></span>
+        <h1 style="margin-top:14px" data-i18n="home.title"></h1>
+        <p class="lead" data-i18n="home.lead"></p>
+        <div class="actions">
+          <a class="btn primary lg" href="#upload" data-i18n="home.new"></a>
+          <button class="btn lg" id="btn-open-file" data-i18n="home.openFile"></button>
+          <input type="file" id="open-file-input" accept=".plsweb,application/json" class="hidden">
+        </div>
+        <div class="link-open">
+          <input class="input" id="share-link-input" data-i18n-ph="home.linkPh">
+          <button class="btn" id="btn-open-link" data-i18n="home.openLink"></button>
+        </div>
+      </div>
+      <div class="hero-art"><svg id="hero-svg" viewBox="0 0 960 560"></svg></div>
+    </div>
+    <div class="steps">
+      <div class="card step"><div class="num">1</div><h3 data-i18n="home.s1t"></h3><p class="muted" data-i18n="home.s1d"></p></div>
+      <div class="card step"><div class="num">2</div><h3 data-i18n="home.s2t"></h3><p class="muted" data-i18n="home.s2d"></p></div>
+      <div class="card step"><div class="num">3</div><h3 data-i18n="home.s3t"></h3><p class="muted" data-i18n="home.s3d"></p></div>
+    </div>
+    <div class="home-foot">
+      <span data-i18n="home.foot"></span>
+      <a href="#admin-login" data-i18n="home.admin"></a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== M2 Upload ===== -->
+<section class="screen" data-screen="upload">
+  <div class="container stack">
+    <div class="row">
+      <a class="btn ghost" href="#home" data-i18n="common.back"></a>
+      <h2 data-i18n="upload.title"></h2>
+    </div>
+    <div class="dropzone" id="dropzone">
+      <div class="big">⬆</div>
+      <h3 data-i18n="upload.drop"></h3>
+      <p class="muted" data-i18n="upload.formats"></p>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn primary" id="btn-pick" data-i18n="upload.pick"></button>
+        <button class="btn" id="btn-sample" data-i18n="upload.sample"></button>
+      </div>
+      <input type="file" id="data-input" accept=".xlsx,.csv,.sav" class="hidden">
+    </div>
+    <div class="proto"><span data-i18n="proto.label"></span>
+      <button data-err="text" data-i18n="upload.tryText"></button>
+      <button data-err="size" data-i18n="upload.trySize"></button>
+    </div>
+    <div id="upload-error"></div>
+    <div id="upload-result" class="hidden stack">
+      <div class="filebar">
+        <b id="file-name">mobi.csv</b>
+        <span class="badge" id="file-rows"></span>
+        <span class="badge" id="file-cols"></span>
+        <span class="badge green" data-i18n="upload.allNumeric"></span>
+      </div>
+      <div class="alert warn">
+        <span class="ico">⚠</span>
+        <div>
+          <span data-i18n="upload.imputed"></span>
+          <button class="linklike" id="btn-imputed" data-i18n="upload.seeCells"></button>
+          <ul class="imputed-list hidden" id="imputed-list"></ul>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="data" id="preview-table"></table></div>
+      <div class="row">
+        <span class="muted small" data-i18n="upload.previewNote"></span>
+        <span class="spacer"></span>
+        <button class="btn lg" id="btn-editdata2" data-i18n="editor.editData"></button>
+        <a class="btn primary lg" href="#editor" data-i18n="upload.next"></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== M3 Editor ===== -->
+<section class="screen" data-screen="editor">
+  <div class="toolbar">
+    <a class="btn ghost sm" href="#upload" data-i18n="editor.data"></a>
+    <button class="btn sm" id="btn-editdata" data-i18n="editor.editData"></button>
+    <div class="sep"></div>
+    <button class="btn icon ghost" id="btn-undo" data-i18n-title="editor.undo">↶</button>
+    <button class="btn icon ghost" id="btn-redo" data-i18n-title="editor.redo">↷</button>
+    <div class="sep"></div>
+    <button class="btn sm" id="btn-connect" data-i18n="editor.connect"></button>
+    <button class="btn sm" id="btn-moderate" data-i18n="editor.moderate"></button>
+    <button class="btn sm" id="btn-empty" data-i18n="editor.empty"></button>
+    <button class="btn sm" id="btn-hoc" data-i18n="editor.hoc"></button>
+    <span class="spacer"></span>
+    <button class="btn sm" id="btn-check" data-i18n="editor.check"></button>
+    <button class="btn sm" data-open-save data-i18n="editor.save"></button>
+    <button class="btn sm" id="btn-download" data-i18n="editor.download"></button>
+    <button class="btn primary btn-run" id="btn-run" data-i18n="editor.run"></button>
+  </div>
+  <div class="editor">
+    <aside class="panel">
+      <h4 data-i18n="editor.indicators"></h4>
+      <input class="input" id="ind-search" data-i18n-ph="editor.search" style="margin-bottom:10px">
+      <div class="small" id="ind-picked" style="color:var(--primary);font-weight:600;min-height:18px"></div>
+      <div id="ind-list"></div>
+      <p class="muted small" style="margin-top:10px" data-i18n="editor.dragHint"></p>
+    </aside>
+    <div class="canvas-wrap" id="canvas-wrap">
+      <svg id="editor-svg" viewBox="0 0 960 560"></svg>
+      <div class="canvas-hint hidden" id="canvas-hint"></div>
+      <button class="panel-toggle left" id="tg-left" data-i18n-title="editor.toggleLeft"></button>
+      <button class="panel-toggle right" id="tg-right" data-i18n-title="editor.toggleRight"></button>
+      <div class="canvas-hud">
+        <button class="btn icon sm" id="zoom-out">−</button>
+        <span class="badge" id="zoom-val">100%</span>
+        <button class="btn icon sm" id="zoom-in">+</button>
+        <button class="btn sm" id="zoom-fit" data-i18n="editor.fit"></button>
+        <button class="btn sm" id="tg-both"></button>
+      </div>
+      <div class="issues" id="issues"></div>
+    </div>
+    <aside class="panel right">
+      <div class="tabs" id="right-tabs">
+        <button class="tab on" data-rtab="props" data-i18n="editor.props"></button>
+        <button class="tab" data-rtab="opts" data-i18n="editor.opts"></button>
+        <button class="tab" data-rtab="code" data-i18n="editor.code"></button>
+      </div>
+      <div id="rtab-props" style="padding-top:14px"></div>
+      <div id="rtab-code" class="hidden" style="padding-top:14px">
+        <div class="row" style="margin-bottom:8px"><span class="small muted" id="code-stamp"></span><span class="spacer"></span>
+          <button class="icon-btn" id="code-refresh" data-i18n-title="code.refresh"></button>
+          <button class="icon-btn" id="code-copy" data-i18n-title="code.copy"></button></div>
+        <p class="small muted" style="margin-bottom:8px" data-i18n="code.hint"></p>
+        <pre class="code-pane" id="code-pre"></pre>
+      </div>
+      <div id="rtab-opts" class="hidden stack" style="padding-top:14px">
+        <div class="field"><label data-i18n="opts.boot"></label><input class="input" type="number" value="5000" id="opt-boot"><div class="hint" data-i18n="opts.bootHint"></div></div>
+        <div class="field"><label data-i18n="opts.alpha"></label><select class="input"><option>0.05</option><option>0.01</option><option>0.10</option></select></div>
+        <div class="field"><label data-i18n="opts.seed"></label><input class="input" type="number" value="123"><div class="hint" data-i18n="opts.seedHint"></div></div>
+        <div class="field"><label data-i18n="opts.ci"></label><select class="input"><option data-i18n="opts.ciPerc"></option><option data-i18n="opts.ciBca"></option></select></div>
+        <div class="field"><label data-i18n="opts.scheme"></label><select class="input"><option>Path weighting</option><option>Factor</option></select></div>
+        <div class="field"><label data-i18n="opts.analyses"></label>
+          <label class="row small"><input type="checkbox" checked> <span data-i18n="opts.aBoot"></span></label>
+          <label class="row small"><input type="checkbox" checked> <span data-i18n="opts.aPredict"></span></label>
+          <label class="row small"><input type="checkbox"> <span data-i18n="opts.aMga"></span></label>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ===== M4 Results ===== -->
+<section class="screen" data-screen="results">
+  <div class="toolbar">
+    <a class="btn ghost sm" href="#editor" data-i18n="results.edit"></a>
+    <span class="badge green" data-i18n="results.done"></span>
+    <span class="spacer"></span>
+    <button class="btn sm" data-open-save data-i18n="editor.save"></button>
+    <div class="dropdown">
+      <button class="btn primary sm" id="btn-export" data-i18n="results.export"></button>
+      <div class="menu hidden" id="export-menu">
+        <button data-export="xlsx">📊 <span data-i18n="exp.xlsx"></span></button>
+        <button data-export="docx">📄 <span data-i18n="exp.docx"></span></button>
+        <button data-export="png">🖼 <span data-i18n="exp.png"></span></button>
+        <button data-export="r">⌨ <span data-i18n="exp.r"></span></button>
+      </div>
+    </div>
+  </div>
+  <div class="container" style="padding-top:20px;max-width:1240px">
+    <div class="card diagram-card">
+      <svg id="results-svg" viewBox="0 0 960 560"></svg>
+      <div class="diag-copy"><button class="icon-btn" id="diag-copy" data-i18n-title="results.copyImg" aria-label=""></button><span class="small muted" id="diag-copy-note"></span></div>
+      <div class="diag-tools">
+        <span class="small muted" data-i18n="results.show"></span>
+        <div class="seg" id="metric-seg">
+          <button data-metric="coef" class="on" data-i18n="results.coef"></button>
+          <button data-metric="p" data-i18n="results.p"></button>
+          <button data-metric="t" data-i18n="results.t"></button>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="sw" style="background:#1E90FF;border-radius:50%"></span><span data-i18n="legend.r2"></span></span>
+      <span>0.263 (0.002) <span data-i18n="legend.label"></span></span>
+      <span><span class="sw" style="background:#FDEBEB"></span><span data-i18n="legend.red"></span></span>
+      <span><span class="sw" style="background:#FFF1D6"></span><span data-i18n="legend.amber"></span></span>
+      <span class="badge amber" data-i18n="results.demoData"></span>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="tabs" id="result-tabs" style="padding:0 10px"></div>
+      <div class="card-pad" id="result-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== M6 Shared link ===== -->
+<section class="screen" data-screen="shared">
+  <div class="container stack">
+    <div class="proto"><span data-i18n="proto.label"></span>
+      <button data-shared="ok" class="on" data-i18n="shared.stOk"></button>
+      <button data-shared="data" data-i18n="shared.stData"></button>
+      <button data-shared="missing" data-i18n="shared.stMissing"></button>
+      <button data-shared="off" data-i18n="shared.stOff"></button>
+    </div>
+    <div id="shared-body"></div>
+  </div>
+</section>
+
+<!-- ===== M7 User sign-in ===== -->
+<section class="screen" data-screen="login">
+  <div class="login card card-pad stack">
+    <h2 data-i18n="user.loginTitle"></h2>
+    <p class="muted" data-i18n="user.loginSub"></p>
+    <div id="ulogin-error"></div>
+    <div class="field"><label>Email</label><input class="input" type="email" value="lan@truong.edu.vn"></div>
+    <div class="field"><label data-i18n="admin.password"></label><input class="input" type="password" value="••••••••••"></div>
+    <button class="btn primary lg" style="width:100%" id="btn-ulogin" data-i18n="admin.login"></button>
+    <a class="btn ghost" style="width:100%" href="#home" data-i18n="user.skip"></a>
+    <p class="muted small" data-i18n="user.noSignup"></p>
+    <div class="proto"><span data-i18n="proto.label"></span><button id="btn-ulogin-fail" data-i18n="admin.tryWrong"></button><button id="btn-ulogin-locked" data-i18n="user.tryLocked"></button></div>
+  </div>
+</section>
+
+<!-- ===== M8 My models ===== -->
+<section class="screen" data-screen="my-models">
+  <div class="container" id="my-body"></div>
+</section>
+
+<!-- ===== A1 Admin login ===== -->
+<section class="screen" data-screen="admin-login">
+  <div class="login card card-pad stack">
+    <h2 data-i18n="admin.loginTitle"></h2>
+    <p class="muted" data-i18n="admin.loginSub"></p>
+    <div id="login-error"></div>
+    <div class="field"><label>Email</label><input class="input" type="email" value="admin@example.com"></div>
+    <div class="field"><label data-i18n="admin.password"></label><input class="input" type="password" value="••••••••••"></div>
+    <button class="btn primary lg" style="width:100%" id="btn-login" data-i18n="admin.login"></button>
+    <p class="muted small" data-i18n="admin.noSignup"></p>
+    <div class="proto"><span data-i18n="proto.label"></span><button id="btn-login-fail" data-i18n="admin.tryWrong"></button></div>
+  </div>
+</section>
+
+<!-- ===== A2–A5 Admin ===== -->
+<section class="screen" data-screen="admin">
+  <div class="admin">
+    <nav class="side">
+      <a href="#admin-models" data-anav="admin-models">🗂 <span data-i18n="admin.navModels"></span></a>
+      <a href="#admin-users" data-anav="admin-users">👥 <span data-i18n="admin.navUsers"></span></a>
+      <a href="#admin-stats" data-anav="admin-stats">📈 <span data-i18n="admin.navStats"></span></a>
+      <a href="#admin-settings" data-anav="admin-settings">⚙ <span data-i18n="admin.navSettings"></span></a>
+      <a href="#home" style="margin-top:24px">↩ <span data-i18n="admin.logout"></span></a>
+    </nav>
+    <main class="admin-main" id="admin-main"></main>
+  </div>
+</section>
+
+<!-- ===== Overlays ===== -->
+<div id="overlay-root"></div>
+<div class="toasts" id="toasts"></div>
+
+<!-- Prototype-only screen map -->
+<div class="card flowmap hidden" id="flowmap">
+  <a href="#home"><b>M1</b><span data-i18n="map.m1"></span></a>
+  <a href="#upload"><b>M2</b><span data-i18n="map.m2"></span></a>
+  <a href="#editor"><b>M3</b><span data-i18n="map.m3"></span></a>
+  <a href="#results"><b>M4</b><span data-i18n="map.m4"></span></a>
+  <a href="#editor?save"><b>M5</b><span data-i18n="map.m5"></span></a>
+  <a href="#shared"><b>M6</b><span data-i18n="map.m6"></span></a>
+  <a href="#login"><b>M7</b><span data-i18n="map.m7"></span></a>
+  <a href="#my-models"><b>M8</b><span data-i18n="map.m8"></span></a>
+  <a href="#admin-login"><b>A1</b><span data-i18n="map.a1"></span></a>
+  <a href="#admin-models"><b>A2</b><span data-i18n="map.a2"></span></a>
+  <a href="#admin-detail"><b>A3</b><span data-i18n="map.a3"></span></a>
+  <a href="#admin-stats"><b>A4</b><span data-i18n="map.a4"></span></a>
+  <a href="#admin-settings"><b>A5</b><span data-i18n="map.a5"></span></a>
+  <a href="#admin-users"><b>A6</b><span data-i18n="map.a6"></span></a>
+</div>
+
+<script src="i18n.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
