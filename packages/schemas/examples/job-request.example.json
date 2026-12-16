@@ -1,0 +1,140 @@
+{
+  "message": "job_request",
+  "job_id": "3f1c2a9e-7b4d-4c1e-9a2f-5d6e7f8a9b0c",
+  "analysis": "pls",
+  "model": {
+    "constructs": [
+      {
+        "id": "Image",
+        "name": "Image",
+        "type": "first_order",
+        "measurement": "reflective",
+        "indicators": [
+          "IMAG1",
+          "IMAG2",
+          "IMAG3",
+          "IMAG4",
+          "IMAG5"
+        ]
+      },
+      {
+        "id": "Expectation",
+        "name": "Expectation",
+        "type": "first_order",
+        "measurement": "reflective",
+        "indicators": [
+          "CUEX1",
+          "CUEX2",
+          "CUEX3"
+        ]
+      },
+      {
+        "id": "Value",
+        "name": "Value",
+        "type": "first_order",
+        "measurement": "reflective",
+        "indicators": [
+          "PERV1",
+          "PERV2"
+        ]
+      },
+      {
+        "id": "Satisfaction",
+        "name": "Satisfaction",
+        "type": "first_order",
+        "measurement": "reflective",
+        "indicators": [
+          "CUSA1",
+          "CUSA2",
+          "CUSA3"
+        ]
+      },
+      {
+        "id": "Complaints",
+        "name": "Complaints",
+        "type": "first_order",
+        "measurement": "reflective",
+        "indicators": [
+          "CUSCO"
+        ]
+      },
+      {
+        "id": "Loyalty",
+        "name": "Loyalty",
+        "type": "first_order",
+        "measurement": "reflective",
+        "indicators": [
+          "CUSL1",
+          "CUSL2",
+          "CUSL3"
+        ]
+      }
+    ],
+    "paths": [
+      {
+        "id": "p_img_exp",
+        "from": "Image",
+        "to": "Expectation"
+      },
+      {
+        "id": "p_img_sat",
+        "from": "Image",
+        "to": "Satisfaction"
+      },
+      {
+        "id": "p_img_loy",
+        "from": "Image",
+        "to": "Loyalty"
+      },
+      {
+        "id": "p_exp_val",
+        "from": "Expectation",
+        "to": "Value"
+      },
+      {
+        "id": "p_exp_sat",
+        "from": "Expectation",
+        "to": "Satisfaction"
+      },
+      {
+        "id": "p_val_sat",
+        "from": "Value",
+        "to": "Satisfaction"
+      },
+      {
+        "id": "p_sat_com",
+        "from": "Satisfaction",
+        "to": "Complaints"
+      },
+      {
+        "id": "p_sat_loy",
+        "from": "Satisfaction",
+        "to": "Loyalty"
+      },
+      {
+        "id": "p_com_loy",
+        "from": "Complaints",
+        "to": "Loyalty"
+      }
+    ],
+    "moderations": []
+  },
+  "run_settings": {
+    "bootstrap_samples": 2000,
+    "seed": 123,
+    "significance_level": 0.05,
+    "test_type": "two_tailed",
+    "inner_weights": "path_weighting",
+    "max_iterations": 300,
+    "stop_criterion": 7
+  },
+  "input": {
+    "kind": "sample",
+    "sample_name": "mobi"
+  },
+  "limits": {
+    "timeout_s": 600,
+    "max_bootstrap_samples": 5000
+  },
+  "created_at": "2026-12-16T00:00:00Z"
+}

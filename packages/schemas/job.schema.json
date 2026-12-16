@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/luongvanminh2024/pls-sem-web/schemas/job.schema.json",
+  "title": "Job messages between Django and the R engine, version 1",
+  "description": "Django sends a job_request to POST /v1/jobs; R answers GET /v1/jobs/{id} with job_status and GET /v1/jobs/{id}/result with job_result. The R engine never calls Django (dev/plan.md, sections 2.1 and 6). Pick a message type with `$ref: job.schema.json#/$defs/<name>`; the top level accepts any of them, told apart by `message`.",
+  "oneOf": [
+    { "$ref": "#/$defs/job_request" },
+    { "$ref": "#/$defs/job_status" },
+    { "$ref": "#/$defs/job_result" }
+  ],
+  "$defs": {
+    "job_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Created by Django; also the idempotency key, so re-sending the same job never runs it twice."
+    },
+    "job_request": {
+      "type": "object",
+      "required": ["message", "job_id", "analysis", "model", "run_settings", "input"],
+      "additionalProperties": false,
+      "properties": {
+        "message": { "const": "job_request" },
+        "job_id": { "$ref": "#/$defs/job_id" },
+        "analysis": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Registry name of the analysis plug-in, e.g. pls."
+        },
+        "model": { "$ref": "model.schema.json#/$defs/model" },
+        "run_settings": { "$ref": "model.schema.json#/$defs/run_settings" },
+        "input": {
+          "type": "object",
+          "description": "Data to analyse: a short-lived pre-signed download URL (no key needed) or a built-in sample.",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["url", "sample"] },
+            "url": { "type": "string", "format": "uri" },
+            "file_format": { "enum": ["csv", "xlsx", "sav", "json"] },
+            "sample_name": { "type": "string" },
+            "size_bytes": { "type": "integer", "minimum": 0 },
+            "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "missing_value": { "type": ["number", "string", "null"] }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "kind": { "const": "url" } } },
+              "then": { "required": ["url", "file_format"] }
+            },
+            {
+              "if": { "properties": { "kind": { "const": "sample" } } },
+              "then": { "required": ["sample_name"] }
+            }
+          ]
+        },
+        "options": {
+          "type": "object",
+          "description": "Analysis-specific options defined by each plug-in (e.g. MGA grouping column)."
+        },
+        "limits": {
+          "type": "object",
+          "description": "Server-side limits applied to this job (from app_settings).",
+          "additionalProperties": false,
+          "properties": {
+            "timeout_s": { "type": "integer", "minimum": 1 },
+            "max_bootstrap_samples": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "job_status": {
+      "type": "object",
+      "description": "R-side status. Django keeps its own state machine (queued, dispatched, running, done, error, cancelled) and maps this into it; `unknown` means R has no record (e.g. it restarted), so Django re-sends.",
+      "required": ["message", "job_id", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "message": { "const": "job_status" },
+        "job_id": { "$ref": "#/$defs/job_id" },
+        "status": { "enum": ["queued", "running", "done", "error", "cancelled", "unknown"] },
+        "progress": { "type": "number", "minimum": 0, "maximum": 100 },
+        "queue_position": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Jobs ahead of this one (queued only)."
+        },
+        "stage": {
+          "type": "string",
+          "description": "Machine label of the current step, e.g. download, estimate, bootstrap."
+        },
+        "error": {
+          "type": "object",
+          "required": ["code"],
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "description": "e.g. input_download_failed, invalid_model, timeout, internal."
+            },
+            "message": {
+              "type": "string",
+              "description": "Short technical message for logs (app_errors); never shown raw to users."
+            },
+            "params": {
+              "type": "object",
+              "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+            }
+          }
+        },
+        "received_at": { "type": "string", "format": "date-time" },
+        "started_at": { "type": "string", "format": "date-time" },
+        "finished_at": { "type": "string", "format": "date-time" }
+      },
+      "allOf": [
+        { "if": { "properties": { "status": { "const": "error" } } }, "then": { "required": ["error"] } }
+      ]
+    },
+    "job_result": {
+      "type": "object",
+      "description": "Returned by GET /v1/jobs/{id}/result. sha256 is over the UTF-8 bytes of `result` serialised exactly as sent in `result_json`.",
+      "required": ["message", "job_id", "sha256", "result_json"],
+      "additionalProperties": false,
+      "properties": {
+        "message": { "const": "job_result" },
+        "job_id": { "$ref": "#/$defs/job_id" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "result_json": {
+          "type": "string",
+          "contentMediaType": "application/json",
+          "description": "The result document (result.schema.json) as a JSON string, so the checksum is over exact bytes."
+        }
+      }
+    }
+  }
+}

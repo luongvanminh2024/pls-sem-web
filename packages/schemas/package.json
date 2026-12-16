@@ -1,0 +1,14 @@
+{
+  "name": "@pls-sem-web/schemas",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Shared JSON Schemas (model, result, job) for web, api and r-engine.",
+  "scripts": {
+    "validate": "node scripts/validate.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

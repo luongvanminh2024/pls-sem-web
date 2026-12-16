@@ -52,3 +52,11 @@ repos:
         language: system
         files: '^packages/i18n/'
         pass_filenames: false
+
+      # packages/schemas: examples must match the schemas (run `npm install` in packages/schemas first).
+      - id: schemas-validate
+        name: schemas and examples valid
+        entry: npm --prefix packages/schemas run validate
+        language: system
+        files: '^packages/(schemas|i18n)/'
+        pass_filenames: false

@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/luongvanminh2024/pls-sem-web/schemas/model.schema.json",
+  "title": "PLS-SEM (SemInR) Web model file (.plsweb), format version 1",
+  "description": "A saved model: diagram (constructs, paths, moderations, higher-order constructs), layout, run settings, and optionally data and results. Shared by web, api and r-engine. Keys are snake_case. Display text is never stored here except user-typed names.",
+  "type": "object",
+  "required": ["format", "format_version", "name", "save_level", "model", "layout", "run_settings"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "plsweb", "description": "File signature, so random JSON files are rejected." },
+    "format_version": {
+      "const": 1,
+      "description": "Bump when the format changes; older files are upgraded by the upgrader chain (dev/plan.md, section 7)."
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "app_version": { "type": "string", "description": "App build that wrote the file (informational)." },
+    "save_level": {
+      "enum": [1, 2, 3],
+      "description": "1 = diagram only, 2 = diagram + data, 3 = diagram + data + results (docs/plan.md, M5)."
+    },
+    "model": { "$ref": "#/$defs/model" },
+    "layout": { "$ref": "#/$defs/layout" },
+    "run_settings": { "$ref": "#/$defs/run_settings" },
+    "data": { "$ref": "#/$defs/data" },
+    "results": {
+      "type": "array",
+      "description": "Saved results (save_level 3 only), one document per analysis run.",
+      "items": { "$ref": "result.schema.json" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "save_level": { "const": 1 } } },
+      "then": {
+        "not": { "anyOf": [{ "required": ["results"] }] },
+        "properties": { "data": { "not": { "required": ["rows"] } } }
+      }
+    },
+    {
+      "if": { "properties": { "save_level": { "enum": [2, 3] } } },
+      "then": {
+        "required": ["data"],
+        "properties": { "data": { "required": ["rows"] } }
+      }
+    },
+    {
+      "if": { "properties": { "save_level": { "const": 2 } } },
+      "then": { "not": { "anyOf": [{ "required": ["results"] }] } }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+      "description": "Stable internal id (letters, digits, underscore). Names shown to users live in `name`."
+    },
+    "column_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Name of a data column (an indicator)."
+    },
+    "model": {
+      "type": "object",
+      "description": "The statistical model. Mapping to seminr is documented in packages/schemas/README.md.",
+      "required": ["constructs", "paths"],
+      "additionalProperties": false,
+      "properties": {
+        "constructs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/construct" }
+        },
+        "paths": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/path" }
+        },
+        "moderations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/moderation" },
+          "default": []
+        }
+      }
+    },
+    "construct": {
+      "type": "object",
+      "required": ["id", "name", "type", "measurement"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Name typed by the user, shown under the circle and used in R output."
+        },
+        "type": {
+          "enum": ["first_order", "higher_order"],
+          "description": "first_order: measured by indicators. higher_order: built from other constructs (seminr higher_composite)."
+        },
+        "measurement": {
+          "enum": ["reflective", "formative"],
+          "description": "reflective -> composite(weights = mode_A); formative -> composite(weights = mode_B). Source: Hair et al. (2021), PLS-SEM Using R."
+        },
+        "indicators": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/column_name" }
+        },
+        "dimensions": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" },
+          "description": "Ids of the lower-order constructs (higher_order only)."
+        },
+        "hoc_method": {
+          "enum": ["two_stage", "repeated_indicators"],
+          "default": "two_stage",
+          "description": "Estimation approach for a higher-order construct (seminr higher_composite `method`)."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "first_order" } } },
+          "then": {
+            "required": ["indicators"],
+            "not": { "anyOf": [{ "required": ["dimensions"] }, { "required": ["hoc_method"] }] }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "higher_order" } } },
+          "then": {
+            "required": ["dimensions"],
+            "not": { "anyOf": [{ "required": ["indicators"] }] }
+          }
+        }
+      ]
+    },
+    "path": {
+      "type": "object",
+      "required": ["id", "from", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "from": { "$ref": "#/$defs/id", "description": "Construct id (predictor)." },
+        "to": { "$ref": "#/$defs/id", "description": "Construct id (outcome)." }
+      }
+    },
+    "moderation": {
+      "type": "object",
+      "description": "A moderator arrow pointing at the middle of a path: interaction moderator x path.from -> path.to.",
+      "required": ["id", "moderator", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "moderator": { "$ref": "#/$defs/id", "description": "Construct id of the moderator." },
+        "path": { "$ref": "#/$defs/id", "description": "Id of the moderated path." },
+        "method": {
+          "enum": ["two_stage", "product_indicator", "orthogonal"],
+          "default": "two_stage",
+          "description": "seminr interaction_term `method`."
+        }
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "description": "Positions on the canvas. Purely visual; never affects the statistics.",
+      "required": ["constructs"],
+      "additionalProperties": false,
+      "properties": {
+        "constructs": {
+          "type": "object",
+          "description": "Keyed by construct id.",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "object",
+            "required": ["x", "y"],
+            "additionalProperties": false,
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "indicator_side": { "enum": ["top", "bottom", "left", "right"], "default": "left" },
+              "label_offset": {
+                "$ref": "#/$defs/point",
+                "description": "Name label offset from its default spot (user dragged it)."
+              }
+            }
+          }
+        },
+        "indicators": {
+          "type": "object",
+          "description": "Optional per-indicator positions when the user moved a yellow box; keyed by `<construct_id>/<column>`.",
+          "additionalProperties": { "$ref": "#/$defs/point" }
+        },
+        "viewport": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "zoom": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+    "run_settings": {
+      "type": "object",
+      "description": "Options from the 'Run options' tab. Limits set by the admin (A5) are enforced by the server, not here.",
+      "additionalProperties": false,
+      "properties": {
+        "bootstrap_samples": { "type": "integer", "minimum": 100, "default": 2000 },
+        "seed": { "type": "integer", "minimum": 0, "default": 123 },
+        "significance_level": { "enum": [0.01, 0.05, 0.1], "default": 0.05 },
+        "test_type": { "enum": ["two_tailed", "one_tailed"], "default": "two_tailed" },
+        "inner_weights": {
+          "enum": ["path_weighting", "path_factorial"],
+          "default": "path_weighting",
+          "description": "seminr estimate_pls `inner_weights`."
+        },
+        "max_iterations": { "type": "integer", "minimum": 1, "default": 300 },
+        "stop_criterion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15,
+          "default": 7,
+          "description": "Convergence tolerance as 10^-n (seminr `stopCriterion`)."
+        },
+        "missing_value": {
+          "type": ["number", "string", "null"],
+          "default": null,
+          "description": "Code that marks a missing value in the raw file (e.g. -99); null = empty cells only."
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "description": "Where the data came from and, at save_level >= 2, the edited data itself.",
+      "required": ["source", "columns", "n_rows"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["file", "url", "sample"] },
+            "file_name": { "type": "string" },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "Google Sheet / Excel 365 link, for 'Fetch latest data'."
+            },
+            "sample_name": { "type": "string", "description": "Built-in sample, e.g. mobi." }
+          },
+          "allOf": [
+            { "if": { "properties": { "kind": { "const": "file" } } }, "then": { "required": ["file_name"] } },
+            { "if": { "properties": { "kind": { "const": "url" } } }, "then": { "required": ["url"] } },
+            { "if": { "properties": { "kind": { "const": "sample" } } }, "then": { "required": ["sample_name"] } }
+          ]
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/column_name" }
+        },
+        "n_rows": { "type": "integer", "minimum": 0 },
+        "rows": {
+          "type": "array",
+          "description": "Row-major values after edits; null = missing. Present only at save_level >= 2.",
+          "items": {
+            "type": "array",
+            "items": { "type": ["number", "null"] }
+          }
+        },
+        "imputed_cells": {
+          "type": "array",
+          "description": "Empty cells replaced by the column mean (row is 0-based).",
+          "items": {
+            "type": "object",
+            "required": ["row", "column", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "row": { "type": "integer", "minimum": 0 },
+              "column": { "$ref": "#/$defs/column_name" },
+              "value": { "type": "number" }
+            }
+          }
+        },
+        "edits": {
+          "type": "array",
+          "description": "Log of edits made in the web editor, relative to the original file.",
+          "items": {
+            "type": "object",
+            "required": ["op"],
+            "additionalProperties": false,
+            "properties": {
+              "op": { "enum": ["set_cell", "delete_row", "add_row", "rename_column"] },
+              "row": { "type": "integer", "minimum": 0 },
+              "column": { "$ref": "#/$defs/column_name" },
+              "old_value": { "type": ["number", "string", "null"] },
+              "new_value": { "type": ["number", "string", "null"] },
+              "at": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

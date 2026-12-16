@@ -1,0 +1,474 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/luongvanminh2024/pls-sem-web/schemas/result.schema.json",
+  "title": "Analysis result, format version 1",
+  "description": "What every analysis plug-in (PLS, IPMA, NCA, CB-SEM...) returns: a list of blocks the web app renders with one shared viewer (dev/plan.md, section 7). Labels are i18n keys, never display text; construct and indicator names are data and appear as-is.",
+  "type": "object",
+  "required": [
+    "format_version",
+    "analysis",
+    "engine",
+    "created_at",
+    "blocks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {
+      "const": 1
+    },
+    "analysis": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Registry name of the analysis, e.g. pls, pls_bootstrap, ipma."
+    },
+    "engine": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "e.g. seminr"
+        },
+        "version": {
+          "type": "string"
+        },
+        "r_version": {
+          "type": "string"
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "settings_used": {
+      "$ref": "model.schema.json#/$defs/run_settings",
+      "description": "Run settings actually applied (after server limits)."
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/message"
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    }
+  },
+  "$defs": {
+    "i18n_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$",
+      "description": "Key in packages/i18n/{vi,en}.json."
+    },
+    "message": {
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Stable machine code, e.g. low_ave."
+        },
+        "key": {
+          "$ref": "#/$defs/i18n_key"
+        },
+        "params": {
+          "type": "object",
+          "description": "Values for the {placeholders} of the i18n text.",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "kind": {
+          "enum": [
+            "table",
+            "chart",
+            "r_output",
+            "diagram_overlay"
+          ]
+        },
+        "tab": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Result tab the block belongs to, e.g. basic, reliability, discriminant."
+        },
+        "title_key": {
+          "$ref": "#/$defs/i18n_key"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/message"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "table"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/table"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "chart"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/chart"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "r_output"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/r_output"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "diagram_overlay"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/diagram_overlay"
+          }
+        }
+      ],
+      "description": "Common keys; each kind adds its own (see table, chart, r_output, diagram_overlay). Unknown keys are rejected by the kind schema."
+    },
+    "table": {
+      "description": "Excel-style table. `rows` are arrays aligned with `columns`.",
+      "type": "object",
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "id": true,
+        "kind": true,
+        "tab": true,
+        "title_key": true,
+        "notes": true,
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "label_key": {
+                "$ref": "#/$defs/i18n_key",
+                "description": "Header text from i18n."
+              },
+              "label": {
+                "type": "string",
+                "description": "Header that is data, not UI text (e.g. a construct name in an HTMT matrix)."
+              },
+              "type": {
+                "enum": [
+                  "text",
+                  "number",
+                  "integer",
+                  "p_value",
+                  "percent"
+                ]
+              },
+              "decimals": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "default": 3
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "label_key"
+                ]
+              },
+              {
+                "required": [
+                  "label"
+                ]
+              }
+            ]
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Threshold colouring, e.g. AVE < 0.5 -> bad (row/col are 0-based).",
+          "items": {
+            "type": "object",
+            "required": [
+              "row",
+              "col",
+              "level"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "row": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "col": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "level": {
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad"
+                ]
+              },
+              "reason": {
+                "$ref": "#/$defs/message"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "chart": {
+      "type": "object",
+      "required": [
+        "chart_type",
+        "series"
+      ],
+      "properties": {
+        "id": true,
+        "kind": true,
+        "tab": true,
+        "title_key": true,
+        "notes": true,
+        "chart_type": {
+          "enum": [
+            "line",
+            "bar",
+            "scatter",
+            "simple_slope",
+            "histogram"
+          ]
+        },
+        "x_label_key": {
+          "$ref": "#/$defs/i18n_key"
+        },
+        "y_label_key": {
+          "$ref": "#/$defs/i18n_key"
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "points"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Data label, e.g. 'Moderator at -1 SD'."
+              },
+              "name_key": {
+                "$ref": "#/$defs/i18n_key"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "type": [
+                        "number",
+                        "string"
+                      ]
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "r_output": {
+      "type": "object",
+      "description": "Raw console output, shown exactly as RStudio prints it.",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "id": true,
+        "kind": true,
+        "tab": true,
+        "title_key": true,
+        "notes": true,
+        "command": {
+          "type": "string",
+          "description": "R call that produced the text, e.g. summary(model)."
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "estimate": {
+      "type": "object",
+      "required": [
+        "estimate"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "estimate": {
+          "type": "number"
+        },
+        "t": {
+          "type": "number"
+        },
+        "p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ci_low": {
+          "type": "number"
+        },
+        "ci_high": {
+          "type": "number"
+        }
+      }
+    },
+    "diagram_overlay": {
+      "type": "object",
+      "description": "Numbers drawn on the diagram. Keys are ids from the model (path, construct, moderation).",
+      "properties": {
+        "id": true,
+        "kind": true,
+        "tab": true,
+        "title_key": true,
+        "notes": true,
+        "paths": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/estimate"
+          }
+        },
+        "moderations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/estimate"
+          }
+        },
+        "constructs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "r2": {
+                "type": "number"
+              },
+              "r2_adj": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "indicators": {
+          "type": "object",
+          "description": "Keyed by construct id, then column name. `estimate` is a loading (reflective) or weight (formative).",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/estimate"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

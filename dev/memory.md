@@ -4,13 +4,15 @@
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(web): add VI/EN language switcher and full i18n key set (D0.3)` lên `main`.
+- Commit/push gần nhất: `feat(schemas): add versioned model, result and job schemas with mobi examples (D0.4)` lên `main`.
 
 🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
 **Xong D0.2** (16-12-2026): `apps/web` Vite 8 + React 19 + TypeScript 6.0 (`strict`, `noUncheckedIndexedAccess`), ESLint 10 (typescript-eslint `strictTypeChecked`, cấm `any`) + Prettier; lệnh `dev`, `lint`, `typecheck`, `build`, `format`. i18next đọc `packages/i18n/{vi,en}.json` qua alias `@i18n` (khoá phẳng kiểu `home.hello`, biến dạng `{n}` giống `i18n.js` của prototype). Trang chủ hiện "Xin chào". Hook pre-commit chạy ESLint/Prettier cho `apps/web`.
 
 **Xong D0.3** (16-12-2026): chuyển đủ 612 khoá từ `design/prototype-creative/i18n.js` sang `packages/i18n/vi.json`, `en.json` (giữ thứ tự gốc), thêm 7 khoá `app.*`, `home.*`, `lang.*` → 619 khoá. Nút VI/EN (`src/shared/ui/LanguageSwitcher.tsx`) nhớ lựa chọn trong localStorage khoá `plsweb.lang` (giống prototype), cập nhật `<html lang>`. Lệnh `npm run i18n:check` (trong `apps/web`) so khoá, giá trị rỗng và biến `{...}` giữa 2 file; có hook pre-commit tương ứng. Hiện nạp cả 2 file vào bundle (~60 KB); khi lớn hơn thì chuyển sang nạp theo ngôn ngữ.
+
+**Xong D0.4** (16-12-2026): `packages/schemas` gồm `model.schema.json` v1 (nội dung file `.plsweb`: model, layout, run_settings, data, results; `save_level` 1/2/3 ràng buộc có/không có `data.rows`, `results`), `result.schema.json` v1 (khối `table|chart|r_output|diagram_overlay`, nhãn là khoá i18n), `job.schema.json` (`job_request`, `job_status` có `unknown`, `job_result` mang `result_json` dạng chuỗi + sha256). Ví dụ: `mobi.plsweb` (mô hình mobi chuẩn của seminr, 6 biến ẩn, 9 đường dẫn), `mobi-moderation-hoc.plsweb`, ví dụ result/job (số minh hoạ), `examples/invalid/` phải bị từ chối. `npm run validate` (ajv 2020-12) + kiểm tra chéo (id trùng, tham chiếu, vòng lặp, cột dữ liệu, khoá i18n, sha256); hook pre-commit. Ánh xạ sang seminr ở `packages/schemas/README.md`: phản ánh = composite mode_A (không dùng PLSc).
 
 ## File trong thư mục
 
@@ -33,13 +35,16 @@
 
 ## Bước tiếp theo
 
-- **D0.4** trong `plan.md`: `packages/schemas` (`model.schema.json` v1, `result.schema.json` v1, `job.schema.json`, ví dụ `mobi.plsweb`) + lệnh kiểm tra schema. Chờ người dùng xác nhận D0.3 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.5** trong `plan.md`: `apps/r-engine` Dockerfile (`rocker/r-ver` ghim bản, `renv`), plumber `GET /health`. Cần Docker Desktop trên máy người dùng. Chờ người dùng xác nhận D0.4 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 
 - ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel, xong D0.15): nhắc người dùng (1) viết unit test cho phần đã làm, (2) chuyển từ A1 sang A2** (nhánh riêng + PR + bảo vệ `main`, chỉ gộp khi CI xanh). Người dùng dặn ngày 16-12-2026.
 
 ## Còn mở
+
+- R kiểm tra schema bằng `jsonvalidate` phải dùng engine `ajv` (schema viết theo draft 2020-12); kiểm tra lúc làm D0.6–D0.7.
+- Mô hình phản ánh đang ánh xạ composite mode_A (theo sách Hair 2021). Nếu sau này cần PLSc (`reflective()` của seminr) thì thêm giá trị mới vào `measurement` hoặc tuỳ chọn trong `run_settings`.
 
 - **TypeScript ghim bản 6.0.x, không lên 7**: typescript-eslint 8.76 chỉ hỗ trợ TS < 6.1 (kiểm tra 16-12-2026). Lên TS 7 khi typescript-eslint hỗ trợ. Vite mới mặc định dùng oxlint, ta vẫn giữ ESLint theo kế hoạch.
 
