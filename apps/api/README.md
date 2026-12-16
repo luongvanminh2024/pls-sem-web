@@ -50,6 +50,9 @@ Manual check: `python manage.py shell < devtools/try_job_state.py` (prints PASS/
 `engine_busy` (429), `resending` (R went quiet for 120 s; the job is queued again, at most 3 sends,
 then `error` with code `r_not_responding`). Logic: `analysis/services/runner.py`.
 
+After changing any request or answer shape, run `python manage.py export_openapi` (writes
+`packages/schemas/api/openapi.json`) and `npm run api:types` in `apps/web` (see apps/web/README.md).
+
 ## Run locally (Windows PowerShell)
 
 ```

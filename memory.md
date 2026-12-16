@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 00:13:29 (giờ Việt Nam, UTC+07:00) (xong D0.12b: diễn tập lỗi).
+> Cập nhật lần cuối: 17-12-2026 00:15:38 (giờ Việt Nam, UTC+07:00) (xong D0.13: kiểu TypeScript sinh từ API).
 
 ## Đang ở đâu
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | BA (phân tích, kế hoạch) | `docs/` | ✅ Xong bản kế hoạch, vẫn sửa nhỏ khi có quyết định mới | `docs/memory.md` |
 | Design (giao diện) | `design/` | 🟡 Gần xong: prototype Creative gần hoàn chỉnh | `design/memory.md` |
-| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đang code giai đoạn D0: **xong D0.1–D0.12b** (khung monorepo, giao diện `apps/web`, VI/EN, schema chung, R trong Docker, PLS mobi khớp seminr, R nhận phiếu có chữ ký và không giữ trạng thái, R chạy được trên Vercel: 2000 bootstrap 25 giây, khung Django có `/api/health` và `/api/docs`, một lệnh `docker compose` chạy cả hệ thống, bảng CSDL và máy trạng thái phiếu), tiếp theo D0.13 (sinh kiểu TypeScript từ API). Push theo từng tính năng (commit tiếng Anh), cập nhật memory sau mỗi lần push. ⏰ Bước D0.18: nhắc viết unit test + chuyển A1 → A2 | `dev/memory.md` |
+| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đang code giai đoạn D0: **xong D0.1–D0.13** (khung monorepo, giao diện `apps/web`, VI/EN, schema chung, R trong Docker, PLS mobi khớp seminr, R nhận phiếu có chữ ký và không giữ trạng thái, R chạy được trên Vercel: 2000 bootstrap 25 giây, khung Django có `/api/health` và `/api/docs`, một lệnh `docker compose` chạy cả hệ thống, bảng CSDL và máy trạng thái phiếu), tiếp theo D0.14 (GitHub Actions). Push theo từng tính năng (commit tiếng Anh), cập nhật memory sau mỗi lần push. ⏰ Bước D0.18: nhắc viết unit test + chuyển A1 → A2 | `dev/memory.md` |
 | Test (kiểm thử) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 | Deploy (đưa lên mạng) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 
@@ -28,7 +28,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: làm liền **D0.13 → D0.17** (người dùng đồng ý 17-12-2026, báo sau mỗi bước; chỉ dừng khi cần người dùng: tài khoản Supabase/Render/Sentry, khoá). Kho file ở máy và host riêng dùng SeaweedFS. Tới D0.18 thì dừng, nhắc viết unit test và chuyển A2.
+2. Dev: làm liền **D0.14 → D0.17** (người dùng đồng ý 17-12-2026, báo sau mỗi bước; chỉ dừng khi cần người dùng: tài khoản Supabase/Render/Sentry, khoá). Kho file ở máy và host riêng dùng SeaweedFS. Tới D0.18 thì dừng, nhắc viết unit test và chuyển A2.
 3. ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel): nhắc người dùng viết unit test và chuyển từ A1 sang A2** (nhánh riêng + PR).
 
 ## Cách ghi memory (cho AI)
