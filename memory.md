@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 16-12-2026 (thêm Dev).
+> Cập nhật lần cuối: 16-12-2026 (xong D0.1).
 
 ## Đang ở đâu
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | BA (phân tích, kế hoạch) | `docs/` | ✅ Xong bản kế hoạch, vẫn sửa nhỏ khi có quyết định mới | `docs/memory.md` |
 | Design (giao diện) | `design/` | 🟡 Gần xong: prototype Creative gần hoàn chỉnh | `design/memory.md` |
-| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đã có kế hoạch kỹ thuật `dev/plan.md`, chưa code. Push theo từng tính năng (commit tiếng Anh), cập nhật memory sau mỗi lần push. ⏰ Bước D0.18: nhắc viết unit test + chuyển A1 → A2 | `dev/memory.md` |
+| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đang code giai đoạn D0: **xong D0.1** (khung monorepo), tiếp theo D0.2. Push theo từng tính năng (commit tiếng Anh), cập nhật memory sau mỗi lần push. ⏰ Bước D0.18: nhắc viết unit test + chuyển A1 → A2 | `dev/memory.md` |
 | Test (kiểm thử) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 | Deploy (đưa lên mạng) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 
@@ -25,7 +25,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Bắt đầu Dev theo `dev/plan.md` mục 14, **bước D0.1**: dựng khung monorepo (giai đoạn D0 thay cho giai đoạn 0 của `docs/plan.md`). Nhớ quy tắc trong `CLAUDE.md`: mỗi lần chỉ làm một bước, xong thì dừng chờ xác nhận.
+2. Dev: chờ người dùng xác nhận D0.1, rồi làm **D0.2** (`apps/web`: Vite + React + TS, trang "Xin chào" từ i18n). Nhớ quy tắc trong `CLAUDE.md`: mỗi lần chỉ làm một bước, xong thì dừng chờ xác nhận.
 3. ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel): nhắc người dùng viết unit test và chuyển từ A1 sang A2** (nhánh riêng + PR).
 
 ## Cách ghi memory (cho AI)

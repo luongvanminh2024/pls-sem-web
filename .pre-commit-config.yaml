@@ -1,0 +1,31 @@
+# Pre-commit hooks for the monorepo (dev/plan.md, section 10).
+# Install once:  py -m pip install pre-commit  &&  pre-commit install
+# Language-specific hooks are added with each app:
+#   - ESLint + Prettier for apps/web (D0.2)
+#   - Ruff + mypy for apps/api (D0.8)
+#   - styler + lintr for apps/r-engine (D0.5)
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      # Block any .env file (except .env.example) from being committed (CLAUDE.md rule 3).
+      - id: forbid-env-files
+        name: forbid .env files
+        entry: ".env files must not be committed; use .env.example with variable names only"
+        language: fail
+        files: '(^|/)\.env(\..+)?$'
+        exclude: '(^|/)\.env\.example$'

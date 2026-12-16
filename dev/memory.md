@@ -4,9 +4,9 @@
 
 ## Trạng thái
 
-- Commit/push gần nhất: (chưa có)
+- Commit/push gần nhất: `feat(repo): scaffold monorepo skeleton (D0.1)` lên `main`.
 
-🟡 Đã có kế hoạch kỹ thuật `plan.md` (sau buổi phỏng vấn 12 câu ngày 16-12-2026). **Chưa viết dòng code nào.**
+🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
 ## File trong thư mục
 
@@ -29,13 +29,16 @@
 
 ## Bước tiếp theo
 
-- **D0.1** trong `plan.md`: dựng khung monorepo. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.2** trong `plan.md`: `apps/web` (Vite + React + TS strict, ESLint + Prettier, trang "Xin chào" lấy từ i18n). Chờ người dùng xác nhận D0.1 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 
 - ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel, xong D0.15): nhắc người dùng (1) viết unit test cho phần đã làm, (2) chuyển từ A1 sang A2** (nhánh riêng + PR + bảo vệ `main`, chỉ gộp khi CI xanh). Người dùng dặn ngày 16-12-2026.
 
 ## Còn mở
+
+- Máy người dùng **chưa có Docker** (kiểm tra 16-12-2026): cần cài Docker Desktop trước D0.5. Python gọi bằng `py` (3.15), lệnh `python` trỏ tới Microsoft Store.
+- `pre-commit` chưa cài trên máy người dùng: `py -m pip install pre-commit` rồi `pre-commit install`.
 
 - Thời gian bootstrap thật trên Render (ước 2–5 phút cho 2000 lần, n ≈ 350): đo ở D0.17 rồi ghi số vào đây.
 - Sentry cho giao diện: làm sau.

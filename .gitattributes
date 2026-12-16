@@ -1,0 +1,14 @@
+# Normalize line endings to LF in the repository (Windows checkouts included).
+* text=auto eol=lf
+
+# Binary files: never touch line endings.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.xlsx binary
+*.xls binary
+*.sav binary
+*.rds binary
+*.pdf binary
