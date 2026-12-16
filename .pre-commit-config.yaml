@@ -44,3 +44,11 @@ repos:
         language: system
         files: '^apps/web/.*\.(ts|tsx)$'
         pass_filenames: false
+
+      # packages/i18n: vi.json and en.json must have the same keys and placeholders.
+      - id: i18n-check
+        name: i18n keys match (vi/en)
+        entry: node packages/i18n/scripts/check-keys.mjs
+        language: system
+        files: '^packages/i18n/'
+        pass_filenames: false

@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "i18n:check": "node ../../packages/i18n/scripts/check-keys.mjs"
   },
   "dependencies": {
     "i18next": "27.2.13",

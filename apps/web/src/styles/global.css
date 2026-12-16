@@ -20,3 +20,37 @@ body {
   place-items: center;
   min-height: 100vh;
 }
+
+.topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+}
+
+.brand {
+  font-weight: 600;
+}
+
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lang-switch button {
+  padding: 4px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lang-switch button[aria-pressed='true'] {
+  background: #1f2937;
+  color: #fff;
+}

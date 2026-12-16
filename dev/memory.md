@@ -4,11 +4,13 @@
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(web): scaffold Vite + React + TS app with i18n greeting (D0.2)` lên `main`.
+- Commit/push gần nhất: `feat(web): add VI/EN language switcher and full i18n key set (D0.3)` lên `main`.
 
 🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
 **Xong D0.2** (16-12-2026): `apps/web` Vite 8 + React 19 + TypeScript 6.0 (`strict`, `noUncheckedIndexedAccess`), ESLint 10 (typescript-eslint `strictTypeChecked`, cấm `any`) + Prettier; lệnh `dev`, `lint`, `typecheck`, `build`, `format`. i18next đọc `packages/i18n/{vi,en}.json` qua alias `@i18n` (khoá phẳng kiểu `home.hello`, biến dạng `{n}` giống `i18n.js` của prototype). Trang chủ hiện "Xin chào". Hook pre-commit chạy ESLint/Prettier cho `apps/web`.
+
+**Xong D0.3** (16-12-2026): chuyển đủ 612 khoá từ `design/prototype-creative/i18n.js` sang `packages/i18n/vi.json`, `en.json` (giữ thứ tự gốc), thêm 7 khoá `app.*`, `home.*`, `lang.*` → 619 khoá. Nút VI/EN (`src/shared/ui/LanguageSwitcher.tsx`) nhớ lựa chọn trong localStorage khoá `plsweb.lang` (giống prototype), cập nhật `<html lang>`. Lệnh `npm run i18n:check` (trong `apps/web`) so khoá, giá trị rỗng và biến `{...}` giữa 2 file; có hook pre-commit tương ứng. Hiện nạp cả 2 file vào bundle (~60 KB); khi lớn hơn thì chuyển sang nạp theo ngôn ngữ.
 
 ## File trong thư mục
 
@@ -31,7 +33,7 @@
 
 ## Bước tiếp theo
 
-- **D0.3** trong `plan.md`: chuyển 612 khoá từ `design/prototype-creative/i18n.js` sang `packages/i18n/vi.json`, `en.json` (giữ 2 khoá đã có: `app.name`, `home.hello`); nút VI/EN nhớ lựa chọn; `npm run i18n:check`. Chờ người dùng xác nhận D0.2 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.4** trong `plan.md`: `packages/schemas` (`model.schema.json` v1, `result.schema.json` v1, `job.schema.json`, ví dụ `mobi.plsweb`) + lệnh kiểm tra schema. Chờ người dùng xác nhận D0.3 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 

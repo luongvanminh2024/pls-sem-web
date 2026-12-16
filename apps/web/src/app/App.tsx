@@ -1,12 +1,19 @@
-// Root component. For now it only renders the home greeting (step D0.2).
+// Root component: a minimal top bar with the language switcher and the home greeting.
 import { useTranslation } from 'react-i18next'
+import { LanguageSwitcher } from '../shared/ui/LanguageSwitcher'
 
-/** Application shell; routing and layout arrive in later steps. */
+/** Application shell; routing and the full layout arrive in later steps. */
 export function App() {
   const { t } = useTranslation()
   return (
-    <main className="home">
-      <h1>{t('home.hello')}</h1>
-    </main>
+    <>
+      <header className="topbar">
+        <span className="brand">{t('app.name')}</span>
+        <LanguageSwitcher />
+      </header>
+      <main className="home">
+        <h1>{t('home.hello')}</h1>
+      </main>
+    </>
   )
 }
