@@ -3,3 +3,4 @@ Django==6.1.4
 django-ninja==1.8.0
 pydantic==2.14.4
 python-dotenv==1.2.4
+psycopg[binary]==3.3.10

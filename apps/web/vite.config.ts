@@ -15,5 +15,9 @@ export default defineConfig({
   },
   server: {
     fs: { allow: [repoRoot] },
+    // Calls to /api go to Django: local runserver by default, the `api` service under docker compose.
+    proxy: {
+      '/api': { target: process.env.VITE_API_PROXY ?? 'http://localhost:8001', changeOrigin: true },
+    },
   },
 })

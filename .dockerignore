@@ -1,0 +1,11 @@
+# Build context of infra/web.Dockerfile (repository root): only apps/web and packages/i18n are needed.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.git
+apps/api
+apps/r-engine
+design
+docs
+dev

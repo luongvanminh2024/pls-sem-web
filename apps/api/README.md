@@ -47,4 +47,5 @@ With `DJANGO_DEBUG` off the server refuses to start unless `DJANGO_SECRET_KEY` i
 ```
 
 Ruff also runs as a pre-commit hook. Python: Vercel supports 3.12–3.14, so code targets 3.12.
-Database: SQLite file for now; PostgreSQL comes with docker-compose (D0.9) and the tables (D0.10).
+Database: `DATABASE_URL` (`postgres://user:password@host:5432/name`); empty means a local SQLite file.
+The whole stack, PostgreSQL included, runs with `infra/docker-compose.yml` (see `infra/README.md`).
