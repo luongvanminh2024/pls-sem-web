@@ -20,6 +20,7 @@
 - 16-12-2026: Thư mục `doc/` đổi tên thành `docs/`; mọi đường dẫn đã sửa theo.
 - 16-12-2026: Có `memory.md` ở gốc (file này) và một `memory.md` trong mỗi thư mục giai đoạn.
 - 16-12-2026: **Chốt kiến trúc Dev** sau phỏng vấn 12 câu (`dev/plan.md` mục 1): Vite + React + TS; Django Ninja 4 tầng; mọi dữ liệu qua Django (độc lập khỏi Supabase); R là dịch vụ riêng, không biết CSDL, Django chủ động hỏi R; R chạy máy bạn → Render → host riêng; monorepo; comment tiếng Anh; 3 môi trường; Sentry + bảng `app_errors`; kiểm thử A1.
+- 16-12-2026: **R không giữ trạng thái** (tính trọn trong một lần gọi, ghi tiến độ và kết quả vào kho); chọn nơi chạy R bằng `R_BACKEND=vercel|render`; thêm bước D0.7b thử R trên Vercel và D0.11b tự chuyển Vercel → Render nếu Vercel đạt (`dev/plan.md`).
 - 16-12-2026: Quy ước mới: xong mỗi tính năng đủ lớn thì commit + push lên `luongvanminh2024/pls-sem-web` (lời commit tiếng Anh) và cập nhật memory; trong lúc code chưa viết unit test.
 
 ## Bước tiếp theo

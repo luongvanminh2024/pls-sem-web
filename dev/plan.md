@@ -1,6 +1,7 @@
 # Kế hoạch Dev: PLS-SEM (SemInR) Web
 
 > Lập ngày 16-12-2026, sau buổi phỏng vấn 12 câu với người dùng (xem mục 1).
+> **Sửa 16-12-2026 (chiều):** R chuyển sang chạy **không giữ trạng thái** và chọn được nơi chạy R bằng cấu hình (`R_BACKEND=vercel|render`), có thể tự chuyển Vercel → Render khi lỗi (mục 1 dòng 5c, mục 2.1, 6, 12a, 14). Người dùng đồng ý.
 > File này nói **làm bằng gì, chia code thế nào, làm theo thứ tự nào**. Còn **làm cái gì** (màn hình, chức năng, dữ liệu) vẫn nằm ở `../docs/plan.md`; giao diện theo `../design/design-creative.md` và prototype `../design/prototype-creative/`.
 > Quy tắc làm việc giữ nguyên như `../CLAUDE.md`: mỗi lần chỉ làm **một bước**, xong thì báo kết quả, hướng dẫn kiểm tra, rồi **dừng chờ xác nhận**.
 
@@ -15,7 +16,8 @@
 | 3 | API Django | **Django Ninja** + chia **4 tầng**: API → Service → Repository → Adapter | Tự sinh tài liệu API và kiểu TypeScript; đổi nhà cung cấp chỉ đổi adapter |
 | 4 | Giao diện có gọi thẳng Supabase không | **Không. Mọi dữ liệu đi qua Django.** Riêng cửa sổ đăng nhập Google/Microsoft/email dùng Supabase Auth qua một adapter phía giao diện | Độc lập khỏi Supabase; quyền chỉ nằm một nơi |
 | 5 | Máy R chạy ở đâu | **Phát triển: máy bạn (Docker) → thử nghiệm: Render Free (không cần thẻ) → chính thức: host riêng của bạn (luôn bật)**. Code giữ sẵn khả năng chạy Cloud Run | Một hộp Docker chạy mọi nơi, chỉ đổi `.env` |
-| 6 | Django gọi R thế nào | **R là dịch vụ web riêng (`plumber` + `mirai`), không biết gì về CSDL, không gọi về Django.** Django phát phiếu việc kèm link tải có hạn để R lấy dữ liệu (không cần khoá); R giữ trạng thái và kết quả tạm; **Django hỏi R** khi trình duyệt hỏi tiến độ, rồi tự cất kết quả vào kho. R chỉ biết một khoá: `HMAC_SECRET` | Đổi CSDL/kho/Supabase thì R không phải sửa gì |
+| 5c | Chạy R trên Vercel *(16-12-2026)* | **Thử thêm Vercel (chạy ảnh Docker, đang beta)**. Chọn nơi chạy R bằng cấu hình `R_BACKEND=vercel\|render`. Nếu thử Vercel đạt (D0.7b) thì thêm `FallbackRClient`: gửi Vercel trước, lỗi/quá tải/quá 5 phút thì gửi lại cùng phiếu sang Render. Lưu ý: Vercel Hobby chỉ có **4 giờ CPU/tháng cho cả tài khoản** (giao diện + Django + R dùng chung), 1 vCPU, 2 GB, tối đa 300 giây/lần gọi; vượt thì bị tạm dừng tới 30 ngày | Vercel không ngủ như Render; Render là đường lui cho việc dài |
+| 6 | Django gọi R thế nào | *(sửa 16-12-2026)* **R là dịch vụ web riêng (`plumber` + `mirai`), không biết gì về CSDL, không gọi về Django, không giữ trạng thái.** Mỗi phiếu được tính **trọn trong một lần gọi** `POST /v1/run`. Django gửi kèm các link có hạn: link tải dữ liệu, link ghi `progress.json`, link ghi `result.json`. R tải dữ liệu, tính, ghi tiến độ và kết quả **thẳng vào kho** qua các link đó, rồi trả lời `done` + sha256. R không giữ hàng đợi hay kết quả trong bộ nhớ. R chỉ biết một khoá: `HMAC_SECRET` | Chạy giống nhau trên Vercel và Render; R khởi động lại hay ngủ cũng không mất gì vì mọi thứ đã nằm trong kho |
 | 6b | Microservice | **Không tách microservice.** Django là một khối chia module rõ ràng (mỗi app Django một module) + R là một dịch vụ riêng. Module nào cần (ví dụ crawl/text mining) thì tách sau | 300 người thì microservice chỉ thêm việc vận hành |
 | 7 | Mẫu thiết kế | **Kiểu "cắm thêm phương pháp" dựng từ đầu** (mục 7) | IPMA, NCA, CB-SEM… thêm vào không sửa code cũ |
 | 8 | Kho code | **Một kho duy nhất (monorepo)** ngay trong thư mục dự án | Định dạng chung dùng chung, một commit sửa được cả 3 phần |
@@ -43,15 +45,19 @@
    (không gọi về Django, không biết CSDL; chỉ biết HMAC_SECRET)
 ```
 
-### 2.1 Luồng bấm "Chạy" (phiếu việc, Django chủ động hỏi R)
-1. Giao diện gọi `POST /api/v1/jobs` (loại phân tích, mô hình, tuỳ chọn).
-2. Django (Service) kiểm tra quyền, giới hạn lượt chạy, giới hạn bootstrap; ghi một dòng `jobs` trạng thái `queued` (**CSDL là sổ gốc**); tạo link tải có hạn cho file dữ liệu; gửi phiếu sang R kèm `job_id` (dùng làm khoá chống chạy trùng); **trả lời ngay** `{job_id}`. Nếu R chưa trả lời (đang ngủ, lỗi mạng) thì phiếu vẫn `queued`, sẽ gửi lại ở lần hỏi sau.
-3. R nhận phiếu, đưa vào hàng đợi `mirai` (số việc chạy cùng lúc = `R_WORKERS`), tải dữ liệu theo link, tính, ghi tiến độ và kết quả vào thư mục tạm của R (giữ `R_RESULT_TTL_MIN` phút).
-4. Giao diện hỏi `GET /api/v1/jobs/{id}` (2 giây/lần trong 30 giây đầu, sau đó 5 giây/lần). Django hỏi R `GET /v1/jobs/{id}` và trả về: tiến độ, "Đang xếp hàng, còn N việc phía trước", hoặc "Đang khởi động máy tính toán…". Việc Django hỏi đều đặn cũng giữ R trên Render không ngủ giữa chừng.
-5. R báo `done`: Django lấy kết quả `GET /v1/jobs/{id}/result`, kiểm tra mã băm (sha256) khớp, cất `result.json` vào kho, cập nhật `jobs` + ghi `runs` (không chứa dữ liệu), rồi báo R xoá bản tạm. R báo `error`: Django ghi `app_errors` và trả thông báo dễ hiểu (từ file ngôn ngữ).
+### 2.1 Luồng bấm "Chạy" (phiếu việc, R không giữ trạng thái) *(sửa 16-12-2026)*
+1. Giao diện gọi `POST /api/v1/jobs` (loại phân tích, mô hình, tuỳ chọn). Django (Service) kiểm tra quyền, giới hạn lượt chạy, giới hạn bootstrap; ghi một dòng `jobs` trạng thái `queued` (**CSDL là sổ gốc**); **trả lời ngay** `{job_id}`.
+2. Giao diện gọi tiếp `POST /api/v1/jobs/{id}/run`. Django chọn máy R (`R_BACKEND`, hoặc `FallbackRClient`), ghi `backend` vào phiếu, tạo 3 link có hạn (tải dữ liệu; ghi `jobs/{id}/progress.json`; ghi `jobs/{id}/result.json`), rồi gọi R `POST /v1/run` và **giữ kết nối chờ** R trả lời. Lúc chờ, Django gần như không tốn giờ CPU (Vercel chỉ tính CPU khi code chạy, không tính lúc chờ mạng).
+3. R tính trong chính lời gọi đó (dùng `mirai` để chạy phần tính ở tiến trình phụ, nên `/health` vẫn trả lời được; số việc cùng lúc tối đa `R_WORKERS`, quá thì trả `429 busy`). Cứ vài phần trăm R ghi đè `progress.json` (dạng `job_status`). Xong thì ghi `result.json`, ghi `progress.json` lần cuối `done` + sha256, và trả lời Django `done` + sha256. Lỗi thì ghi `progress.json` trạng thái `error` + mã lỗi và trả lời lỗi.
+4. Trong lúc đó giao diện hỏi `GET /api/v1/jobs/{id}` (2 giây/lần trong 30 giây đầu, sau đó 5 giây/lần). Django đọc `progress.json` trong kho (không hỏi R) và trả về tiến độ, hoặc "Đang khởi động máy tính toán…" khi chưa có tiến độ.
+5. Khi thấy `done` (từ lời trả lời của R **hoặc** từ `progress.json`, tuỳ cái nào tới trước), Django kiểm tra sha256 của `result.json`, cập nhật `jobs` + ghi `runs` (không chứa dữ liệu). Gặp `error`: ghi `app_errors` và trả thông báo dễ hiểu (từ file ngôn ngữ).
 6. Giao diện thấy `done` thì lấy kết quả qua `GET /api/v1/jobs/{id}/result` (Django trả link tải có hạn từ kho).
 
-Lợi ích: không chạm giới hạn 5 phút của Vercel, Django tốn rất ít giờ CPU, nhiều người chạy cùng lúc thì xếp hàng thay vì lỗi, R không cần biết gì ngoài một khoá.
+**Chống chạy trùng:** R ghi vào đúng các đường dẫn của `job_id`, chạy lại chỉ ghi đè cùng chỗ. Django chỉ gửi lại khi `progress.json` không đổi quá một khoảng thời gian (R chết giữa chừng), tối đa 2 lần.
+
+**Việc dài hơn 5 phút:** Django trên Vercel chỉ giữ kết nối được 300 giây. R trên **Render** vẫn tính tiếp khi Django ngắt kết nối và tự ghi kết quả vào kho, nên việc dài vẫn xong (giao diện thấy qua `progress.json`). R trên **Vercel** bị cắt ở 300 giây, nên việc dài phải chạy Render (`FallbackRClient` lo việc này).
+
+Lợi ích: không chạm giới hạn 5 phút của Django, Django tốn rất ít giờ CPU, R không giữ gì nên đổi nơi chạy R (Vercel, Render, host riêng) chỉ là đổi cấu hình.
 
 ### 2.2 Luồng tải file dữ liệu (link tải lên có hạn)
 Vercel chỉ nhận yêu cầu tối đa 4,5 MB, nên file không đi xuyên qua Django:
@@ -142,7 +148,7 @@ src/
 | `AuthVerifier` (kiểm tra JWT, lấy user id) | `SupabaseJwtVerifier` (JWKS), `DevFakeAuth` (chỉ bật ở máy) | `AllauthVerifier` (tự host) |
 | `AuthAdmin` (tạo/khoá tài khoản) | `SupabaseAuthAdmin` (khoá quản trị chỉ ở `.env`) | Django allauth |
 | `ObjectStorage` (link tải lên/tải xuống có hạn, xoá) | `S3Storage` (Supabase Storage chuẩn S3, MinIO) | GCS, AWS S3, R2 |
-| `ComputeClient` (gửi phiếu, hỏi trạng thái, lấy/xoá kết quả) | `HttpRClient` (HMAC, thời hạn chờ, thử lại, cầu dao) | `PubSubDispatcher` / `SqsDispatcher` khi đông |
+| `ComputeClient` (gửi phiếu `run`, kiểm tra sức khoẻ) | `HttpRClient` (HMAC, thời hạn chờ, thử lại, cầu dao), một bản cho mỗi nơi chạy R; chọn bằng `R_BACKEND=vercel\|render`. Sau D0.7b nếu Vercel đạt: `FallbackRClient` bọc hai `HttpRClient` (Vercel trước, Render sau) | `PubSubDispatcher` / `SqsDispatcher` khi đông |
 | `SheetFetcher` (lấy Google Sheet / Excel 365) | gọi R đọc (R trước) | |
 | `ErrorReporter` | `SentryReporter` + `DbErrorReporter` | |
 
@@ -156,15 +162,16 @@ Chọn adapter bằng biến môi trường (ví dụ `AUTH_BACKEND=supabase|dev
 ## 6. Dịch vụ R (`apps/r-engine`)
 
 - **Nền:** `rocker/r-ver` ghim phiên bản (ví dụ 4.5.x), thư viện khoá bằng `renv.lock` để máy nào cũng ra cùng số. Gói: `seminr`, `plumber`, `mirai`, `jsonlite`, `readxl`, `haven`, `openxlsx`, `digest` (HMAC), `jsonvalidate`. Gói của phương pháp sau (`NCA`, `QCA`, `blavaan`, `metaSEM`, `car`) **chưa cài** cho tới khi cần.
-- **Cửa (endpoint), tất cả trừ `/health` đều đòi chữ ký HMAC:** `GET /health`; `POST /v1/jobs` (nhận phiếu; cùng `job_id` gửi lại thì trả trạng thái cũ, không chạy lại); `GET /v1/jobs/{id}` (trạng thái, tiến độ, vị trí trong hàng, lỗi; phiếu không biết thì trả `unknown`); `GET /v1/jobs/{id}/result` (kết quả + sha256); `DELETE /v1/jobs/{id}`; `POST /v1/read-data` (đọc xlsx/csv/sav, trả xem trước) dùng cho bước 1.1.
-- **R không gọi ra ngoài**, trừ việc tải file dữ liệu theo link có hạn có sẵn trong phiếu (không cần khoá). Không giữ mật khẩu CSDL hay khoá kho.
+- **Cửa (endpoint), tất cả trừ `/health` đều đòi chữ ký HMAC** *(sửa 16-12-2026: không giữ trạng thái)*: `GET /health`; `POST /v1/run` (nhận phiếu kèm các link có hạn, tính trọn trong lời gọi, ghi `progress.json` và `result.json` vào kho, trả `done` + sha256 hoặc lỗi; bận thì `429`); `POST /v1/bench` (chỉ bật khi `BENCH_ENABLED=true`: chạy mobi với N lần bootstrap, trả thời gian và bộ nhớ, không cần kho; dùng để đo ở D0.7b, D0.17); `POST /v1/read-data` (đọc xlsx/csv/sav, trả xem trước) dùng cho bước 1.1. **Không còn** `GET/DELETE /v1/jobs/{id}` vì R không giữ phiếu.
+- **Định dạng `job.schema.json` sửa ở D0.7:** `job_request` thêm `output` (link ghi tiến độ, link ghi kết quả); `job_status` là nội dung `progress.json` và lời trả lời của `/v1/run` (thêm `sha256` khi `done`); bỏ `job_result` (kết quả nằm trong kho).
+- **R không gọi ra ngoài**, trừ việc dùng các link có hạn có sẵn trong phiếu (tải dữ liệu, ghi tiến độ, ghi kết quả; không cần khoá). Không giữ mật khẩu CSDL hay khoá kho.
 - **Gói cắm phương pháp:**
 ```
 R/
 ├─ api.R            # plumber routes (mỏng)
-├─ jobs.R           # mirai queue, progress, result retention (no outbound calls)
+├─ jobs.R           # run one job: mirai worker, progress + result upload via pre-signed URLs
 ├─ security.R       # kiểm tra chữ ký HMAC
-├─ io.R             # download input via pre-signed URL
+├─ io.R             # download input / upload progress and result via pre-signed URLs
 ├─ registry.R       # đăng ký phương pháp
 └─ analyses/
    ├─ pls/          # validate(), run(), to_result()
@@ -173,7 +180,8 @@ R/
    └─ (sau) ipma/, nca/, ann/, fsqca/, cbsem/, bayes/, masem/, anova/
 tests/testthat/     # golden numbers for mobi (written from D0.18)
 ```
-- **Cấu hình qua `.env`:** `R_WORKERS` (Render = 1, host riêng = số nhân − 1), `SEMINR_CORES` (Render = 1 để không tràn 512 MB), `BOOT_MAX`, `JOB_TIMEOUT_S`, `R_RESULT_TTL_MIN`, `HMAC_SECRET`. Không có khoá nào khác.
+- **Cấu hình qua `.env`:** `R_WORKERS` (Render = 1, Vercel = 1, host riêng = số nhân − 1), `SEMINR_CORES` (Render = 1 để không tràn 512 MB), `BOOT_MAX`, `JOB_TIMEOUT_S` (Vercel ≤ 290), `PROGRESS_EVERY_PCT`, `BENCH_ENABLED`, `HMAC_SECRET`. Không có khoá nào khác. (`R_RESULT_TTL_MIN` bỏ vì R không giữ kết quả.)
+- **Phía Django:** `R_BACKEND=vercel|render|fallback`, `R_VERCEL_URL`, `R_RENDER_URL`.
 
 ---
 
@@ -224,7 +232,7 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
 ## 8. Cơ sở dữ liệu và khả năng đổi khỏi Supabase
 
 - **Cấu trúc bảng do Django migrations quản lý** (không tạo bảng bằng tay trong Supabase). Bảng nghiệp vụ như `../docs/plan.md` mục 4 (`models`, `runs`, `app_settings`, `profiles`), thêm:
-  - `jobs`: id (cũng là khoá chống chạy trùng gửi cho R), analysis, status (`queued|dispatched|running|done|error|cancelled`), progress, model_id, owner_id, input_path, result_path, result_sha256, dispatch_attempts, last_seen_at (lần cuối R trả lời về phiếu), error_code, created_at, started_at, finished_at.
+  - `jobs`: id (cũng là khoá chống chạy trùng gửi cho R), analysis, status (`queued|dispatched|running|done|error|cancelled`), progress, model_id, owner_id, input_path, result_path, result_sha256, dispatch_attempts, last_seen_at (lần cuối thấy `progress.json` đổi), backend (`vercel|render`, nơi đang chạy phiếu; *thêm 16-12-2026*), error_code, created_at, started_at, finished_at.
   - `app_errors`: id, created_at, source (`web|api|r`), code, message, job_id, user_id (nếu có), context (JSON, **không chứa dữ liệu khảo sát**).
   - `datasets` (thông tin file trong kho: đường dẫn, kích thước, chủ sở hữu, hết hạn).
 - **Luật để đổi CSDL dễ:** chỉ dùng tính năng có ở PostgreSQL chuẩn qua ORM; bảng của mình chỉ trỏ tới `profiles.id` (cùng giá trị id với tài khoản Supabase) chứ **không trỏ thẳng vào `auth.users`**; kết quả lớn lưu thành file trong kho.
@@ -242,7 +250,7 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
 | Môi trường | CSDL | Kho file | Đăng nhập | R | Giao diện + Django |
 |---|---|---|---|---|---|
 | **Máy bạn** | PostgreSQL (Docker) | MinIO (Docker) | `DevFakeAuth` (chọn nhanh người dùng thử A, B, admin) | Docker | Vite dev + `runserver`, hoặc `docker compose up` |
-| **Thử nghiệm** | Supabase dự án `test` | Supabase Storage | Supabase Auth (Google, Microsoft, email) | Render Free | Vercel (bản xem trước) |
+| **Thử nghiệm** | Supabase dự án `test` | Supabase Storage | Supabase Auth (Google, Microsoft, email) | Render Free hoặc Vercel (`R_BACKEND`) | Vercel (bản xem trước) |
 | **Chính thức** | Supabase dự án `prod` (sau có thể chuyển host riêng) | Supabase Storage | Supabase Auth | Render → **host riêng** | Vercel chính |
 
 - Mỗi phần có `.env.example` chỉ ghi **tên** biến, không ghi giá trị. `.env` nằm trong `.gitignore` (luật 3 của `CLAUDE.md`). Biến thật đặt trong phần cài đặt của Vercel/Render/host.
@@ -318,14 +326,15 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
 |---|---|---|---|
 | Trình duyệt ↔ Django (mạng người dùng chập chờn, mất wifi) | Gọi API thất bại | TanStack Query báo lỗi, sự kiện `offline` của trình duyệt | Tự thử lại (3 lần, chờ tăng dần); hiện dải "Mất kết nối, đang thử lại…"; **tự lưu bản nháp** sơ đồ và dữ liệu đã sửa vào bộ nhớ trình duyệt (localStorage/IndexedDB) nên không mất công vẽ; có mạng lại thì tiếp tục hỏi phiếu việc, vì phiếu vẫn chạy ở máy chủ |
 | Tải file lên kho bị đứt | File thiếu hoặc không có | Django kiểm tra file tồn tại và đúng kích thước khi nhận "tải xong" | Xin link mới, tải lại; file dở tự bị dọn |
-| Django → R: R đang ngủ (Render) hoặc đang khởi động | Không trả lời trong thời hạn chờ | Thời hạn chờ kết nối 5 giây | Phiếu giữ `queued`; giao diện hiện "Đang khởi động máy tính toán…"; lần hỏi sau Django gửi lại phiếu (cùng `job_id` nên R không chạy trùng) |
-| Django → R: đứt giữa chừng khi gửi phiếu | Không biết R đã nhận chưa | Không nhận được trả lời | Gửi lại cùng `job_id`; R thấy đã có thì chỉ trả trạng thái (**chống chạy trùng**) |
-| R khởi động lại giữa lúc tính (Render ngủ, sập, cập nhật) | R trả `unknown` cho phiếu | Lần hỏi tiếp theo | Django gửi lại phiếu, tối đa 2 lần (`dispatch_attempts`); quá thì báo lỗi "Máy tính toán vừa khởi động lại, vui lòng bấm Chạy lại", ghi `app_errors` |
-| Lấy kết quả từ R bị đứt hoặc hỏng | Thiếu hoặc sai nội dung | So mã băm sha256 do R gửi kèm | Lấy lại (R giữ kết quả `R_RESULT_TTL_MIN` phút, chỉ xoá khi Django đã cất xong) |
+| Django → R: R đang ngủ (Render) hoặc đang khởi động | Không trả lời trong thời hạn chờ | Thời hạn chờ kết nối 5 giây | Phiếu giữ `queued`; giao diện hiện "Đang khởi động máy tính toán…"; lần hỏi sau Django gửi lại phiếu (cùng `job_id`, ghi đè cùng chỗ trong kho). Có `FallbackRClient` thì gửi luôn sang nơi còn lại |
+| Django → R: R bận (`429`) hoặc Vercel cắt ở 300 giây | Trả lỗi bận / hết giờ | Mã trả về | `FallbackRClient` gửi sang Render, ghi `backend` mới vào phiếu; không có fallback thì giữ `queued` và thử lại sau |
+| Django → R: đứt giữa chừng khi đang chờ R | Không biết R còn tính không | Kết nối đóng | Không gửi lại ngay: đọc `progress.json`; còn tăng thì chờ (R trên Render vẫn tính tiếp), đứng yên quá lâu thì mới gửi lại (**chống chạy trùng**) |
+| R khởi động lại giữa lúc tính (Render ngủ, sập, cập nhật) | `progress.json` đứng yên | Lần hỏi tiếp theo thấy `updated_at` quá cũ | Django gửi lại phiếu, tối đa 2 lần (`dispatch_attempts`); quá thì báo lỗi "Máy tính toán vừa khởi động lại, vui lòng bấm Chạy lại", ghi `app_errors` |
+| `result.json` trong kho bị thiếu hoặc hỏng | Thiếu hoặc sai nội dung | So mã băm sha256 do R trả về / ghi trong `progress.json` | Gửi lại phiếu (tính lại); ghi `app_errors` |
 | R liên tục lỗi hoặc không với tới | Nhiều lần thất bại liên tiếp | Đếm lỗi trong 1 phút | **Cầu dao**: Django ngừng gửi việc mới trong 1 phút, giao diện hiện "Máy tính toán tạm thời bận, thử lại sau ít phút" thay vì để phiếu chất đống; ghi `app_errors` + Sentry |
 | R tải file dữ liệu theo link bị đứt | Lỗi khi đọc dữ liệu | R ghi lỗi `input_download_failed` | R tự thử lại 3 lần; vẫn lỗi thì phiếu `error`, Django tạo link mới và gửi lại một lần |
 | Django ↔ CSDL/kho (Supabase tạm dừng, mạng nhà cung cấp lỗi) | Yêu cầu lỗi | Ngoại lệ kết nối, cron đánh thức thất bại | Thử lại ngắn; trả thông báo "Hệ thống đang bảo trì"; Sentry báo email |
-| Phiếu bị bỏ rơi (người dùng đóng tab, không ai hỏi nữa) | Phiếu kẹt `running` | Cron hằng ngày thấy `last_seen_at` quá cũ | Cron hỏi R lần cuối: xong thì cất kết quả, không thì đánh dấu lỗi, ghi `app_errors` |
+| Phiếu bị bỏ rơi (người dùng đóng tab, không ai hỏi nữa) | Phiếu kẹt `running` | Cron hằng ngày thấy `last_seen_at` quá cũ | Cron đọc `progress.json` lần cuối: `done` thì ghi nhận kết quả, không thì đánh dấu lỗi, ghi `app_errors` |
 
 **Quy tắc chung khi code mọi lời gọi qua mạng:** luôn có thời hạn chờ (kết nối 5 giây, đọc 30 giây); chỉ tự thử lại những việc an toàn khi làm lại (hỏi trạng thái, tải file, gửi phiếu có `job_id`); thử lại có chờ tăng dần + ngẫu nhiên; mọi lỗi mạng đi qua một hàm chung để ghi `app_errors`; thông báo cho người dùng lấy từ file ngôn ngữ.
 
@@ -356,22 +365,24 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
 | D0.4 | `packages/schemas`: `model.schema.json` v1, `result.schema.json` v1, `job.schema.json`, ví dụ `mobi.plsweb` | Lệnh kiểm tra schema báo ví dụ hợp lệ; sửa sai một trường thì báo lỗi chỉ rõ chỗ |
 | D0.5 | `apps/r-engine`: Dockerfile (`rocker/r-ver` ghim bản, `renv`), plumber `GET /health` | `docker build` + `docker run`, mở `/health` thấy `ok` |
 | D0.6 | R: gói cắm `analyses/pls` với `validate/run/to_result`, chạy mô hình mẫu `mobi` | Hệ số đường dẫn khớp với chạy seminr trực tiếp trong RStudio (so tay, 3 chữ số thập phân) |
-| D0.7 | R: chế độ phiếu việc: `POST /v1/jobs` (HMAC, chống chạy trùng theo `job_id`), hàng đợi `mirai`, `GET /v1/jobs/{id}`, `GET /v1/jobs/{id}/result` (kèm sha256), `DELETE`, giữ kết quả theo `R_RESULT_TTL_MIN` | Gửi phiếu không có chữ ký thì bị từ chối (401); gửi đúng thì tiến độ chạy từ 0 tới 100; gửi cùng phiếu 2 lần thì chỉ chạy 1 lần; gửi 3 phiếu khi `R_WORKERS=1` thì thấy 2 phiếu xếp hàng; hỏi phiếu lạ thì trả `unknown` |
+| D0.7 | *(sửa 16-12-2026)* R **không giữ trạng thái**: `POST /v1/run` (HMAC, tính trong `mirai`, ghi `progress.json` và `result.json` qua link có hạn, trả `done` + sha256), `429` khi đủ `R_WORKERS`, `POST /v1/bench`; sửa `job.schema.json` theo mục 6. Thử bằng một MinIO tạm chạy Docker | Gửi phiếu không có chữ ký thì bị từ chối (401); gửi đúng thì `progress.json` trong MinIO tăng từ 0 tới 100 và có `result.json`, sha256 khớp; gửi cùng phiếu 2 lần chỉ ghi đè cùng chỗ; khi đang chạy 1 phiếu với `R_WORKERS=1` thì phiếu thứ hai nhận `429`; `/health` vẫn trả lời trong lúc tính |
+| D0.7b | **Thử R trên Vercel** (ảnh Docker, beta): đưa ảnh lên Vercel, gọi `/v1/bench` mobi 2000 và 5000 lần bootstrap; ghi thời gian, bộ nhớ, giờ CPU tiêu tốn, cỡ ảnh có lọt giới hạn không, thời gian khởi động nguội | Bảng số đo ghi vào `dev/memory.md`. **Đạt** khi: 2000 lần xong dưới ~250 giây, không tràn 2 GB, ảnh được nhận. Không đạt thì R chỉ chạy Render, bỏ qua D0.11b |
 | D0.8 | `apps/api`: Django + Ninja, khung 4 tầng và các app (mục 5.2), `GET /api/health`, Ruff + mypy, tài liệu API tự sinh | Mở `/api/health` thấy `ok`; mở `/api/docs` thấy tài liệu API |
 | D0.9 | `infra/docker-compose.yml`: PostgreSQL, MinIO, r-engine, api, web | Một lệnh `docker compose up`: mở web thấy "Xin chào", `/api/health` ok, trang quản lý MinIO mở được |
 | D0.10 | Bảng `profiles` (tối thiểu), `jobs`, `runs`, `app_errors`, `app_settings` qua Django migrations + repository; máy trạng thái phiếu việc (`job_state.py`) + bộ phát sự kiện `job_finished`/`job_failed` (mục 7a) | `migrate` xong thấy đủ bảng trong PostgreSQL ở máy; thử bằng lệnh `manage.py shell`: chuyển hợp lệ chạy được, chuyển sai bị chặn; phát `job_failed` thì có thêm một dòng `app_errors` |
 | D0.11 | Adapter: `S3Storage`, `HttpRClient` (thời hạn chờ, thử lại, cầu dao), `DevFakeAuth`, `DbErrorReporter`; lắp ở `core/container.py` | Xin link tải lên rồi đẩy thử 1 file vào MinIO thành công; `DevFakeAuth` từ chối chạy khi `DEBUG=False` |
-| D0.12 | Nối trọn vòng: nút tạm "Chạy mẫu mobi" trên giao diện → Django tạo phiếu → R tính → giao diện hỏi Django, Django hỏi R → xong thì Django lấy kết quả, kiểm sha256, cất vào MinIO → giao diện hiện hệ số + thanh tiến độ | Bấm nút thấy thanh tiến độ rồi hệ số đúng như D0.6; bảng `runs` thêm 1 dòng, không chứa dữ liệu |
-| D0.12b | **Diễn tập lỗi mạng** (mục 12a) bằng `docker compose`: tắt R rồi bấm Chạy; tắt R giữa lúc tính; ngắt mạng trình duyệt; làm hỏng kết quả | Tắt R: thấy "Đang khởi động máy tính toán…", bật lại thì phiếu tự chạy xong. Tắt R giữa chừng: phiếu tự gửi lại, quá 2 lần thì thấy thông báo "bấm Chạy lại" và một dòng `app_errors`. Ngắt mạng trình duyệt: thấy dải "Mất kết nối", có mạng lại thì kết quả hiện, sơ đồ không mất. Không trường hợp nào chạy trùng |
+| D0.11b | *(chỉ khi D0.7b đạt)* `FallbackRClient`: gửi Vercel trước; không trả lời, `429`, hoặc việc dự kiến dài hơn 300 giây (theo số bootstrap) thì gửi sang Render; ghi `backend` của phiếu vào CSDL; chống chạy trùng theo `job_id` | Đặt `R_BACKEND=fallback`; tắt bản Vercel (hoặc trỏ sai địa chỉ) rồi chạy: phiếu tự sang Render và xong, cột `backend` ghi `render`; chạy 5000 lần bootstrap thì đi thẳng Render |
+| D0.12 | Nối trọn vòng: nút tạm "Chạy mẫu mobi" trên giao diện → Django tạo phiếu → gọi R `/v1/run` → R ghi tiến độ và kết quả vào MinIO → giao diện hỏi Django, Django đọc `progress.json` → xong thì Django kiểm sha256 → giao diện hiện hệ số + thanh tiến độ | Bấm nút thấy thanh tiến độ rồi hệ số đúng như D0.6; bảng `runs` thêm 1 dòng, không chứa dữ liệu |
+| D0.12b | **Diễn tập lỗi mạng** (mục 12a) bằng `docker compose`: tắt R rồi bấm Chạy; tắt R giữa lúc tính; ngắt mạng trình duyệt; làm hỏng kết quả | Tắt R: thấy "Đang khởi động máy tính toán…", bật lại thì phiếu tự chạy xong. Tắt R giữa chừng: `progress.json` đứng yên, phiếu tự gửi lại, quá 2 lần thì thấy thông báo "bấm Chạy lại" và một dòng `app_errors`. Ngắt mạng trình duyệt: thấy dải "Mất kết nối", có mạng lại thì kết quả hiện, sơ đồ không mất. Không trường hợp nào chạy trùng |
 | D0.13 | Sinh kiểu TypeScript từ OpenAPI của Django; lệnh kiểm tra ví dụ mẫu theo schema | Đổi tên một trường trong API thì `npm run typecheck` báo lỗi ở giao diện |
 | D0.14 | GitHub Actions: lint + kiểm tra kiểu + dựng thử web, api, r-engine mỗi lần đẩy lên `main` (chưa có unit test) | Đẩy code thấy dấu xanh; cố tình viết sai kiểu một biến thì thấy đỏ, sửa lại thì xanh |
-| D0.15 | Môi trường **thử nghiệm**: dự án Supabase `test` (RLS chặn hết), adapter `SupabaseJwtVerifier` + Storage S3 của Supabase; R lên Render Free; giao diện + Django lên Vercel; Sentry cho Django | Mở link Vercel trên điện thoại, bấm "Chạy mẫu mobi" ra đúng hệ số; gọi thẳng API Supabase bằng khoá công khai thì bị chặn; key chỉ nằm trong cài đặt Vercel/Render |
-| D0.16 | Vercel Cron mỗi ngày: đánh thức CSDL, quét phiếu bị bỏ rơi (hỏi R lần cuối rồi cất kết quả hoặc đánh dấu lỗi) | Hôm sau thấy dòng nhật ký cron (mức `info`) trong `app_errors`; một phiếu cố tình bỏ dở hôm trước đã được đánh dấu xong hoặc lỗi |
+| D0.15 | Môi trường **thử nghiệm**: dự án Supabase `test` (RLS chặn hết), adapter `SupabaseJwtVerifier` + Storage S3 của Supabase; R lên Render Free (và Vercel nếu D0.7b đạt); giao diện + Django lên Vercel; Sentry cho Django | Mở link Vercel trên điện thoại, bấm "Chạy mẫu mobi" ra đúng hệ số; gọi thẳng API Supabase bằng khoá công khai thì bị chặn; key chỉ nằm trong cài đặt Vercel/Render |
+| D0.16 | Vercel Cron mỗi ngày: đánh thức CSDL, quét phiếu bị bỏ rơi (đọc `progress.json` lần cuối rồi ghi nhận kết quả hoặc đánh dấu lỗi) | Hôm sau thấy dòng nhật ký cron (mức `info`) trong `app_errors`; một phiếu cố tình bỏ dở hôm trước đã được đánh dấu xong hoặc lỗi |
 | D0.17 | **Đo thật trên Render**: bootstrap 2000 và 5000 lần, n ≈ 350, ~25 biến quan sát; đo thời gian và bộ nhớ; chốt giới hạn mặc định cho Render | Bảng số đo ghi vào `dev/memory.md`; không lần nào tràn bộ nhớ |
 | D0.18 | **⏰ Nhắc người dùng: (1) viết unit test** cho phần đã làm (mục 11), **(2) chuyển sang A2** (nhánh riêng + PR + bảo vệ `main`). Đồng ý thì viết test, bật bảo vệ nhánh | Người dùng trả lời; nếu đồng ý: CI chạy cả unit test; đẩy thẳng lên `main` bị chặn, PR chỉ gộp được khi CI xanh |
 
 **Điểm push gợi ý trong D0** (mỗi điểm một commit + push + cập nhật `memory.md`):
-1. D0.1 khung monorepo · 2. D0.2–D0.3 khung giao diện + VI/EN · 3. D0.4 schema chung · 4. D0.5–D0.7 dịch vụ R (health, PLS mobi, phiếu việc) · 5. D0.8 khung Django · 6. D0.9 docker-compose · 7. D0.10–D0.11 bảng + máy trạng thái + adapter · 8. D0.12–D0.12b nối trọn vòng + diễn tập lỗi mạng · 9. D0.13 sinh kiểu TypeScript · 10. D0.14 GitHub Actions · 11. D0.15–D0.16 lên môi trường thử nghiệm + cron · 12. D0.17 số đo Render (chỉ cập nhật tài liệu).
+1. D0.1 khung monorepo · 2. D0.2–D0.3 khung giao diện + VI/EN · 3. D0.4 schema chung · 4. D0.5–D0.7 dịch vụ R (health, PLS mobi, phiếu việc không giữ trạng thái) · 4b. D0.7b số đo R trên Vercel · 5. D0.8 khung Django · 6. D0.9 docker-compose · 7. D0.10–D0.11 bảng + máy trạng thái + adapter (+ D0.11b `FallbackRClient` nếu Vercel đạt) · 8. D0.12–D0.12b nối trọn vòng + diễn tập lỗi mạng · 9. D0.13 sinh kiểu TypeScript · 10. D0.14 GitHub Actions · 11. D0.15–D0.16 lên môi trường thử nghiệm + cron · 12. D0.17 số đo Render (chỉ cập nhật tài liệu).
 
 Từ D1 trở đi: mỗi bước trong `docs/plan.md` tạo ra một tính năng nhìn thấy được thì push một lần; bước nhỏ liền nhau có thể gộp.
 

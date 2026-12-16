@@ -35,6 +35,8 @@
 - Kiểm thử *(sửa 16-12-2026)*: **trong lúc code chưa viết unit test**, kiểm tra bằng tay theo từng bước; CI chỉ chạy lint + kiểm tra kiểu + dựng thử trên `main`.
 - Commit/push *(16-12-2026)*: xong **một tính năng đủ lớn** thì dừng, commit + push lên `luongvanminh2024/pls-sem-web` với lời commit **tiếng Anh** nói rõ tính năng, rồi cập nhật file memory này và `../memory.md`. Điểm push gợi ý: `plan.md` cuối bảng D0; quy ước: mục 10a.
 
+**Đổi kế hoạch R** (16-12-2026, người dùng đồng ý): R **không giữ trạng thái**. Mỗi phiếu tính trọn trong một lời gọi `POST /v1/run`; R ghi `progress.json` và `result.json` thẳng vào kho qua link có hạn; Django đọc tiến độ từ kho, không hỏi R. Chọn nơi chạy R bằng `R_BACKEND=vercel|render`; bước mới **D0.7b** thử R trên Vercel (đo bằng `/v1/bench`); nếu đạt thì **D0.11b** `FallbackRClient` (Vercel trước, Render sau, ghi cột `backend` của phiếu). Chi tiết: `plan.md` mục 1 (dòng 5c, 6), 2.1, 6, 12a, 14.
+
 ## Bước tiếp theo
 
 - **D0.6** trong `plan.md`: R gói cắm `analyses/pls` (`validate/run/to_result`) chạy mô hình mobi theo `packages/schemas`, ra kết quả theo `result.schema.json`. Người dùng so tay hệ số với seminr trong RStudio. Chờ người dùng xác nhận D0.5 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
@@ -44,6 +46,9 @@
 - ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel, xong D0.15): nhắc người dùng (1) viết unit test cho phần đã làm, (2) chuyển từ A1 sang A2** (nhánh riêng + PR + bảo vệ `main`, chỉ gộp khi CI xanh). Người dùng dặn ngày 16-12-2026.
 
 ## Còn mở
+
+- **Vercel Hobby tính chung cho cả tài khoản** (tra 16-12-2026): 4 giờ CPU/tháng, 1 triệu lần gọi; giao diện, Django và R nếu chung một tài khoản thì dùng chung hạn mức này; vượt thì Vercel tạm dừng tới 30 ngày. Bootstrap tốn CPU nhiều nên R trên Vercel có thể ăn hết hạn mức: phải đo ở D0.7b. Hobby chỉ cho dùng cá nhân, không thương mại; quy định fair use cấm lách giới hạn, nên **tạo thêm tài khoản Vercel để lấy thêm hạn mức có rủi ro bị khoá**. Hướng an toàn: Render là chính cho R, Vercel chỉ cho việc ngắn; hoặc Vercel Pro khi cần.
+- Chưa rõ: R trong Vercel có tính tiếp khi Django ngắt kết nối không (Render thì có). Kiểm ở D0.7b.
 
 - R kiểm tra schema bằng `jsonvalidate` phải dùng engine `ajv` (schema viết theo draft 2020-12); kiểm tra lúc làm D0.6–D0.7.
 - Mô hình phản ánh đang ánh xạ composite mode_A (theo sách Hair 2021). Nếu sau này cần PLSc (`reflective()` của seminr) thì thêm giá trị mới vào `measurement` hoặc tuỳ chọn trong `run_settings`.
