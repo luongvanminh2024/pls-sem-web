@@ -73,8 +73,11 @@ TEMPLATES = [
     },
 ]
 
+# Vercel picks the entry point from here (it would prefer ASGI if both were set).
 WSGI_APPLICATION = 'config.wsgi.application'
-ASGI_APPLICATION = 'config.asgi.application'
+
+
+SUPABASE_POOLER_PORT = 6543
 
 
 def database_from_url(url: str) -> dict[str, Any]:
@@ -88,7 +91,12 @@ def database_from_url(url: str) -> dict[str, Any]:
     if parts.scheme not in {'postgres', 'postgresql'}:
         msg = 'DATABASE_URL must start with postgres:// or postgresql://'
         raise ImproperlyConfigured(msg)
-    options = {key: values[-1] for key, values in parse_qs(parts.query).items()}
+    options: dict[str, Any] = {key: values[-1] for key, values in parse_qs(parts.query).items()}
+    # Supabase "transaction pooler" (port 6543, PgBouncer-style): one connection may serve other
+    # clients between transactions, so no prepared statements and no server-side cursors.
+    pooled = parts.port == SUPABASE_POOLER_PORT
+    if pooled:
+        options['prepare_threshold'] = None
     return {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': unquote(parts.path.lstrip('/')),
@@ -98,6 +106,7 @@ def database_from_url(url: str) -> dict[str, Any]:
         'PORT': str(parts.port or ''),
         'CONN_MAX_AGE': 60,
         'CONN_HEALTH_CHECKS': True,
+        'DISABLE_SERVER_SIDE_CURSORS': pooled,
         'OPTIONS': options,
     }
 
@@ -181,4 +190,7 @@ PLSWEB_R: RSettings = {
 }
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
+if not DEBUG:
+    # Vercel and the host sit behind HTTPS proxies that set X-Forwarded-Proto.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 X_FRAME_OPTIONS = 'DENY'

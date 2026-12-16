@@ -1,0 +1,10 @@
+# Not uploaded to Vercel (D0.15).
+.venv
+.env
+.env.*
+!.env.example
+db.sqlite3
+devtools
+.mypy_cache
+.ruff_cache
+**/__pycache__

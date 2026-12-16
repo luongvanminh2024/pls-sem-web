@@ -1,9 +1,6 @@
-[project]
-name = "plsweb-api"
-version = "0.1.0"
-description = "PLS-SEM (SemInR) Web application server (Django + Django Ninja)"
-# Vercel runs Python 3.12-3.14; local development may use a newer interpreter.
-requires-python = ">=3.12"
+# Tool settings only. Dependencies live in requirements.txt (Docker, CI and Vercel read it); there is
+# deliberately no [project] table so Vercel does not take this file as the dependency list.
+# Python version for Vercel: .python-version (code stays compatible with 3.12, checked in CI).
 
 [tool.ruff]
 line-length = 100

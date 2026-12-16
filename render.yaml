@@ -1,0 +1,31 @@
+# Render Blueprint (D0.15): the R engine as a free Docker web service for the test environment.
+# Secrets are not here: HMAC_SECRET is entered in Render (sync: false) and never committed.
+services:
+  - type: web
+    name: plsweb-r-engine
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: apps/r-engine
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - apps/r-engine/**
+    envVars:
+      - key: HMAC_SECRET
+        sync: false
+      - key: PORT
+        value: '8000'
+      - key: R_BACKEND_NAME
+        value: render
+      - key: R_WORKERS
+        value: '1'
+      - key: SEMINR_CORES
+        value: '1'
+      - key: JOB_TIMEOUT_S
+        value: '600'
+      - key: BENCH_ENABLED
+        value: 'true' # D0.17 measurements; turned off again after them
