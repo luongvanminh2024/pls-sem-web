@@ -113,9 +113,11 @@ jobs:
       - name: Engine starts and answers /health
         run: |
           secret="$(openssl rand -hex 32)"
-          docker run -d --name r -p 8000:8000 -e HMAC_SECRET="$secret" plsweb-r-engine:ci
+          docker run -d --name r -e HMAC_SECRET="$secret" plsweb-r-engine:ci 2>&1 | tee /tmp/out.log \
+            || { sed 's/^/::error::/' /tmp/out.log; exit 1; }
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8000/health; then exit 0; fi
+            # curl inside the container: no host port needed.
+            if docker exec r curl -fsS http://localhost:8000/health; then exit 0; fi
             sleep 2
           done
           docker logs r 2>&1 | tail -n 25 | sed 's/^/::error::/'
