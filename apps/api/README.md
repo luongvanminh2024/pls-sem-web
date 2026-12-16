@@ -37,6 +37,19 @@ add the `runs` row and, for failures, the `app_errors` row.
 
 Manual check: `python manage.py shell < devtools/try_job_state.py` (prints PASS/FAIL).
 
+## Jobs API (D0.12, temporary: built-in `mobi` sample, no login)
+
+| Call | Does |
+|---|---|
+| `POST /api/v1/jobs` `{"sample": "mobi"}` | records a `queued` job, answers at once |
+| `POST /api/v1/jobs/{id}/run` | hands a queued job to R and waits for its answer; any other state is returned unchanged (no double runs) |
+| `GET /api/v1/jobs/{id}` | status; while R works, Django reads `jobs/{id}/progress.json` from storage (never asks R) |
+| `GET /api/v1/jobs/{id}/result` | short-lived link to `result.json` once `done` (sha256 checked first) |
+
+`notice` in the answer tells the web app why a job waits: `engine_starting` (R asleep or down),
+`engine_busy` (429), `resending` (R went quiet for 120 s; the job is queued again, at most 3 sends,
+then `error` with code `r_not_responding`). Logic: `analysis/services/runner.py`.
+
 ## Run locally (Windows PowerShell)
 
 ```

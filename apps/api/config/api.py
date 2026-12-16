@@ -6,6 +6,7 @@ Each module adds its own router here. Versioned business endpoints go under /api
 
 from ninja import NinjaAPI
 
+from analysis.api.jobs import router as jobs_router
 from core.api.errors import register_error_handlers
 from core.api.health import router as health_router
 from core.version import API_VERSION
@@ -19,3 +20,4 @@ api = NinjaAPI(
 )
 register_error_handlers(api)
 api.add_router('/', health_router)
+api.add_router('/v1/jobs', jobs_router)

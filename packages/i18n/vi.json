@@ -620,5 +620,17 @@
   "toast.settings": "Đã lưu cài đặt",
   "col.r2": "R²",
   "col.weight": "Trọng số",
-  "basic.weights": "Trọng số ngoài"
+  "basic.weights": "Trọng số ngoài",
+  "demo.title": "Thử chạy mẫu mobi",
+  "demo.note": "Nút tạm để thử trọn vòng: giao diện → Django → R → kho file. Mô hình mobi cố định.",
+  "demo.runMobi": "Chạy mẫu mobi",
+  "demo.rerun": "Chạy lại",
+  "demo.queued": "Đã nhận phiếu, đang gửi cho máy tính toán…",
+  "demo.running": "Đang tính… {n}%",
+  "demo.busy": "Máy tính toán đang bận, đang chờ lượt…",
+  "demo.resending": "Máy tính toán vừa khởi động lại, đang gửi lại phiếu…",
+  "demo.done": "Xong. Máy tính toán: {backend}",
+  "demo.error": "Chạy không thành công (mã lỗi: {code}). Bấm Chạy lại.",
+  "demo.failed": "Không tải được kết quả. Bấm Chạy lại.",
+  "net.offline": "Mất kết nối, đang thử lại…"
 }

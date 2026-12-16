@@ -1,5 +1,6 @@
 // Root component: a minimal top bar with the language switcher and the home greeting.
 import { useTranslation } from 'react-i18next'
+import { MobiDemo } from '../features/mobi-demo/MobiDemo'
 import { LanguageSwitcher } from '../shared/ui/LanguageSwitcher'
 
 /** Application shell; routing and the full layout arrive in later steps. */
@@ -13,6 +14,7 @@ export function App() {
       </header>
       <main className="home">
         <h1>{t('home.hello')}</h1>
+        <MobiDemo />
       </main>
     </>
   )

@@ -54,3 +54,79 @@ body {
   background: #1f2937;
   color: #fff;
 }
+
+/* Temporary mobi demo panel (D0.12). */
+.home {
+  align-content: center;
+  gap: 16px;
+}
+
+.demo {
+  width: min(560px, calc(100vw - 32px));
+  display: grid;
+  gap: 12px;
+}
+
+.demo h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.demo-note {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.9rem;
+}
+
+.demo-run {
+  justify-self: start;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #0f766e;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-run:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.demo-progress {
+  width: 100%;
+}
+
+.demo-status {
+  margin: 0;
+}
+
+.offline-banner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.demo-table {
+  border-collapse: collapse;
+}
+
+.demo-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+
+.demo-table th,
+.demo-table td {
+  padding: 4px 10px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.demo-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

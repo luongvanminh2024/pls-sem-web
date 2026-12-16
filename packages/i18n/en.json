@@ -620,5 +620,17 @@
   "toast.settings": "Settings saved",
   "col.r2": "R²",
   "col.weight": "Weight",
-  "basic.weights": "Outer weights"
+  "basic.weights": "Outer weights",
+  "demo.title": "Try the mobi sample",
+  "demo.note": "Temporary button to test the whole loop: web app → Django → R → storage. The mobi model is fixed.",
+  "demo.runMobi": "Run mobi sample",
+  "demo.rerun": "Run again",
+  "demo.queued": "Job received, sending it to the compute server…",
+  "demo.running": "Computing… {n}%",
+  "demo.busy": "The compute server is busy, waiting for a free slot…",
+  "demo.resending": "The compute server restarted, sending the job again…",
+  "demo.done": "Done. Compute server: {backend}",
+  "demo.error": "The run failed (error code: {code}). Press Run again.",
+  "demo.failed": "Could not load the result. Press Run again.",
+  "net.offline": "Connection lost, retrying…"
 }
