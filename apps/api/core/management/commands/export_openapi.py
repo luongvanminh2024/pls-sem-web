@@ -31,5 +31,7 @@ class Command(BaseCommand):
         schema = api.get_openapi_schema(path_prefix='/api/')
         output: Path = options['output']
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(schema, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+        output.write_text(
+            json.dumps(schema, indent=2, sort_keys=True) + '\n', encoding='utf-8', newline='\n'
+        )
         self.stdout.write(f'OpenAPI written to {output}')
