@@ -46,7 +46,8 @@ export function useSampleRun() {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
     setState({ phase: 'working', job: null })
 
-    // Every call is retried while the network is down; HTTP errors end the run.
+    // Every call is retried while the network or the server is unreachable (offline, 502-504
+    // from a proxy or gateway); other HTTP errors end the run.
     async function call<T>(fn: () => Promise<T>): Promise<T | undefined> {
       for (let delay = 1000; alive(); delay = Math.min(delay * 2, 10000)) {
         try {
@@ -54,7 +55,10 @@ export function useSampleRun() {
           setOffline(false)
           return value
         } catch (err) {
-          if (!(err instanceof NetworkError)) throw err
+          const transient =
+            err instanceof NetworkError ||
+            (err instanceof ApiError && [502, 503, 504].includes(err.status))
+          if (!transient) throw err
           setOffline(true)
           await sleep(delay)
         }

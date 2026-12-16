@@ -41,6 +41,7 @@ execute_job <- function(req, timeout_s, backend = "") {
       data <- read_input(req$input)
       stage <- "estimate"
       report(10L, stage)
+      debug_delay()
       result <- run_analysis(req$analysis, req$model, data, req$run_settings %||% list())
       stage <- "upload"
       report(90L, stage)
@@ -65,6 +66,13 @@ execute_job <- function(req, timeout_s, backend = "") {
   )
   log_job(job_id, "final", sprintf("status=%s", outcome$status))
   Filter(Negate(is.null), outcome)
+}
+
+#' Development only: pause a job for DEBUG_DELAY_S seconds (default 0) so failure drills (D0.12b)
+#' can stop R in the middle of a job. Never set it on Vercel, Render or the host.
+debug_delay <- function() {
+  delay <- suppressWarnings(as.numeric(Sys.getenv("DEBUG_DELAY_S", "0")))
+  if (!is.na(delay) && delay > 0) Sys.sleep(min(delay, 120))
 }
 
 #' Benchmark: mobi PLS + bootstrap, for D0.7b and D0.17 (enabled with BENCH_ENABLED=true).

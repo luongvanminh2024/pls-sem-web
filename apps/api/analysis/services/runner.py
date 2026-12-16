@@ -6,6 +6,7 @@ first, from progress.json in storage; both paths end in the same `_finish`.
 
 import hashlib
 import logging
+import os
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -34,7 +35,8 @@ from core.ports import (
 
 logger = logging.getLogger(__name__)
 
-STALE_AFTER_S = 120  # progress.json unchanged this long while dispatched/running = R is gone
+# progress.json unchanged this long while dispatched/running = R is gone (JOB_STALE_S to override)
+STALE_AFTER_S = int(os.environ.get('JOB_STALE_S') or 120)
 RESULT_LINK_TTL_S = 600
 
 

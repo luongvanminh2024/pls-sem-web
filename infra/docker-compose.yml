@@ -63,6 +63,7 @@ services:
       HMAC_SECRET: ${HMAC_SECRET:?HMAC_SECRET missing - run node infra/scripts/init-env.mjs first}
       R_WORKERS: '1'
       R_BACKEND_NAME: local
+      DEBUG_DELAY_S: ${DEBUG_DELAY_S:-0}  # failure drills only (D0.12b)
     ports:
       - '8000:8000'
     healthcheck:
@@ -81,6 +82,7 @@ services:
         condition: service_completed_successfully
     environment:
       DJANGO_DEBUG: 'true'
+      JOB_STALE_S: ${JOB_STALE_S:-120}  # shorter only for failure drills (D0.12b)
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY missing - run node infra/scripts/init-env.mjs first}
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api
       DATABASE_URL: postgres://plsweb:${POSTGRES_PASSWORD}@postgres:5432/plsweb
