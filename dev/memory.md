@@ -4,7 +4,7 @@
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(r-engine): add PLS analysis plug-in that runs the mobi model (D0.6)` lên `main`.
+- Commit/push gần nhất: `feat(r-engine): add stateless signed /v1/run with progress and result upload (D0.7)` lên `main`.
 
 🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
@@ -17,6 +17,8 @@
 **Xong D0.5** (16-12-2026): `apps/r-engine` dùng `rocker/r-ver:4.6.2` ghim digest (Ubuntu 26.04), `renv.lock` khoá 87 gói (seminr 2.6.0, plumber 1.3.3, mirai 2.7.4, digest, jsonlite) cài bản dựng sẵn từ Posit Package Manager. Gói khai trong `DESCRIPTION` → `Imports`; tạo lại lock bằng `scripts/update-lock.sh` chạy trong Docker (máy người dùng không cài R). `GET /health` trả `{"status":"ok",...}` kèm phiên bản. Chạy bằng user không phải root, cổng lấy từ `PORT` (mặc định 8000). Ảnh ~2 GB, dựng lần đầu ~4 phút.
 
 **Xong D0.6** (16-12-2026): khung gói cắm R (`R/registry.R`: `register_analysis`, `run_analysis`; `R/errors.R`: lỗi có mã) và gói `R/analyses/pls/` (`model.R` kiểm tra mô hình + dịch sang seminr gồm phản ánh/cấu tạo, bậc cao two-stage, điều tiết; `pls.R` ước lượng; `result.R` ra kết quả theo `result.schema.json`: overlay, bảng hệ số đường dẫn, R², hệ số tải có tô màu < 0,708 / < 0,40, trọng số, `summary()` gốc). **mobi: 9 hệ số đường dẫn khớp seminr chạy thẳng** (`scripts/reference-mobi.R`) ở 3 chữ số; kết quả qua được `npm run validate`. Thêm 3 khoá i18n (`col.r2`, `col.weight`, `basic.weights`) → 622 khoá. Chạy tay: `scripts/run-example.R` (xem README của r-engine).
+
+**Xong D0.7** (16-12-2026): R không giữ trạng thái. `POST /v1/run` (HMAC: `X-Plsweb-Timestamp` + `X-Plsweb-Signature`, lệch tối đa 5 phút) chạy phiếu trong worker `mirai` (`R_WORKERS`), ghi `progress.json` (0/10/90/100) và `result.json` qua link có hạn, trả `job_status` cuối kèm sha256; lỗi có mã (`invalid_model`, `input_download_failed`, `timeout`…) ghi cả vào `progress.json`; `429` khi bận, `409` khi trùng; `POST /v1/bench` (bật bằng `BENCH_ENABLED=true`). Engine không chạy nếu thiếu `HMAC_SECRET` (≥ 32 ký tự). `job.schema.json` lên v2 (thêm `output`, bỏ `job_result`). Công cụ thử `apps/r-engine/devtools/try-run.mjs` (dựng kho S3 tạm + R, đóng vai Django): **15/15 PASS**. Số đo máy bạn: 1000 bootstrap mobi 6,1 giây, bộ nhớ đỉnh 165 MB. Đọc dữ liệu từ link mới hỗ trợ CSV (xlsx/sav ở D1).
 
 ## File trong thư mục
 
@@ -41,13 +43,16 @@
 
 ## Bước tiếp theo
 
-- **D0.7** trong `plan.md` (đã sửa thành R không giữ trạng thái): `POST /v1/run` có HMAC, chạy trong `mirai`, ghi `progress.json`/`result.json` qua link có hạn (thử bằng MinIO tạm), `429` khi bận, `POST /v1/bench`; sửa `job.schema.json`. Chờ người dùng xác nhận D0.6 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.7b** trong `plan.md`: đưa ảnh R lên Vercel (cần người dùng đăng nhập Vercel, có thể tài khoản khác), gọi `/v1/bench` 2000 và 5000 lần, ghi số đo. Chờ người dùng xác nhận D0.7 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 
 - ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel, xong D0.15): nhắc người dùng (1) viết unit test cho phần đã làm, (2) chuyển từ A1 sang A2** (nhánh riêng + PR + bảo vệ `main`, chỉ gộp khi CI xanh). Người dùng dặn ngày 16-12-2026.
 
 ## Còn mở
+
+- **MinIO không còn ảnh Docker** (16-12-2026: `docker pull minio/minio` báo không tồn tại; dự án MinIO đã lưu trữ). Kế hoạch (mục 9, D0.9, D0.11) đang ghi MinIO cho kho file ở máy. **Đề xuất thay bằng SeaweedFS** (`chrislusf/seaweedfs`, Apache-2.0, có S3 + link có hạn), đã dùng trong công cụ thử D0.7 và chạy tốt. Chờ người dùng chốt rồi sửa `plan.md`. Code Django không đổi vì đi qua adapter `S3Storage`.
+- Lần gọi `/v1/run` đầu tiên sau khi bật R mất ~9 giây ở bước tải dữ liệu (lần sau gần như tức thì): xem lại khi đo ở D0.7b/D0.17.
 
 - **Vercel Hobby tính chung cho cả tài khoản** (tra 16-12-2026): 4 giờ CPU/tháng, 1 triệu lần gọi; giao diện, Django và R nếu chung một tài khoản thì dùng chung hạn mức này; vượt thì Vercel tạm dừng tới 30 ngày. Bootstrap tốn CPU nhiều nên R trên Vercel có thể ăn hết hạn mức: phải đo ở D0.7b. Hobby chỉ cho dùng cá nhân, không thương mại; quy định fair use cấm lách giới hạn, nên **tạo thêm tài khoản Vercel để lấy thêm hạn mức có rủi ro bị khoá**. Hướng an toàn: Render là chính cho R, Vercel chỉ cho việc ngắn; hoặc Vercel Pro khi cần.
 - Chưa rõ: R trong Vercel có tính tiếp khi Django ngắt kết nối không (Render thì có). Kiểm ở D0.7b.

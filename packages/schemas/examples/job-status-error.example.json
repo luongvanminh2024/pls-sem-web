@@ -9,5 +9,6 @@
     "message": "HTTP 403 after 3 attempts"
   },
   "received_at": "2026-12-16T00:00:01Z",
-  "finished_at": "2026-12-16T00:00:09Z"
+  "finished_at": "2026-12-16T00:00:09Z",
+  "updated_at": "2026-12-16T00:00:09Z"
 }

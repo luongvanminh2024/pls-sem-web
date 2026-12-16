@@ -132,6 +132,10 @@
     "kind": "sample",
     "sample_name": "mobi"
   },
+  "output": {
+    "progress_url": "https://storage.example.com/plsweb/jobs/3f1c2a9e-7b4d-4c1e-9a2f-5d6e7f8a9b0c/progress.json?X-Amz-Signature=example",
+    "result_url": "https://storage.example.com/plsweb/jobs/3f1c2a9e-7b4d-4c1e-9a2f-5d6e7f8a9b0c/result.json?X-Amz-Signature=example"
+  },
   "limits": {
     "timeout_s": 600,
     "max_bootstrap_samples": 5000

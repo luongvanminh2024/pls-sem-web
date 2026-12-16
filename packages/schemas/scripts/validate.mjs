@@ -4,7 +4,6 @@
 //   node scripts/validate.mjs              -> all examples; files in examples/invalid/ must FAIL
 //   node scripts/validate.mjs a.plsweb ... -> only the given files (each must pass)
 // Schema is picked from the file name: *.plsweb -> model, result-* -> result, job-* -> job.
-import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -174,7 +173,7 @@ function check(file) {
   let validate = validators[kind]
   if (kind === 'job') {
     // Validate against the one message type named in `message`, so errors stay specific.
-    const types = ['job_request', 'job_status', 'job_result']
+    const types = ['job_request', 'job_status']
     if (!types.includes(doc?.message)) return [`/message: must be one of ${types.join(', ')}`]
     validate = ajv.getSchema(`${BASE}job.schema.json#/$defs/${doc.message}`)
   }
@@ -183,13 +182,6 @@ function check(file) {
   if (kind === 'result') return resultProblems(doc)
   // job messages
   if (doc.message === 'job_request') return modelProblems(doc.model)
-  if (doc.message === 'job_result') {
-    const digest = createHash('sha256').update(doc.result_json, 'utf8').digest('hex')
-    if (digest !== doc.sha256) return [`/sha256: does not match result_json (got ${digest})`]
-    const inner = JSON.parse(doc.result_json)
-    if (!validators.result(inner)) return schemaErrors(validators.result).map((e) => `/result_json${e}`)
-    return resultProblems(inner)
-  }
   return []
 }
 

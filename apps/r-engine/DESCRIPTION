@@ -7,8 +7,10 @@ Description: Stateless-by-design compute service (plumber + mirai + seminr).
 License: Internal use (not an R package)
 Encoding: UTF-8
 Imports:
+    curl,
     digest,
     jsonlite,
     mirai,
     plumber,
+    promises,
     seminr

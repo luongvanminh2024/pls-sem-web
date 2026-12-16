@@ -8,3 +8,5 @@ renv/library/
 .Rproj.user/
 scripts/
 README.md
+devtools/
+out/

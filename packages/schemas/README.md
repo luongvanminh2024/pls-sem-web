@@ -7,7 +7,7 @@ All keys are `snake_case`. Labels in results are i18n keys from `packages/i18n`,
 |---|---|
 | `model.schema.json` | A saved model, also the content of a `.plsweb` file: model, layout, run settings, optional data and results. `format_version: 1` |
 | `result.schema.json` | What every analysis returns: a list of blocks `table`, `chart`, `r_output`, `diagram_overlay`. `format_version: 1` |
-| `job.schema.json` | Messages Django <-> R: `job_request` (POST /v1/jobs), `job_status` (GET /v1/jobs/{id}), `job_result` (GET /v1/jobs/{id}/result, with sha256) |
+| `job.schema.json` | v2, stateless R: `job_request` (POST /v1/run, with pre-signed `output` URLs) and `job_status` (content of `progress.json` and the response of `/v1/run`; `done` carries the sha256 of `result.json`) |
 
 ## Check
 
@@ -21,7 +21,7 @@ node scripts/validate.mjs my-model.plsweb   # check one file
 The checker picks the schema from the file name (`*.plsweb`, `result-*.json`, `job-*.json`) and, after the schema,
 checks what JSON Schema cannot: unique ids, paths and moderations pointing at existing constructs, no loops in the
 structural model, layout positions for every construct, indicators present in `data.columns`, row lengths, i18n keys
-that exist, and the sha256 of `job_result`. Errors point at the exact field, e.g. `/model/paths/9/to: construct "Trust" does not exist`.
+that exist. Errors point at the exact field, e.g. `/model/paths/9/to: construct "Trust" does not exist`.
 
 ## Mapping to seminr
 

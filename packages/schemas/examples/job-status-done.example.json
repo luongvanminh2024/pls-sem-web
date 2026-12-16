@@ -1,0 +1,12 @@
+{
+  "message": "job_status",
+  "job_id": "3f1c2a9e-7b4d-4c1e-9a2f-5d6e7f8a9b0c",
+  "status": "done",
+  "progress": 100,
+  "stage": "upload",
+  "sha256": "3cb277b4914eee843d154cc64604c54e5269d335ba027d537f0a20bd4db3d9d7",
+  "backend": "local",
+  "started_at": "2026-12-16T00:00:02Z",
+  "finished_at": "2026-12-16T00:00:04Z",
+  "updated_at": "2026-12-16T00:00:04Z"
+}

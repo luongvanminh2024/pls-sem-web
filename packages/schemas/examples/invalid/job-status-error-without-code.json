@@ -1,5 +1,6 @@
 {
   "message": "job_status",
   "job_id": "3f1c2a9e-7b4d-4c1e-9a2f-5d6e7f8a9b0c",
-  "status": "error"
+  "status": "error",
+  "updated_at": "2026-12-16T00:00:04Z"
 }

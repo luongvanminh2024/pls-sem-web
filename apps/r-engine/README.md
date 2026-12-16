@@ -11,11 +11,14 @@ It knows no database, calls nothing except pre-signed input URLs, and holds a si
 
 ```
 docker build -t plsweb-r-engine .
-docker run --rm -p 8000:8000 plsweb-r-engine
+docker run --rm -p 8000:8000 --env-file .env plsweb-r-engine
 ```
 
+The engine refuses to start without `HMAC_SECRET` (32+ characters). For local runs create `.env` once with
+`node devtools/try-run.mjs init-env` (random values, git-ignored) and add `--env-file .env` to `docker run`.
+
 Then open http://localhost:8000/health. Expected:
-`{"status":"ok","engine_version":"0.1.0","r_version":"4.6.2","seminr_version":"2.6.0"}`
+`{"status":"ok","engine_version":"0.2.0","r_version":"4.6.2","seminr_version":"2.6.0","workers":1,"running":0}`
 
 First build takes about 4 minutes; later builds reuse the cached package layer unless `renv.lock` changes.
 
@@ -24,7 +27,25 @@ First build takes about 4 minutes; later builds reuse the cached package layer u
 | Method | Path | Auth | Step |
 |---|---|---|---|
 | GET | `/health` | none | D0.5 |
-| POST/GET/DELETE | `/v1/jobs...` | HMAC | D0.7 |
+| POST | `/v1/run` | HMAC | D0.7: run one job in a worker; writes progress.json and result.json to the pre-signed URLs; returns the final job_status. `429` busy, `409` same job already running, `400` bad request, `401` bad signature |
+| POST | `/v1/bench` | HMAC | D0.7: mobi PLS + N bootstraps, returns seconds and peak memory. Only with `BENCH_ENABLED=true` |
+
+Signature: headers `X-Plsweb-Timestamp` (unix seconds, max 5 min skew) and `X-Plsweb-Signature` =
+hex HMAC-SHA256 of `"<timestamp>\n<METHOD>\n<path>\n<sha256 hex of body>"` with `HMAC_SECRET`.
+
+## End-to-end check without Django (D0.7)
+
+```
+cd apps/r-engine
+docker build -t plsweb-r-engine .
+node devtools/try-run.mjs init-env          # once
+docker run --rm -v "${PWD}:/w" -w /w plsweb-r-engine Rscript -e "dir.create('out', showWarnings=FALSE); write.csv(seminr::mobi, 'out/mobi.csv', row.names = FALSE)"
+node devtools/try-run.mjs
+```
+
+The tool starts a throwaway S3 store (SeaweedFS) and the engine on a private Docker network, plays Django's role
+(signs requests, pre-signs storage URLs) and prints PASS/FAIL for: signature checks, progress 0 -> 100, sha256 of
+`result.json`, re-sent job, invalid model, missing input file, CSV input, `/health` while busy, `429`, `409`, benchmark.
 
 ## Add an R package
 
@@ -53,11 +74,13 @@ R/main.R                  entry point: reads env, loads the engine, starts plumb
 R/api.R                   plumber routes (thin)
 R/load.R                  sources errors, registry and all plug-ins
 R/errors.R                plsweb_abort(): errors with a machine code (job.schema.json error.code)
+R/security.R              HMAC signature check
+R/io.R                    download input / upload progress and result via pre-signed URLs (with retries)
+R/jobs.R                  execute_job(): one job in a worker, progress + result upload, error -> status; run_bench()
 R/registry.R              register_analysis(), get_analysis(), run_analysis()
 R/analyses/pls/model.R    validate the model against data; build seminr models
 R/analyses/pls/pls.R      estimate with seminr; registers "pls"
 R/analyses/pls/result.R   fitted model -> result document (overlay, tables, R output)
 ```
 Adding a method = a new folder under `R/analyses/` with one `register_analysis()` call.
-Job handling (`/v1/run`, progress and result upload) arrives in D0.7.
 Style: tidyverse style guide, checked with `lintr` (`.lintr`) and `styler`; run inside Docker in CI (D0.14).
