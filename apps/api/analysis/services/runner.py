@@ -203,6 +203,35 @@ class JobRunner:
         except job_state.InvalidTransitionError:
             logger.info('job %s already finished elsewhere', job_id)
 
+    # ----- abandoned jobs (daily cron, D0.16) -----
+    def settle_abandoned(self, job_id: uuid.UUID) -> str:
+        """Close a job nobody follows any more: R's last word if it left one, else `abandoned`.
+
+        Returns the job's status afterwards. Never sends the job to R again.
+        """
+        job = self._get(job_id)
+        if job.status in job_state.TERMINAL:
+            return job.status
+        if job.status in {job_state.DISPATCHED, job_state.RUNNING}:
+            try:
+                progress = self.storage.read_json(progress_key(job.id))
+            except (OSError, ValueError):
+                progress = None
+            if progress and progress.get('status') in {'done', 'error'}:
+                self._finish(job.id, progress, 'r')
+                return self._get(job.id).status
+        try:
+            self.jobs.move(
+                job.id,
+                job_state.ERROR,
+                error_code='abandoned',
+                error_message=f'left {job.status} with nobody following it',
+                error_source='api',
+            )
+        except job_state.InvalidTransitionError:
+            logger.info('job %s finished while being settled', job.id)
+        return self._get(job.id).status
+
     # ----- result -----
     def result_link(self, job_id: uuid.UUID) -> str | None:
         """Short-lived download link of result.json for a finished job, else None."""

@@ -53,6 +53,21 @@ then `error` with code `r_not_responding`). Logic: `analysis/services/runner.py`
 After changing any request or answer shape, run `python manage.py export_openapi` (writes
 `packages/schemas/api/openapi.json`) and `npm run api:types` in `apps/web` (see apps/web/README.md).
 
+## Daily housekeeping (D0.16)
+
+Vercel Cron calls `GET /api/v1/cron/daily` every day at 20:00 UTC (03:00 Vietnam time;
+`crons` in `vercel.json`) with `Authorization: Bearer $CRON_SECRET`. It wakes the database,
+settles jobs unfinished for over an hour (R's last status from progress.json, otherwise `error`
+`abandoned`) and writes an `info` row `cron_daily` in app_errors. Elsewhere:
+`python manage.py run_daily`. Check: `devtools/try_cron.py` (in the api container).
+
+## Deploying (D0.15)
+
+- Vercel detects Django from `manage.py` (root directory `apps/api`), uses `config.wsgi`,
+  installs `requirements.txt`, Python from `.python-version`. `vercel.json` sets 300 s and the cron.
+- After `migrate` on Supabase run `python manage.py lock_public_tables` (RLS on, no policies,
+  API roles revoked), so the publishable key cannot read or write any table.
+
 ## Run locally (Windows PowerShell)
 
 ```

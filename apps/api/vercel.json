@@ -5,5 +5,11 @@
       "maxDuration": 300,
       "excludeFiles": "{.venv/**,devtools/**,**/__pycache__/**,db.sqlite3,staticfiles/**}"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/v1/cron/daily",
+      "schedule": "0 20 * * *"
+    }
+  ]
 }

@@ -16,14 +16,14 @@ import django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django.setup()
 
-from django.conf import settings  # noqa: E402
+from django.conf import settings
 
-from analysis.repositories.jobs import JobRepository  # noqa: E402
-from analysis.services.job_request import build_job_request, load_sample, progress_key  # noqa: E402
-from analysis.services.jobs import JobService  # noqa: E402
-from core.adapters.fallback_r_client import FallbackRClient  # noqa: E402
-from core.adapters.http_r_client import HttpRClient  # noqa: E402
-from core.container import get_storage  # noqa: E402
+from analysis.repositories.jobs import JobRepository
+from analysis.services.job_request import build_job_request, load_sample, progress_key
+from analysis.services.jobs import JobService
+from core.adapters.fallback_r_client import FallbackRClient
+from core.adapters.http_r_client import HttpRClient
+from core.container import get_storage
 
 failures = 0
 

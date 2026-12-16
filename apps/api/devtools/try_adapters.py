@@ -29,14 +29,14 @@ os.environ.update(
     DATABASE_URL=f'postgres://plsweb:{os.environ["POSTGRES_PASSWORD"]}@localhost:5432/plsweb',
 )
 
-import django  # noqa: E402
+import django
 
 django.setup()
 
-from accounts.adapters.dev_fake_auth import DevFakeAuth, DevFakeAuthRefusedError  # noqa: E402
-from core import container  # noqa: E402
-from core.models import AppError  # noqa: E402
-from core.ports import AuthError, ComputeRejectedError  # noqa: E402
+from accounts.adapters.dev_fake_auth import DevFakeAuth, DevFakeAuthRefusedError
+from core import container
+from core.models import AppError
+from core.ports import AuthError, ComputeRejectedError
 
 failures = 0
 

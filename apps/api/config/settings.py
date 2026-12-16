@@ -126,6 +126,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # --- Adapters (core/container.py). Names match .env.example; values only from the environment. ---
 PLSWEB_AUTH_BACKEND = os.environ.get('AUTH_BACKEND') or ('dev' if DEBUG else '')
 SUPABASE_URL = os.environ.get('SUPABASE_URL', '')  # e.g. https://<ref>.supabase.co (not a secret)
+CRON_SECRET = os.environ.get('CRON_SECRET', '')  # bearer token Vercel Cron sends (D0.16)
 
 # --- Error tracking (D0.15): only when SENTRY_DSN is set; never sends request bodies or PII. ---
 SENTRY_DSN = os.environ.get('SENTRY_DSN', '')
