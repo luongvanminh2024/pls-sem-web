@@ -15,10 +15,12 @@ Thiết kế giao diện: **chỉ có một prototype chính thức** là `desig
 3. **Không bao giờ đưa key hay mật khẩu vào code hoặc in ra màn hình**: mọi key, mật khẩu, token (Supabase, Vercel, máy chủ R…) chỉ để trong biến môi trường hoặc file `.env` (file này phải nằm trong `.gitignore` và không bao giờ commit). Không in chúng ra terminal, log, thông báo lỗi hay tin nhắn. Nếu cần key mà chưa có, hãy hỏi người dùng cách cung cấp, đừng tự đặt.
 4. **Làm từng bước nhỏ theo `dev/plan.md` (mục 14)**: mỗi lần chỉ làm **một bước** trong kế hoạch, theo đúng thứ tự. Làm xong thì báo kết quả, hướng dẫn người dùng cách kiểm tra theo mục "Kiểm tra" của bước đó, rồi **dừng lại chờ người dùng xác nhận** trước khi sang bước tiếp theo.
 5. **Tính toán thống kê: ưu tiên R trước, Python sau**: mọi công thức và phép tính thống kê (PLS-SEM, CB-SEM, bootstrap, IPMA, NCA, ANN, fsQCA, Bayes-SEM, MASEM…) phải làm bằng R (trong hộp Docker R) trước tiên. **Chỉ dùng Python khi R không làm được**; khi đó phải giải thích cho người dùng vì sao R không làm được và chờ người dùng đồng ý trước khi dùng Python. Django (Python) chỉ lo phần máy chủ ứng dụng (chuyển yêu cầu, tài khoản, giới hạn, nhật ký, crawl), không tự tính số liệu thống kê.
+6. **Commit và push theo từng tính năng** *(16-12-2026)*: code xong **một tính năng đủ lớn** thì dừng code, commit và push lên GitHub (`luongvanminh2024/pls-sem-web`). Lời commit **bằng tiếng Anh**, nói rõ đã xong tính năng gì (kiểu `feat(web): ...`). Không code hết rồi mới push, để người dùng dễ theo dõi và quay lại bản cũ khi cần. Sau mỗi lần push, cập nhật `memory.md` (gốc) và `dev/memory.md`. Chi tiết: `dev/plan.md` mục 10a.
+7. **Unit test để sau** *(16-12-2026)*: trong lúc code chưa viết unit test, chỉ kiểm tra bằng tay theo cột "Kiểm tra". Tới bước dùng pull request (**D0.18** trong `dev/plan.md`) thì **nhắc người dùng** viết unit test.
 
 ## Công nghệ đã chốt
 
 - Giao diện: React + React Flow, đưa lên Vercel.
-- Tính toán PLS-SEM: R + gói seminr, đóng gói bằng Docker (chạy trên máy người dùng trước, sau đưa lên Render, Fly.io hoặc Cloud Run). Không dùng Python để tính PLS-SEM.
+- Tính toán PLS-SEM: R + gói seminr, đóng gói bằng Docker (chạy trên máy người dùng trước, thử nghiệm trên Render, chính thức trên host riêng của người dùng). Không dùng Python để tính PLS-SEM. Kiến trúc chi tiết: `dev/plan.md`.
 - Máy chủ ứng dụng: Python + Django, chạy trên Vercel (đứng giữa giao diện và R; giữ khoá quản trị Supabase; giới hạn số lần chạy; việc định kỳ; sau này crawl và text mining). Nhớ giới hạn thời gian mỗi yêu cầu của Vercel (5 phút ở gói miễn phí).
 - Lưu trữ và đăng nhập admin: Supabase.

@@ -20,7 +20,8 @@
 | 7 | Mẫu thiết kế | **Kiểu "cắm thêm phương pháp" dựng từ đầu** (mục 7) | IPMA, NCA, CB-SEM… thêm vào không sửa code cũ |
 | 8 | Kho code | **Một kho duy nhất (monorepo)** ngay trong thư mục dự án | Định dạng chung dùng chung, một commit sửa được cả 3 phần |
 | 9 | Ngôn ngữ comment | **Tiếng Anh** cho comment, docstring, lời commit. Tên biến/hàm tiếng Anh. Chữ trên giao diện vẫn ở `vi.json`/`en.json`; tài liệu kế hoạch viết tiếng Việt | Sẵn sàng mở mã nguồn cho quốc tế |
-| 10 | Kiểm thử | **A1**: viết kiểm thử cùng code, GitHub Actions chạy mỗi lần đẩy thẳng lên `main` và báo kết quả. **⏰ Sau khi chạy ổn trên Vercel: nhắc chuyển sang A2** (nhánh riêng + PR + chỉ gộp khi xanh), xem bước D0.18 | Nhanh lúc đầu, an toàn về sau |
+| 10 | Kiểm thử | *(sửa 16-12-2026)* **Trong lúc code: chưa viết unit test**; kiểm tra bằng tay theo cột "Kiểm tra" của từng bước. GitHub Actions chỉ chạy lint, kiểm tra kiểu và dựng thử (build) mỗi lần đẩy lên `main`. **⏰ Tới bước PR (D0.18): nhắc người dùng viết unit test** cho phần đã làm và chuyển sang A2 (nhánh riêng + PR + chỉ gộp khi xanh) | Code nhanh lúc đầu, an toàn về sau |
+| 10b | Commit và push | *(16-12-2026)* Claude code xong **một tính năng đủ lớn** thì dừng, **commit và push lên GitHub** (`luongvanminh2024/pls-sem-web`) với lời commit **tiếng Anh** nói rõ đã xong tính năng gì, rồi **cập nhật `memory.md`** (gốc và `dev/`). Không code hết rồi mới push. Chi tiết mục 10a | Dễ theo dõi, dễ quay lại bản cũ khi có vấn đề |
 | 11 | Môi trường | **Ba môi trường**: máy bạn (không cần Supabase), thử nghiệm trên mạng, chính thức | Chứng minh độc lập khỏi Supabase ngay từ đầu |
 | 12 | Theo dõi lỗi | **Sentry** (gói miễn phí) cho Django (và tuỳ chọn cho giao diện). **Lỗi của R**: R giữ lỗi trong trạng thái phiếu; Django hỏi R, thấy lỗi thì ghi bảng `app_errors` và trả thông báo dễ hiểu. **Trình duyệt không bao giờ được ghi lỗi vào CSDL** (dễ bị giả mạo, spam, mất khi đóng tab) | Vercel Hobby chỉ giữ nhật ký 1 giờ |
 | 12b | Lỗi mạng giữa các phần | CSDL là "sổ gốc", R chỉ là bộ nhớ tạm; mọi lời gọi có thời hạn chờ, thử lại, chống chạy trùng; giao diện tự lưu bản nháp. Chi tiết mục 12a | Mất mạng không làm mất việc hay chạy trùng |
@@ -170,7 +171,7 @@ R/
    │  ├─ pls.R, bootstrap.R, mediation.R, moderation.R, hoc.R, predict.R, mga.R
    │  └─ codegen.R  # sinh code R cho người dùng (4.3, 4.4)
    └─ (sau) ipma/, nca/, ann/, fsqca/, cbsem/, bayes/, masem/, anova/
-tests/testthat/     # số vàng mobi
+tests/testthat/     # golden numbers for mobi (written from D0.18)
 ```
 - **Cấu hình qua `.env`:** `R_WORKERS` (Render = 1, host riêng = số nhân − 1), `SEMINR_CORES` (Render = 1 để không tràn 512 MB), `BOOT_MAX`, `JOB_TIMEOUT_S`, `R_RESULT_TTL_MIN`, `HMAC_SECRET`. Không có khoá nào khác.
 
@@ -269,7 +270,20 @@ tests/testthat/     # số vàng mobi
 
 ---
 
+## 10a. Quy ước commit và push (người dùng dặn 16-12-2026)
+
+- **Khi nào push:** code xong **một tính năng đủ lớn** (thường là 1 bước D, hoặc vài bước D nhỏ liền nhau tạo thành một tính năng trọn vẹn) thì **dừng code**, commit và push lên GitHub `luongvanminh2024/pls-sem-web`. **Không** code hết rồi mới push. Mỗi lần push là một điểm để quay lại (rollback) khi cần.
+- **Lời commit tiếng Anh, theo Conventional Commits**, nói rõ đã xong tính năng gì, ví dụ:
+  - `feat(web): add VI/EN language switcher with persisted choice (D0.3)`
+  - `feat(r-engine): run PLS on mobi sample via /v1/jobs with HMAC (D0.6–D0.7)`
+  - Thân commit liệt kê ngắn các thay đổi chính và mã bước D.
+- **Sau mỗi lần push:** cập nhật `dev/memory.md` (đang tới bước nào, commit nào) và dòng Dev trong `memory.md` gốc, commit cùng lần đó hoặc ngay sau đó.
+- **Cho tới D0.18:** đẩy thẳng lên `main` (A1). Sau D0.18 nếu người dùng đồng ý A2 thì mỗi tính năng là một nhánh `feat/...` + PR.
+- Không commit `.env` hay bất kỳ khoá nào (luật 3 của `CLAUDE.md`).
+
 ## 11. Kiểm thử và CI
+
+> *(Sửa 16-12-2026 theo yêu cầu người dùng)* **Trong lúc code chưa viết unit test.** Bảng dưới là kế hoạch kiểm thử sẽ làm **từ bước D0.18 (bắt đầu dùng PR)**; tới đó Claude phải nhắc người dùng. Trước đó, mỗi bước được kiểm tra bằng tay theo cột "Kiểm tra", riêng số liệu thống kê thì so tay với seminr chạy trực tiếp trong RStudio.
 
 | Lớp | Công cụ | Kiểm tra gì |
 |---|---|---|
@@ -279,8 +293,8 @@ tests/testthat/     # số vàng mobi
 | Hợp đồng | ajv / jsonschema / jsonvalidate | Ví dụ mẫu hợp lệ theo schema ở cả 3 ngôn ngữ |
 | Toàn luồng | Playwright (từ giai đoạn 2) | Tải `mobi` → vẽ → Chạy → thấy kết quả; cả cỡ điện thoại |
 
-- **Bây giờ: A1.** `.github/workflows/ci.yml` chạy lint + kiểm thử 3 phần mỗi lần đẩy lên `main`, báo xanh/đỏ.
-- **⏰ Sau D0.15 chạy ổn trên Vercel: nhắc người dùng chuyển A2** (bước D0.18): làm trên nhánh `feat/...`, mở PR, bật bảo vệ nhánh `main` yêu cầu CI xanh.
+- **Bây giờ:** `.github/workflows/ci.yml` chạy **lint + kiểm tra kiểu + dựng thử** cho 3 phần mỗi lần đẩy lên `main`, báo xanh/đỏ (chưa có unit test).
+- **⏰ Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel):** nhắc người dùng (1) viết unit test theo bảng trên cho phần đã làm, ưu tiên số vàng R và quyền "ai xem được gì"; (2) chuyển A2: làm trên nhánh `feat/...`, mở PR, bật bảo vệ nhánh `main` yêu cầu CI xanh. Từ đó mỗi PR phải kèm unit test.
 
 ---
 
@@ -330,7 +344,7 @@ tests/testthat/     # số vàng mobi
 
 ## 14. Thứ tự làm: các bước nhỏ, bước nào cũng kiểm tra được
 
-> Mỗi bước có **Kiểm tra bằng tay** (bạn tự làm) và **Kiểm tra tự động** (kiểm thử chạy trong CI). Mã bước bắt đầu bằng **D** để không lẫn với mã ở `docs/plan.md`.
+> Mỗi bước có cột **Kiểm tra** (bạn tự làm bằng tay). Chưa viết unit test cho tới D0.18. Điểm dừng để commit + push ghi ở cuối bảng D0 (mục 10a); sau mỗi lần push thì cập nhật `memory.md`. Mã bước bắt đầu bằng **D** để không lẫn với mã ở `docs/plan.md`.
 
 ### Giai đoạn D0: Dựng nền móng (thay cho giai đoạn 0 trong `docs/plan.md`)
 
@@ -338,23 +352,28 @@ tests/testthat/     # số vàng mobi
 |---|---|---|
 | D0.1 | Khung monorepo: thư mục như mục 3, `.gitignore` (có `.env`), `.editorconfig`, `README.md`, cấu hình pre-commit | `git status` sạch; tạo thử file `.env` thì git không thấy |
 | D0.2 | `apps/web`: Vite + React + TypeScript `strict`, ESLint + Prettier, trang chủ trống chữ "Xin chào" (lấy từ i18n) | `npm run dev` mở trình duyệt thấy "Xin chào"; `npm run lint` và `npm run typecheck` không lỗi |
-| D0.3 | `packages/i18n`: chuyển 612 khoá từ `design/prototype-creative/i18n.js` sang `vi.json`, `en.json`; nút **VI/EN**, nhớ lựa chọn; kiểm thử "hai file đủ khoá như nhau" | Bấm nút đổi ngôn ngữ, tải lại vẫn giữ; xoá thử 1 khoá ở `en.json` thì kiểm thử báo đỏ |
+| D0.3 | `packages/i18n`: chuyển 612 khoá từ `design/prototype-creative/i18n.js` sang `vi.json`, `en.json`; nút **VI/EN**, nhớ lựa chọn; một lệnh nhỏ `npm run i18n:check` so hai file đủ khoá như nhau | Bấm nút đổi ngôn ngữ, tải lại vẫn giữ; xoá thử 1 khoá ở `en.json` thì lệnh kiểm tra báo thiếu |
 | D0.4 | `packages/schemas`: `model.schema.json` v1, `result.schema.json` v1, `job.schema.json`, ví dụ `mobi.plsweb` | Lệnh kiểm tra schema báo ví dụ hợp lệ; sửa sai một trường thì báo lỗi chỉ rõ chỗ |
 | D0.5 | `apps/r-engine`: Dockerfile (`rocker/r-ver` ghim bản, `renv`), plumber `GET /health` | `docker build` + `docker run`, mở `/health` thấy `ok` |
-| D0.6 | R: gói cắm `analyses/pls` với `validate/run/to_result`, chạy mô hình mẫu `mobi`; `testthat` số vàng | Kiểm thử xanh; hệ số đường dẫn khớp với chạy seminr trực tiếp trong RStudio |
+| D0.6 | R: gói cắm `analyses/pls` với `validate/run/to_result`, chạy mô hình mẫu `mobi` | Hệ số đường dẫn khớp với chạy seminr trực tiếp trong RStudio (so tay, 3 chữ số thập phân) |
 | D0.7 | R: chế độ phiếu việc: `POST /v1/jobs` (HMAC, chống chạy trùng theo `job_id`), hàng đợi `mirai`, `GET /v1/jobs/{id}`, `GET /v1/jobs/{id}/result` (kèm sha256), `DELETE`, giữ kết quả theo `R_RESULT_TTL_MIN` | Gửi phiếu không có chữ ký thì bị từ chối (401); gửi đúng thì tiến độ chạy từ 0 tới 100; gửi cùng phiếu 2 lần thì chỉ chạy 1 lần; gửi 3 phiếu khi `R_WORKERS=1` thì thấy 2 phiếu xếp hàng; hỏi phiếu lạ thì trả `unknown` |
-| D0.8 | `apps/api`: Django + Ninja, khung 4 tầng và các app (mục 5.2), `GET /api/health`, Ruff + mypy + pytest, tài liệu API tự sinh | Mở `/api/health` thấy `ok`; mở `/api/docs` thấy tài liệu API |
+| D0.8 | `apps/api`: Django + Ninja, khung 4 tầng và các app (mục 5.2), `GET /api/health`, Ruff + mypy, tài liệu API tự sinh | Mở `/api/health` thấy `ok`; mở `/api/docs` thấy tài liệu API |
 | D0.9 | `infra/docker-compose.yml`: PostgreSQL, MinIO, r-engine, api, web | Một lệnh `docker compose up`: mở web thấy "Xin chào", `/api/health` ok, trang quản lý MinIO mở được |
-| D0.10 | Bảng `profiles` (tối thiểu), `jobs`, `runs`, `app_errors`, `app_settings` qua Django migrations + repository; máy trạng thái phiếu việc (`job_state.py`) + bộ phát sự kiện `job_finished`/`job_failed` (mục 7a) | `migrate` xong thấy đủ bảng trong PostgreSQL ở máy; kiểm thử: mọi bước chuyển hợp lệ chạy được, chuyển sai bị chặn; phát `job_failed` thì bộ xử lý ghi `app_errors` được gọi |
-| D0.11 | Adapter: `S3Storage`, `HttpRClient` (thời hạn chờ, thử lại, cầu dao), `DevFakeAuth`, `DbErrorReporter`; lắp ở `core/container.py` | Kiểm thử pytest với adapter giả xanh; xin link tải lên rồi đẩy thử 1 file vào MinIO thành công; `DevFakeAuth` từ chối chạy khi `DEBUG=False` |
+| D0.10 | Bảng `profiles` (tối thiểu), `jobs`, `runs`, `app_errors`, `app_settings` qua Django migrations + repository; máy trạng thái phiếu việc (`job_state.py`) + bộ phát sự kiện `job_finished`/`job_failed` (mục 7a) | `migrate` xong thấy đủ bảng trong PostgreSQL ở máy; thử bằng lệnh `manage.py shell`: chuyển hợp lệ chạy được, chuyển sai bị chặn; phát `job_failed` thì có thêm một dòng `app_errors` |
+| D0.11 | Adapter: `S3Storage`, `HttpRClient` (thời hạn chờ, thử lại, cầu dao), `DevFakeAuth`, `DbErrorReporter`; lắp ở `core/container.py` | Xin link tải lên rồi đẩy thử 1 file vào MinIO thành công; `DevFakeAuth` từ chối chạy khi `DEBUG=False` |
 | D0.12 | Nối trọn vòng: nút tạm "Chạy mẫu mobi" trên giao diện → Django tạo phiếu → R tính → giao diện hỏi Django, Django hỏi R → xong thì Django lấy kết quả, kiểm sha256, cất vào MinIO → giao diện hiện hệ số + thanh tiến độ | Bấm nút thấy thanh tiến độ rồi hệ số đúng như D0.6; bảng `runs` thêm 1 dòng, không chứa dữ liệu |
 | D0.12b | **Diễn tập lỗi mạng** (mục 12a) bằng `docker compose`: tắt R rồi bấm Chạy; tắt R giữa lúc tính; ngắt mạng trình duyệt; làm hỏng kết quả | Tắt R: thấy "Đang khởi động máy tính toán…", bật lại thì phiếu tự chạy xong. Tắt R giữa chừng: phiếu tự gửi lại, quá 2 lần thì thấy thông báo "bấm Chạy lại" và một dòng `app_errors`. Ngắt mạng trình duyệt: thấy dải "Mất kết nối", có mạng lại thì kết quả hiện, sơ đồ không mất. Không trường hợp nào chạy trùng |
-| D0.13 | Sinh kiểu TypeScript từ OpenAPI của Django; kiểm tra hợp đồng schema ở cả 3 ngôn ngữ | Đổi tên một trường trong API thì `npm run typecheck` báo lỗi ở giao diện |
-| D0.14 | GitHub Actions (A1): lint + kiểm thử web, api, r-engine mỗi lần đẩy lên `main` | Đẩy code thấy dấu xanh; cố tình làm hỏng 1 kiểm thử thì thấy đỏ, sửa lại thì xanh |
+| D0.13 | Sinh kiểu TypeScript từ OpenAPI của Django; lệnh kiểm tra ví dụ mẫu theo schema | Đổi tên một trường trong API thì `npm run typecheck` báo lỗi ở giao diện |
+| D0.14 | GitHub Actions: lint + kiểm tra kiểu + dựng thử web, api, r-engine mỗi lần đẩy lên `main` (chưa có unit test) | Đẩy code thấy dấu xanh; cố tình viết sai kiểu một biến thì thấy đỏ, sửa lại thì xanh |
 | D0.15 | Môi trường **thử nghiệm**: dự án Supabase `test` (RLS chặn hết), adapter `SupabaseJwtVerifier` + Storage S3 của Supabase; R lên Render Free; giao diện + Django lên Vercel; Sentry cho Django | Mở link Vercel trên điện thoại, bấm "Chạy mẫu mobi" ra đúng hệ số; gọi thẳng API Supabase bằng khoá công khai thì bị chặn; key chỉ nằm trong cài đặt Vercel/Render |
 | D0.16 | Vercel Cron mỗi ngày: đánh thức CSDL, quét phiếu bị bỏ rơi (hỏi R lần cuối rồi cất kết quả hoặc đánh dấu lỗi) | Hôm sau thấy dòng nhật ký cron (mức `info`) trong `app_errors`; một phiếu cố tình bỏ dở hôm trước đã được đánh dấu xong hoặc lỗi |
 | D0.17 | **Đo thật trên Render**: bootstrap 2000 và 5000 lần, n ≈ 350, ~25 biến quan sát; đo thời gian và bộ nhớ; chốt giới hạn mặc định cho Render | Bảng số đo ghi vào `dev/memory.md`; không lần nào tràn bộ nhớ |
-| D0.18 | **⏰ Nhắc chuyển kiểm thử sang A2** (nhánh riêng + PR + bảo vệ `main`). Hỏi người dùng; đồng ý thì bật bảo vệ nhánh | Người dùng trả lời; nếu đồng ý: đẩy thẳng lên `main` bị chặn, PR chỉ gộp được khi CI xanh |
+| D0.18 | **⏰ Nhắc người dùng: (1) viết unit test** cho phần đã làm (mục 11), **(2) chuyển sang A2** (nhánh riêng + PR + bảo vệ `main`). Đồng ý thì viết test, bật bảo vệ nhánh | Người dùng trả lời; nếu đồng ý: CI chạy cả unit test; đẩy thẳng lên `main` bị chặn, PR chỉ gộp được khi CI xanh |
+
+**Điểm push gợi ý trong D0** (mỗi điểm một commit + push + cập nhật `memory.md`):
+1. D0.1 khung monorepo · 2. D0.2–D0.3 khung giao diện + VI/EN · 3. D0.4 schema chung · 4. D0.5–D0.7 dịch vụ R (health, PLS mobi, phiếu việc) · 5. D0.8 khung Django · 6. D0.9 docker-compose · 7. D0.10–D0.11 bảng + máy trạng thái + adapter · 8. D0.12–D0.12b nối trọn vòng + diễn tập lỗi mạng · 9. D0.13 sinh kiểu TypeScript · 10. D0.14 GitHub Actions · 11. D0.15–D0.16 lên môi trường thử nghiệm + cron · 12. D0.17 số đo Render (chỉ cập nhật tài liệu).
+
+Từ D1 trở đi: mỗi bước trong `docs/plan.md` tạo ra một tính năng nhìn thấy được thì push một lần; bước nhỏ liền nhau có thể gộp.
 
 ### Giai đoạn D1–D8: làm theo `docs/plan.md` giai đoạn 1–8
 
@@ -362,12 +381,12 @@ Thứ tự và phần "Kiểm tra" giữ nguyên như `docs/plan.md`. Dưới đ
 
 | Giai đoạn | Bước trong `docs/plan.md` | Ghi chú kỹ thuật |
 |---|---|---|
-| D1 Tải dữ liệu | 1.1–1.11 (1.8 sau 3.1) | Tải file qua link có hạn (2.2), R đọc xlsx/csv/sav (`/v1/read-data`); sửa dữ liệu bằng Command (hoàn tác); "Từ link" do R tải (R trước). Kiểm thử: 3 định dạng ra cùng số dòng/cột; ô trống điền trung bình đúng |
-| D2 Vẽ mô hình | 2.1–2.13, 2.8 | React Flow với node/edge tuỳ biến theo khoá sơ đồ 🔒 trong `design/design.md`; trạng thái ở Zustand; mọi thao tác là Command; tự lưu bản nháp vào trình duyệt (mục 12a); code R sinh ở **giao diện** cho thẻ "Code R" (xem trước) và ở **R** (`codegen.R`) cho file xuất, có kiểm thử đối chiếu hai bản giống nhau. Playwright bắt đầu từ đây |
-| D3 Phân tích | 3.1–3.9 | Mỗi phân tích là một phần trong gói cắm `pls` (R) + thẻ kết quả (giao diện) theo `result.schema.json`. Mỗi bước thêm số vàng `testthat`. Bootstrap dùng phiếu việc + tiến độ thật |
+| D1 Tải dữ liệu | 1.1–1.11 (1.8 sau 3.1) | Tải file qua link có hạn (2.2), R đọc xlsx/csv/sav (`/v1/read-data`); sửa dữ liệu bằng Command (hoàn tác); "Từ link" do R tải (R trước). Kiểm tra: 3 định dạng ra cùng số dòng/cột; ô trống điền trung bình đúng |
+| D2 Vẽ mô hình | 2.1–2.13, 2.8 | React Flow với node/edge tuỳ biến theo khoá sơ đồ 🔒 trong `design/design.md`; trạng thái ở Zustand; mọi thao tác là Command; tự lưu bản nháp vào trình duyệt (mục 12a); code R sinh ở **giao diện** cho thẻ "Code R" (xem trước) và ở **R** (`codegen.R`) cho file xuất, đối chiếu hai bản giống nhau (unit test từ D0.18). Playwright bắt đầu sau D0.18 |
+| D3 Phân tích | 3.1–3.9 | Mỗi phân tích là một phần trong gói cắm `pls` (R) + thẻ kết quả (giao diện) theo `result.schema.json`. Mỗi bước so tay với seminr (từ D0.18 trở đi thì thêm số vàng `testthat`). Bootstrap dùng phiếu việc + tiến độ thật |
 | D4 Xuất kết quả | 4.1–4.6 | Excel/Word APA làm ở **R** (`openxlsx`, `officer`) theo luật R trước; PNG/SVG sơ đồ làm ở giao diện |
-| D5 Lưu, chia sẻ | 5.1–5.4 | Bảng do Django migrations tạo (không tạo tay trong Supabase); `share_code` ngẫu nhiên dài; quyền kiểm tra ở Service + kiểm thử |
-| D6 Admin, tài khoản | 6.1–6.20 | Đăng nhập qua port `AuthClient` (giao diện) và `AuthVerifier`/`AuthAdmin` (Django); kiểm thử A không đọc được mô hình riêng tư của B qua API **và** gọi thẳng Supabase; A4 hiện thêm `app_errors` |
+| D5 Lưu, chia sẻ | 5.1–5.4 | Bảng do Django migrations tạo (không tạo tay trong Supabase); `share_code` ngẫu nhiên dài; quyền kiểm tra ở Service (unit test từ D0.18) |
+| D6 Admin, tài khoản | 6.1–6.20 | Đăng nhập qua port `AuthClient` (giao diện) và `AuthVerifier`/`AuthAdmin` (Django); kiểm tra A không đọc được mô hình riêng tư của B qua API **và** gọi thẳng Supabase; A4 hiện thêm `app_errors` |
 | D7 Chống quá tải | 7.1–7.2 | Giới hạn ở tầng Service, đọc `app_settings`; giới hạn bootstrap theo máy R (Render: mặc định 2000, tối đa 5000 kèm cảnh báo) |
 | D8 Đưa R lên mạng chính thức | 8.1–8.3 | 8.1 đã chốt: Render (thử nghiệm) → **host riêng** (chính thức). 8.2: dựng `docker-compose.host.yml` cho R trên host riêng (Caddy HTTPS), đổi `R_BASE_URL`. 8.3: chạy lại số vàng trên host |
 

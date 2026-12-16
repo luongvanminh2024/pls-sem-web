@@ -10,7 +10,7 @@
 |---|---|---|---|
 | BA (phân tích, kế hoạch) | `docs/` | ✅ Xong bản kế hoạch, vẫn sửa nhỏ khi có quyết định mới | `docs/memory.md` |
 | Design (giao diện) | `design/` | 🟡 Gần xong: prototype Creative gần hoàn chỉnh | `design/memory.md` |
-| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đã có kế hoạch kỹ thuật `dev/plan.md`, chưa code. ⏰ Sau D0.15 nhắc chuyển kiểm thử A1 → A2 (bước D0.18) | `dev/memory.md` |
+| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đã có kế hoạch kỹ thuật `dev/plan.md`, chưa code. Push theo từng tính năng (commit tiếng Anh), cập nhật memory sau mỗi lần push. ⏰ Bước D0.18: nhắc viết unit test + chuyển A1 → A2 | `dev/memory.md` |
 | Test (kiểm thử) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 | Deploy (đưa lên mạng) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 
@@ -20,12 +20,13 @@
 - 16-12-2026: Thư mục `doc/` đổi tên thành `docs/`; mọi đường dẫn đã sửa theo.
 - 16-12-2026: Có `memory.md` ở gốc (file này) và một `memory.md` trong mỗi thư mục giai đoạn.
 - 16-12-2026: **Chốt kiến trúc Dev** sau phỏng vấn 12 câu (`dev/plan.md` mục 1): Vite + React + TS; Django Ninja 4 tầng; mọi dữ liệu qua Django (độc lập khỏi Supabase); R là dịch vụ riêng, không biết CSDL, Django chủ động hỏi R; R chạy máy bạn → Render → host riêng; monorepo; comment tiếng Anh; 3 môi trường; Sentry + bảng `app_errors`; kiểm thử A1.
+- 16-12-2026: Quy ước mới: xong mỗi tính năng đủ lớn thì commit + push lên `luongvanminh2024/pls-sem-web` (lời commit tiếng Anh) và cập nhật memory; trong lúc code chưa viết unit test.
 
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
 2. Bắt đầu Dev theo `dev/plan.md` mục 14, **bước D0.1**: dựng khung monorepo (giai đoạn D0 thay cho giai đoạn 0 của `docs/plan.md`). Nhớ quy tắc trong `CLAUDE.md`: mỗi lần chỉ làm một bước, xong thì dừng chờ xác nhận.
-3. ⏰ **Sau khi bản thử nghiệm chạy ổn trên Vercel (D0.15): nhắc người dùng chuyển kiểm thử từ A1 sang A2** (bước D0.18).
+3. ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel): nhắc người dùng viết unit test và chuyển từ A1 sang A2** (nhánh riêng + PR).
 
 ## Cách ghi memory (cho AI)
 

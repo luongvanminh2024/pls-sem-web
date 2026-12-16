@@ -4,6 +4,8 @@
 
 ## Trạng thái
 
+- Commit/push gần nhất: (chưa có)
+
 🟡 Đã có kế hoạch kỹ thuật `plan.md` (sau buổi phỏng vấn 12 câu ngày 16-12-2026). **Chưa viết dòng code nào.**
 
 ## File trong thư mục
@@ -22,7 +24,8 @@
 - Comment, docstring, commit bằng **tiếng Anh**.
 - Ba môi trường; máy bạn chạy không cần Supabase (PostgreSQL + MinIO + đăng nhập giả).
 - Lỗi: Sentry cho Django; lỗi R do Django ghi vào `app_errors`; trình duyệt không ghi lỗi vào CSDL.
-- Kiểm thử: **A1** (CI trên `main`).
+- Kiểm thử *(sửa 16-12-2026)*: **trong lúc code chưa viết unit test**, kiểm tra bằng tay theo từng bước; CI chỉ chạy lint + kiểm tra kiểu + dựng thử trên `main`.
+- Commit/push *(16-12-2026)*: xong **một tính năng đủ lớn** thì dừng, commit + push lên `luongvanminh2024/pls-sem-web` với lời commit **tiếng Anh** nói rõ tính năng, rồi cập nhật file memory này và `../memory.md`. Điểm push gợi ý: `plan.md` cuối bảng D0; quy ước: mục 10a.
 
 ## Bước tiếp theo
 
@@ -30,7 +33,7 @@
 
 ## Nhắc người dùng (đừng quên)
 
-- ⏰ **Sau khi bản thử nghiệm chạy ổn trên Vercel (xong D0.15): nhắc chuyển kiểm thử từ A1 sang A2** (nhánh riêng + PR + bảo vệ `main`, chỉ gộp khi CI xanh). Đây là bước **D0.18**. Người dùng dặn ngày 16-12-2026.
+- ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel, xong D0.15): nhắc người dùng (1) viết unit test cho phần đã làm, (2) chuyển từ A1 sang A2** (nhánh riêng + PR + bảo vệ `main`, chỉ gộp khi CI xanh). Người dùng dặn ngày 16-12-2026.
 
 ## Còn mở
 
