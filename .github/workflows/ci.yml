@@ -93,16 +93,23 @@ jobs:
     name: r-engine (lintr, image, health)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    defaults:
+      run:
+        # On failure, repeat the last lines of output as annotations (readable on the run page).
+        shell: bash -o pipefail {0}
     steps:
       - uses: actions/checkout@v7
       - name: Build image
         # Plain `docker build` so the image lands in the local Docker store for the next steps.
-        run: docker build -t plsweb-r-engine:ci apps/r-engine
+        run: |
+          docker build --progress=plain -t plsweb-r-engine:ci apps/r-engine 2>&1 | tee /tmp/out.log \
+            || { tail -n 25 /tmp/out.log | sed 's/^/::error::/'; exit 1; }
       - name: lintr
         working-directory: apps/r-engine
         run: |
-          docker image ls plsweb-r-engine
-          docker run --rm --user root --entrypoint Rscript -v "$PWD:/src" -w /src plsweb-r-engine:ci scripts/lint.R
+          docker run --rm --user root --entrypoint Rscript -v "$PWD:/src" -w /src plsweb-r-engine:ci \
+            scripts/lint.R 2>&1 | tee /tmp/out.log \
+            || { tail -n 25 /tmp/out.log | sed 's/^/::error::/'; exit 1; }
       - name: Engine starts and answers /health
         run: |
           secret="$(openssl rand -hex 32)"
@@ -111,5 +118,5 @@ jobs:
             if curl -fsS http://localhost:8000/health; then exit 0; fi
             sleep 2
           done
-          docker logs r
+          docker logs r 2>&1 | tail -n 25 | sed 's/^/::error::/'
           exit 1
