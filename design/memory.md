@@ -1,6 +1,6 @@
 # Memory: Design (giao diện) — `design/`
 
-> Cập nhật lần cuối: 16-12-2026. Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 16-12-2026 19:16:44 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
