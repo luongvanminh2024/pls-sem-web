@@ -1,12 +1,14 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 17-12-2026 00:00:32 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 17-12-2026 00:03:11 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(api): add storage, R, dev-login and error-reporter adapters (D0.11)` lên `main`.
+- Commit/push gần nhất: `feat(api): fall back from Vercel to Render for R jobs (D0.11b)` lên `main`.
 
-🟡 Đang làm giai đoạn D0. **Xong D0.11** (17-12-2026): adapter chỉ dùng thư viện chuẩn Python (không thêm gói): `core/adapters/s3_storage.py` (`S3Storage`, ký SigV4 dạng link, kiểu path-style, hỗ trợ endpoint có đường dẫn như Supabase `/storage/v1/s3`; `public=True` dùng `S3_PUBLIC_ENDPOINT` cho trình duyệt, còn lại `S3_ENDPOINT` cho Django/R; đọc/size/xoá cũng qua link ký), `core/adapters/http_r_client.py` (`HttpRClient`: chữ ký HMAC giống R, chờ kết nối 5 giây, chờ chạy 295 giây, thử lại 2 lần với lỗi mạng/5xx, `429` → `ComputeBusyError`, 4xx → `ComputeRejectedError`, cầu dao 3 lỗi/60 giây thì nghỉ 60 giây), `accounts/adapters/dev_fake_auth.py` (`DevFakeAuth`, token `dev:a|b|admin`, không cho tạo khi `DEBUG` tắt), `core/adapters/db_error_reporter.py`. `core/container.py`: `get_storage()`, `get_compute()`, `make_r_client(name)`, `get_auth_verifier()`, `get_error_reporter()`; cấu hình `PLSWEB_STORAGE`, `PLSWEB_R`, `PLSWEB_AUTH_BACKEND` trong settings (biến: `AUTH_BACKEND`, `STORAGE_BACKEND`, `S3_*`, `R_BACKEND`, `R_LOCAL_URL`, `R_VERCEL_URL`, `R_RENDER_URL`, `HMAC_SECRET`, `R_CONNECT_TIMEOUT_S`, `R_RUN_TIMEOUT_S`). Kiểm tay `apps/api/devtools/try_adapters.py` (chạy trên máy, đọc khoá từ `infra/.env`): 12/12 PASS (tải lên bằng link, đọc lại, tải xuống, xoá, R health, gọi có chữ ký, dev login, DevFakeAuth từ chối khi tắt DEBUG, ghi app_errors).
+🟡 Đang làm giai đoạn D0. **Xong D0.11b** (17-12-2026): `core/adapters/fallback_r_client.py` (`FallbackRClient(primary=vercel, secondary=render)`), bật bằng `R_BACKEND=fallback`. Phiếu có `bootstrap_samples` > `R_VERCEL_MAX_BOOTSTRAP` (mặc định 4000) đi thẳng Render; còn lại thử Vercel, Vercel không với tới/`429`/cầu dao mở thì gửi cùng phiếu (cùng `job_id`, cùng đường dẫn kho) sang Render. `HttpRClient` đổi: trước khi giao phiếu gọi `/health` (chờ 5 giây, thử 2 lần) để R ngủ/chết báo lỗi nhanh (`ComputeUnavailableError`); đã giao phiếu thì **không gửi lại** trong adapter: hết giờ hoặc `504` → `ComputeTimeoutError` (R có thể vẫn đang tính, người gọi đọc `progress.json`). `ComputeClient.run(job_request, on_attempt)` gọi `on_attempt(tên máy)` ngay trước khi giao phiếu để ghi `jobs.backend`. Thêm `analysis/services/job_request.py` (dựng `job_request` + link ghi `jobs/<id>/progress.json` và `result.json`, hạn 1 giờ) và mẫu `analysis/samples/mobi.json`. Kiểm tay `devtools/try_fallback.py` trong hộp api (Render chưa có nên R ở máy đóng vai "render", "vercel" trỏ địa chỉ chết): 4/4 PASS (phiếu tự sang render và xong, `jobs.backend`=render, `progress.json` done, 5000 bootstrap đi thẳng render). Thử với Render thật ở D0.15/D0.17.
+
+**Xong D0.11** (17-12-2026): adapter chỉ dùng thư viện chuẩn Python (không thêm gói): `core/adapters/s3_storage.py` (`S3Storage`, ký SigV4 dạng link, kiểu path-style, hỗ trợ endpoint có đường dẫn như Supabase `/storage/v1/s3`; `public=True` dùng `S3_PUBLIC_ENDPOINT` cho trình duyệt, còn lại `S3_ENDPOINT` cho Django/R; đọc/size/xoá cũng qua link ký), `core/adapters/http_r_client.py` (`HttpRClient`: chữ ký HMAC giống R, chờ kết nối 5 giây, chờ chạy 295 giây, thử lại 2 lần với lỗi mạng/5xx, `429` → `ComputeBusyError`, 4xx → `ComputeRejectedError`, cầu dao 3 lỗi/60 giây thì nghỉ 60 giây), `accounts/adapters/dev_fake_auth.py` (`DevFakeAuth`, token `dev:a|b|admin`, không cho tạo khi `DEBUG` tắt), `core/adapters/db_error_reporter.py`. `core/container.py`: `get_storage()`, `get_compute()`, `make_r_client(name)`, `get_auth_verifier()`, `get_error_reporter()`; cấu hình `PLSWEB_STORAGE`, `PLSWEB_R`, `PLSWEB_AUTH_BACKEND` trong settings (biến: `AUTH_BACKEND`, `STORAGE_BACKEND`, `S3_*`, `R_BACKEND`, `R_LOCAL_URL`, `R_VERCEL_URL`, `R_RENDER_URL`, `HMAC_SECRET`, `R_CONNECT_TIMEOUT_S`, `R_RUN_TIMEOUT_S`). Kiểm tay `apps/api/devtools/try_adapters.py` (chạy trên máy, đọc khoá từ `infra/.env`): 12/12 PASS (tải lên bằng link, đọc lại, tải xuống, xoá, R health, gọi có chữ ký, dev login, DevFakeAuth từ chối khi tắt DEBUG, ghi app_errors).
 
 **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
@@ -65,7 +67,7 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- **D0.11b** trong `plan.md`: `FallbackRClient` (Vercel trước, Render sau). Người dùng cho làm liền D0.11→D0.17, báo sau mỗi bước; chỉ dừng khi cần người dùng (tài khoản Supabase/Render/Sentry, khoá).
+- **D0.12** trong `plan.md`: nối trọn vòng, nút tạm "Chạy mẫu mobi". Người dùng cho làm liền D0.11→D0.17, báo sau mỗi bước; chỉ dừng khi cần người dùng (tài khoản Supabase/Render/Sentry, khoá).
 
 ## Nhắc người dùng (đừng quên)
 

@@ -138,6 +138,7 @@ class RSettings(TypedDict):
     hmac_secret: str
     connect_timeout_s: float
     run_timeout_s: float
+    vercel_max_bootstrap: int
 
 
 PLSWEB_STORAGE: StorageSettings = {
@@ -160,6 +161,8 @@ PLSWEB_R: RSettings = {
     'hmac_secret': os.environ.get('HMAC_SECRET', ''),
     'connect_timeout_s': float(os.environ.get('R_CONNECT_TIMEOUT_S') or 5),
     'run_timeout_s': float(os.environ.get('R_RUN_TIMEOUT_S') or 295),
+    # R_BACKEND=fallback: jobs with more bootstrap samples skip Vercel (300 s limit) for Render.
+    'vercel_max_bootstrap': int(os.environ.get('R_VERCEL_MAX_BOOTSTRAP') or 4000),
 }
 
 SECURE_CONTENT_TYPE_NOSNIFF = True

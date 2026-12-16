@@ -4,6 +4,7 @@ Services depend on these, never on a concrete provider. Adapters are picked in c
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -69,6 +70,13 @@ class ComputeUnavailableError(ComputeError):
     """No answer: asleep, starting, down, timed out, or the circuit breaker is open."""
 
 
+class ComputeTimeoutError(ComputeError):
+    """The job was handed over but no answer came in time; R may still be working on it.
+
+    Do not resend at once: read progress.json first (dev/plan.md section 12a).
+    """
+
+
 class ComputeBusyError(ComputeError):
     """HTTP 429: all R workers are busy."""
 
@@ -88,8 +96,14 @@ class ComputeClient(ABC):
     name: str = 'compute'
 
     @abstractmethod
-    def run(self, job_request: dict[str, Any]) -> dict[str, Any]:
-        """POST /v1/run and return the final job_status, or raise a ComputeError."""
+    def run(
+        self, job_request: dict[str, Any], on_attempt: Callable[[str], None] | None = None
+    ) -> dict[str, Any]:
+        """POST /v1/run and return the final job_status, or raise a ComputeError.
+
+        `on_attempt(backend_name)` is called right before the job is handed to an engine,
+        so the caller can record where it runs (jobs.backend).
+        """
 
     @abstractmethod
     def health(self) -> bool:

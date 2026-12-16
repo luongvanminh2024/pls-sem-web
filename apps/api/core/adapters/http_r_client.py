@@ -2,7 +2,10 @@
 
 Signature (same as apps/r-engine/R/security.R): HMAC-SHA256 over
 "<unix ts>\\n<METHOD>\\n<path>\\n<sha256 hex of body>", headers X-Plsweb-Timestamp / -Signature.
-Includes a connect timeout, short retries for connection failures, and a circuit breaker.
+
+Before handing over a job it checks /health with a short timeout, so a sleeping or dead engine
+fails fast (ComputeUnavailableError) instead of holding Django. Once a job is handed over it is
+never resent here: a slow answer becomes ComputeTimeoutError and the caller reads progress.json.
 """
 
 import hashlib
@@ -13,6 +16,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -20,6 +24,7 @@ from core.ports import (
     ComputeBusyError,
     ComputeClient,
     ComputeRejectedError,
+    ComputeTimeoutError,
     ComputeUnavailableError,
 )
 
@@ -64,6 +69,11 @@ class CircuitBreaker:
                 logger.warning('R circuit breaker open for %ss', self.open_s)
 
 
+def _is_timeout(err: BaseException) -> bool:
+    reason = getattr(err, 'reason', err)
+    return isinstance(reason, TimeoutError) or 'timed out' in str(reason)
+
+
 class HttpRClient(ComputeClient):
     """ComputeClient for one R engine URL."""
 
@@ -75,7 +85,7 @@ class HttpRClient(ComputeClient):
         secret: str,
         connect_timeout_s: float = 5,
         run_timeout_s: float = 295,
-        retries: int = 2,
+        health_retries: int = 1,
         breaker: CircuitBreaker | None = None,
     ) -> None:
         if len(secret) < 32:
@@ -86,65 +96,75 @@ class HttpRClient(ComputeClient):
         self._secret = secret
         self.connect_timeout_s = connect_timeout_s
         self.run_timeout_s = run_timeout_s
-        self.retries = retries
+        self.health_retries = health_retries
         self.breaker = breaker or CircuitBreaker()
-
-    def _post(self, path: str, payload: dict[str, Any], timeout_s: float) -> dict[str, Any]:
-        body = json.dumps(payload, separators=(',', ':')).encode()
-        url = self.base_url + path
-        sign_path = urlsplit(url).path
-        last_error: Exception | None = None
-        for attempt in range(self.retries + 1):
-            if not self.breaker.allow():
-                msg = f'{self.name}: circuit breaker open'
-                raise ComputeUnavailableError(msg)
-            ts = str(int(time.time()))
-            req = urllib.request.Request(  # noqa: S310 (URL from settings)
-                url,
-                data=body,
-                method='POST',
-                headers={
-                    'Content-Type': 'application/json',
-                    'X-Plsweb-Timestamp': ts,
-                    'X-Plsweb-Signature': sign(self._secret, ts, 'POST', sign_path, body),
-                },
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=timeout_s) as res:  # noqa: S310
-                    data: dict[str, Any] = json.loads(res.read())
-                    self.breaker.success()
-                    return data
-            except urllib.error.HTTPError as err:
-                code = _error_code(err)
-                if err.code == 429:
-                    raise ComputeBusyError(f'{self.name}: busy') from err
-                if 400 <= err.code < 500:
-                    raise ComputeRejectedError(err.code, code) from err
-                last_error = err  # 5xx: R or the platform failed; worth another try
-            except (urllib.error.URLError, ConnectionError, TimeoutError) as err:
-                last_error = err
-            self.breaker.failure()
-            logger.warning(
-                '%s: call %s failed (attempt %s): %s', self.name, path, attempt + 1, last_error
-            )
-            if attempt < self.retries:
-                time.sleep(0.5 * 2**attempt)
-        msg = f'{self.name}: no answer from R ({last_error})'
-        raise ComputeUnavailableError(msg)
-
-    def run(self, job_request: dict[str, Any]) -> dict[str, Any]:
-        """POST /v1/run and return the final job_status."""
-        return self._post('/v1/run', job_request, self.run_timeout_s)
 
     def health(self) -> bool:
         """True when GET /health answers ok within the connect timeout."""
         try:
-            with urllib.request.urlopen(  # noqa: S310
+            with urllib.request.urlopen(  # noqa: S310 (URL from settings)
                 self.base_url + '/health', timeout=self.connect_timeout_s
             ) as res:
                 return bool(json.loads(res.read()).get('status') == 'ok')
         except (OSError, ValueError):
             return False
+
+    def _ensure_reachable(self) -> None:
+        if not self.breaker.allow():
+            msg = f'{self.name}: circuit breaker open'
+            raise ComputeUnavailableError(msg)
+        for attempt in range(self.health_retries + 1):
+            if self.health():
+                return
+            if attempt < self.health_retries:
+                time.sleep(0.5)
+        self.breaker.failure()
+        msg = f'{self.name}: R engine not reachable (asleep, starting or down)'
+        raise ComputeUnavailableError(msg)
+
+    def post(self, path: str, payload: dict[str, Any], timeout_s: float) -> dict[str, Any]:
+        """Signed POST; maps HTTP and network failures to Compute errors."""
+        body = json.dumps(payload, separators=(',', ':')).encode()
+        url = self.base_url + path
+        ts = str(int(time.time()))
+        req = urllib.request.Request(  # noqa: S310 (URL from settings)
+            url,
+            data=body,
+            method='POST',
+            headers={
+                'Content-Type': 'application/json',
+                'X-Plsweb-Timestamp': ts,
+                'X-Plsweb-Signature': sign(self._secret, ts, 'POST', urlsplit(url).path, body),
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as res:  # noqa: S310
+                data: dict[str, Any] = json.loads(res.read())
+        except urllib.error.HTTPError as err:
+            if err.code == 429:
+                raise ComputeBusyError(f'{self.name}: busy') from err
+            if err.code == 504:
+                raise ComputeTimeoutError(f'{self.name}: platform timeout (504)') from err
+            if 400 <= err.code < 500:
+                raise ComputeRejectedError(err.code, _error_code(err)) from err
+            self.breaker.failure()
+            raise ComputeUnavailableError(f'{self.name}: HTTP {err.code}') from err
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as err:
+            if _is_timeout(err):
+                raise ComputeTimeoutError(f'{self.name}: no answer in {timeout_s}s') from err
+            self.breaker.failure()
+            raise ComputeUnavailableError(f'{self.name}: connection lost ({err})') from err
+        self.breaker.success()
+        return data
+
+    def run(
+        self, job_request: dict[str, Any], on_attempt: Callable[[str], None] | None = None
+    ) -> dict[str, Any]:
+        """Check the engine is up, then hand the job over and wait for the final status."""
+        self._ensure_reachable()
+        if on_attempt:
+            on_attempt(self.name)
+        return self.post('/v1/run', job_request, self.run_timeout_s)
 
 
 def _error_code(err: urllib.error.HTTPError) -> str:

@@ -11,6 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from accounts.adapters.dev_fake_auth import DevFakeAuth
 from core.adapters.db_error_reporter import DbErrorReporter
+from core.adapters.fallback_r_client import FallbackRClient
 from core.adapters.http_r_client import HttpRClient
 from core.adapters.s3_storage import S3Config, S3Storage
 from core.ports import AuthVerifier, ComputeClient, ErrorReporter, ObjectStorage
@@ -57,8 +58,14 @@ def make_r_client(name: str) -> HttpRClient:
 
 @cache
 def get_compute() -> ComputeClient:
-    """The R engine chosen by R_BACKEND (local | vercel | render)."""
+    """The R engine chosen by R_BACKEND (local | vercel | render | fallback)."""
     backend = settings.PLSWEB_R['backend']
+    if backend == 'fallback':
+        return FallbackRClient(
+            make_r_client('vercel'),
+            make_r_client('render'),
+            max_primary_bootstrap=settings.PLSWEB_R['vercel_max_bootstrap'],
+        )
     if backend not in settings.PLSWEB_R['urls']:
         msg = f'unknown R_BACKEND {backend!r}'
         raise ImproperlyConfigured(msg)
