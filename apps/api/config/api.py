@@ -1,0 +1,21 @@
+"""The single Django Ninja API object.
+
+Each module adds its own router here. Versioned business endpoints go under /api/v1/...;
+/api/health stays unversioned so uptime checks never change.
+"""
+
+from ninja import NinjaAPI
+
+from core.api.errors import register_error_handlers
+from core.api.health import router as health_router
+from core.version import API_VERSION
+
+api = NinjaAPI(
+    title='PLS-SEM (SemInR) Web API',
+    version=API_VERSION,
+    description='Application server between the web app and the R engine (dev/plan.md).',
+    docs_url='/docs',
+    urls_namespace='api',
+)
+register_error_handlers(api)
+api.add_router('/', health_router)

@@ -2,7 +2,7 @@
 # Install once:  py -m pip install pre-commit  &&  pre-commit install
 # Language-specific hooks are added with each app:
 #   - ESLint + Prettier for apps/web (D0.2, done: see local hooks below)
-#   - Ruff + mypy for apps/api (D0.8)
+#   - Ruff for apps/api (D0.8, below); mypy runs by hand / in CI (needs the app's venv)
 #   - styler + lintr for apps/r-engine (D0.5)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -20,6 +20,16 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=2048]
       - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7  # keep in step with apps/api/requirements-dev.txt
+    hooks:
+      - id: ruff-check
+        files: '^apps/api/'
+        args: [--config, apps/api/pyproject.toml]
+      - id: ruff-format
+        files: '^apps/api/'
+        args: [--config, apps/api/pyproject.toml, --check]
 
   - repo: local
     hooks:
