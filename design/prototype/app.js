@@ -20,6 +20,10 @@
     mode: null, // 'connect' | 'moderate'
     pending: null,
     zoom: 1,
+    pan: [0, 0], // viewport offset in diagram units (hand tool, wheel zoom)
+    hand: false, // hand tool: drag moves the view
+    sticky: false, // double-clicked Connect / Moderator: the tool stays on after each link
+    ssoKnown: false, // prototype: does the Google / Apple / Microsoft account already exist here?
     hist: [], future: [],
     sharedState: 'ok',
     admin: JSON.parse(JSON.stringify(D.adminModels)),
@@ -40,9 +44,29 @@
     $$('[data-i18n-title]', root).forEach(el => { el.title = t(el.dataset.i18nTitle); });
     document.documentElement.lang = app.lang;
     $$('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === app.lang));
+    if (typeof applyTheme === 'function') applyTheme();
   }
   function setLang(l) { app.lang = l; localStorage.setItem('plsweb.lang', l); applyI18n(); route(); }
   $$('.lang button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+
+  // ---- Light / dark theme (creative variant). Default dark; choice kept in the browser ----
+  const THEME_ICON = {
+    sun: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    moon: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+  };
+  // Colour family of the theme (chosen in the profile page): jade (default), night (black), blue
+  const PALETTES = ['jade', 'night', 'blue'];
+  const IS_CREATIVE = !!document.querySelector('link[href="creative.css"]');
+  const getPalette = () => { const p = localStorage.getItem('plsweb.palette'); return PALETTES.includes(p) ? p : 'jade'; };
+  function applyTheme() {
+    const light = (localStorage.getItem('plsweb.theme') || 'dark') === 'light';
+    document.documentElement.classList.toggle('light', light);
+    PALETTES.forEach(p => document.documentElement.classList.toggle('p-' + p, IS_CREATIVE && getPalette() === p));
+    const b = $('#theme-toggle'); if (!b) return;
+    b.innerHTML = light ? THEME_ICON.moon : THEME_ICON.sun;
+    b.title = t(light ? 'theme.toDark' : 'theme.toLight'); b.setAttribute('aria-label', b.title);
+  }
+  if ($('#theme-toggle')) $('#theme-toggle').onclick = () => { localStorage.setItem('plsweb.theme', document.documentElement.classList.contains('light') ? 'dark' : 'light'); applyTheme(); };
 
   // ---------------- helpers ----------------
   const f3 = v => (v == null ? '' : Number(v).toFixed(3));
@@ -244,7 +268,7 @@
     syncTopName(); drawAcct();
     if (!document.querySelector(`[data-screen="${screen}"]`)) screen = 'home';
     showScreen(screen);
-    ({ home: renderHome, upload: renderUpload, editor: renderEditor, results: renderResults, shared: renderShared, 'admin-login': () => { $('#login-error').innerHTML = ''; }, login: () => { $('#ulogin-error').innerHTML = ''; }, 'my-models': renderMyModels })[screen]();
+    ({ home: renderHome, upload: renderUpload, editor: renderEditor, results: renderResults, shared: renderShared, 'admin-login': () => { $('#login-error').innerHTML = ''; }, login: renderLogin, 'my-models': renderMyModels, signup: () => renderSignup(q), profile: renderProfile })[screen]();
     if (screen === 'editor' && q === 'save') setTimeout(openSave, 50);
   }
   function showScreen(s) { $$('.screen').forEach(el => el.classList.toggle('on', el.dataset.screen === s)); window.scrollTo(0, 0); $('#flowmap').classList.add('hidden'); }
@@ -272,11 +296,15 @@
 
   // ---------------- M2 Upload ----------------
   function renderUpload() {
+    $('#upload-priv').innerHTML = '🔒 ' + t(app.user ? 'priv.dataUser' : 'priv.dataAnon');
     $('#upload-result').classList.toggle('hidden', !app.dataLoaded);
     if (app.dataLoaded) showPreview();
   }
-  function loadData(fileName) {
+  function loadData(fileName, src) {
     $('#upload-error').innerHTML = '';
+    app.dataSrc = src || null;
+    $('#file-src').classList.toggle('hidden', !src); $('#btn-relink').classList.toggle('hidden', !src);
+    if (src) $('#file-src').textContent = t('upload.src', { p: src === 'gs' ? 'Google Sheets' : 'Microsoft Excel' });
     app.dataLoaded = true; $('#file-name').textContent = fileName;
     $('#upload-result').classList.remove('hidden'); showPreview();
     toast(t('toast.loaded'));
@@ -303,6 +331,26 @@
   dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
   dz.ondragleave = () => dz.classList.remove('over');
   dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; loadData(f ? f.name : 'mobi.csv'); };
+  // ---- Import from a Google Sheets / Excel online link (answers of Google Forms or Microsoft Forms) ----
+  function linkKind(u) {
+    if (/docs\.google\.com\/spreadsheets\//i.test(u)) return 'gs';
+    if (/(1drv\.ms|onedrive\.live\.com|sharepoint\.com|office\.com|live\.com)/i.test(u)) return 'ms';
+    return null;
+  }
+  function linkError(k) { $('#upload-error').innerHTML = `<div class="alert err"><span class="ico">⛔</span><div><b>${t('upload.linkErrT')}</b><br>${t(k)}</div></div>`; }
+  function importLink(u, forceErr) {
+    const k = linkKind(u);
+    if (!u) return linkError('upload.linkEmpty');
+    if (!k) return linkError('upload.linkBad');
+    if (forceErr) return linkError('upload.linkNoShare');
+    const b = $('#btn-link'); b.disabled = true; b.textContent = t('upload.linkLoading');
+    setTimeout(() => { b.disabled = false; b.textContent = t('upload.linkGo'); loadData(k === 'gs' ? t('upload.gsName') : t('upload.msName'), k); }, 700);
+  }
+  $('#btn-link').onclick = () => importLink($('#link-url').value.trim());
+  $('#link-url').onkeydown = e => { if (e.key === 'Enter') importLink(e.target.value.trim()); };
+  const DEMO_LINKS = { gs: 'https://docs.google.com/spreadsheets/d/1AbC-khao-sat-mobi/edit#gid=0', ms: 'https://1drv.ms/x/s!Khao-sat-mobi', noshare: 'https://docs.google.com/spreadsheets/d/1XyZ-chua-chia-se/edit', bad: 'https://forms.gle/khao-sat-mobi' };
+  $$('[data-linkdemo]').forEach(b => b.onclick = () => { const d = b.dataset.linkdemo; $('#link-url').value = DEMO_LINKS[d]; importLink(DEMO_LINKS[d], d === 'noshare'); });
+  $('#btn-relink').onclick = () => { toast(t('toast.relinked', { n: 12 })); };
   $('#btn-imputed').onclick = () => $('#imputed-list').classList.toggle('hidden');
   $$('[data-err]').forEach(b => b.onclick = () => {
     const k = b.dataset.err === 'text' ? 'upload.errText' : 'upload.errSize';
@@ -321,7 +369,7 @@
     drawEditor();
   }
   // ---- Model name, top-right of the header (editable in place) ----
-  function syncTopName() { const i = $('#tb-name'); i.value = app.name; i.placeholder = t('save.anon', { d: app.anonStamp || (app.anonStamp = nowStamp()) }); }
+  function syncTopName() { $('#tb-priv').classList.toggle('hidden', !app.user); const i = $('#tb-name'); i.value = app.name; i.placeholder = t('save.anon', { d: app.anonStamp || (app.anonStamp = nowStamp()) }); }
   $('#tb-name').oninput = e => { app.name = e.target.value; };
   $('#tb-name').onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); };
   $('#tb-model').onclick = () => $('#tb-name').focus();
@@ -332,13 +380,113 @@
     const ini = app.user.name.split(' ').pop()[0];
     box.innerHTML = `<button class="btn sm acct-btn" id="acct-btn"><span class="avatar">${esc(ini)}</span>${esc(app.user.name)} ▾</button>
       <div class="menu hidden" id="acct-menu"><div class="small muted" style="padding:6px 10px">${esc(app.user.email)}</div>
-        <button data-go="#my-models">🗂 ${t('user.myModels')}</button><button data-go="#upload">＋ ${t('home.new')}</button><button id="acct-out">↩ ${t('admin.logout')}</button></div>`;
+        <button data-go="#my-models">🗂 ${t('user.myModels')}</button><button data-go="#profile">👤 ${t('profile.title')}</button><button data-go="#upload">＋ ${t('home.new')}</button><button id="acct-out">↩ ${t('admin.logout')}</button></div>`;
     $('#acct-btn').onclick = e => { e.stopPropagation(); $('#acct-menu').classList.toggle('hidden'); };
     $$('#acct-menu [data-go]').forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
     $('#acct-out').onclick = () => { app.user = null; toast(t('toast.signedOut')); location.hash = '#home'; drawAcct(); };
   }
   document.addEventListener('click', () => { const m = $('#acct-menu'); if (m) m.classList.add('hidden'); });
-  $('#btn-ulogin').onclick = () => { app.user = { name: 'Nguyễn Thị Lan', email: 'lan@truong.edu.vn' }; toast(t('toast.signedIn', { n: app.user.name })); location.hash = '#my-models'; };
+  $('#btn-ulogin').onclick = () => { app.user = { name: 'Nguyễn Thị Lan', email: 'lan@truong.edu.vn', org: 'Trường Đại học Ngân hàng', via: 'password', linked: ['google'] }; toast(t('toast.signedIn', { n: app.user.name })); location.hash = '#my-models'; };
+  // ---- Quick sign-in with Google / Apple / Microsoft ----
+  const SSO = {
+    google: { name: 'Google', ico: '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>' },
+    apple: { name: 'Apple', ico: '<svg width="16" height="18" viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>' },
+    microsoft: { name: 'Microsoft', ico: '<svg width="17" height="17" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#F25022"/><rect x="11" y="1" width="9" height="9" fill="#7FBA00"/><rect x="1" y="11" width="9" height="9" fill="#00A4EF"/><rect x="11" y="11" width="9" height="9" fill="#FFB900"/></svg>' }
+  };
+  const ssoButtons = verb => Object.keys(SSO).map(k => `<button class="btn sso-btn" data-sso="${k}">${SSO[k].ico}<span>${t(verb, { p: SSO[k].name })}</span></button>`).join('');
+  // the provider gives back a name and an email (prototype values)
+  const SSO_PROFILE = { google: { name: 'Trần Minh Khoa', email: 'khoa.tran@gmail.com' }, apple: { name: 'Trần Minh Khoa', email: 'khoa.tran@icloud.com' }, microsoft: { name: 'Trần Minh Khoa', email: 'khoa.tran@outlook.com' } };
+  function ssoSignIn(k) {
+    if (app.ssoKnown) { // account already exists: sign straight in
+      const pr = SSO_PROFILE[k]; app.user = { name: pr.name, email: pr.email, org: '', via: k, linked: [k] };
+      toast(t('toast.signedIn', { n: app.user.name })); location.hash = '#my-models'; return;
+    }
+    location.hash = '#signup?via=' + k; // first time with this account: finish sign-up
+  }
+  function bindSso(root) { $$('[data-sso]', root).forEach(b => b.onclick = () => ssoSignIn(b.dataset.sso)); }
+  function renderLogin() {
+    $('#ulogin-error').innerHTML = '';
+    $('#sso-login').innerHTML = ssoButtons('user.continueWith'); bindSso($('#sso-login'));
+    $$('[data-ssoknown]').forEach(b => { b.classList.toggle('on', (b.dataset.ssoknown === '1') === app.ssoKnown); b.onclick = () => { app.ssoKnown = b.dataset.ssoknown === '1'; renderLogin(); }; });
+  }
+  $('#forgot-pw').onclick = e => { e.preventDefault(); toast(t('toast.resetSent')); };
+  function renderSignup(q) {
+    const via = new URLSearchParams(q || '').get('via'), box = $('#signup-body');
+    const pr = via && SSO_PROFILE[via];
+    box.innerHTML = `<h2>${t('signup.title')}</h2>
+      ${pr ? `<div class="alert info"><span class="ico">${SSO[via].ico}</span><div>${t('signup.viaNote', { p: SSO[via].name, e: esc(pr.email) })}</div></div>`
+           : `<div class="sso">${ssoButtons('signup.with')}</div><div class="or-sep"><span>${t('user.or')}</span></div>`}
+      <div id="su-err"></div>
+      <div class="field"><label>${t('admin.fullName')}</label><input class="input" id="su-name" value="${pr ? esc(pr.name) : ''}"></div>
+      <div class="field"><label>Email</label><input class="input" id="su-email" type="email" value="${pr ? esc(pr.email) : ''}" ${pr ? 'readonly' : ''}>${pr ? `<div class="hint">${t('signup.emailFrom', { p: SSO[via].name })}</div>` : ''}</div>
+      ${pr ? '' : `<div class="field"><label>${t('admin.password')}</label><input class="input" id="su-pw" type="password"><div class="hint">${t('signup.pwHint')}</div></div>`}
+      <div class="field"><label>${t('profile.org')} <span class="muted small">(${t('common.optional')})</span></label><input class="input" id="su-org" placeholder="${esc(t('profile.orgPh'))}"></div>
+      <label class="row small" style="align-items:flex-start"><input type="checkbox" id="su-terms" style="margin-top:3px"> <span>${t('signup.terms')}</span></label>
+      <button class="btn primary lg" style="width:100%" id="su-go">${t('signup.create')}</button>
+      <p class="center small">${t('signup.haveAcc')} <a href="#login">${t('user.signIn')}</a></p>
+      <p class="muted small center">🔒 ${t('signup.privacy')}</p>`;
+    bindSso(box);
+    $('#su-go').onclick = () => {
+      const name = $('#su-name').value.trim(), email = $('#su-email').value.trim(), err = m => { $('#su-err').innerHTML = `<div class="alert err"><span class="ico">⛔</span><div>${m}</div></div>`; };
+      if (!name || !/^\S+@\S+\.\S+$/.test(email)) return err(t('admin.newErr'));
+      if (!pr && ($('#su-pw').value || '').length < 8) return err(t('signup.pwShort'));
+      if (!$('#su-terms').checked) return err(t('signup.needTerms'));
+      app.user = { name, email, org: $('#su-org').value.trim(), via: via || 'password', linked: via ? [via] : [] };
+      app.myModels = []; toast(t('signup.done', { n: name })); location.hash = '#my-models';
+    };
+  }
+  // ---- M10 Profile: personal info, sign-in methods, theme ----
+  function renderProfile() {
+    const box = $('#profile-body');
+    if (!app.user) { box.innerHTML = `<div class="card card-pad" style="text-align:center;padding:60px 20px"><div style="font-size:34px">🔐</div><h2 style="margin-top:10px">${t('user.needLoginT')}</h2><p class="muted" style="margin:8px auto 20px;max-width:460px">${t('profile.needLogin')}</p><a class="btn primary" href="#login">${t('user.signIn')}</a></div>`; return; }
+    const u = app.user, ini = u.name.split(' ').pop()[0], pal = getPalette(), light = document.documentElement.classList.contains('light');
+    const sw = { jade: ['#03251B', '#007A54', '#5FD6A4'], night: ['#061323', '#1E90FF', '#EFE7D4'], blue: ['#021C26', '#006885', '#5CC6E4'] };
+    box.innerHTML = `<div class="row" style="margin-bottom:6px"><h2>${t('profile.title')}</h2></div>
+      <div class="priv-note" style="margin-bottom:16px">🔒 ${t('priv.profile')}</div>
+      <div class="profile-grid">
+        <div class="card card-pad stack">
+          <h3>${t('profile.info')}</h3>
+          <div class="row"><span class="avatar big">${esc(ini)}</span><div><b>${esc(u.name)}</b><div class="small muted">${esc(u.email)}</div></div></div>
+          <div class="field"><label>${t('admin.fullName')}</label><input class="input" id="pf-name" value="${esc(u.name)}"></div>
+          <div class="field"><label>Email</label><input class="input" value="${esc(u.email)}" readonly><div class="hint">${t(u.via === 'password' ? 'profile.emailHint' : 'profile.emailSso')}</div></div>
+          <div class="field"><label>${t('profile.org')}</label><input class="input" id="pf-org" value="${esc(u.org || '')}" placeholder="${esc(t('profile.orgPh'))}"></div>
+          <div class="field"><label>${t('profile.lang')}</label><div class="seg" id="pf-lang"><button data-l="vi" class="${app.lang === 'vi' ? 'on' : ''}">Tiếng Việt</button><button data-l="en" class="${app.lang === 'en' ? 'on' : ''}">English</button></div></div>
+          ${u.via === 'password' ? `<button class="btn" id="pf-pw" style="align-self:flex-start">${t('profile.changePw')}</button>` : ''}
+          <div class="row"><span class="spacer"></span><button class="btn primary" id="pf-save">${t('profile.save')}</button></div>
+        </div>
+        <div class="stack">
+          ${IS_CREATIVE ? `<div class="card card-pad stack">
+            <h3>${t('profile.theme')}</h3>
+            <p class="small muted">${t('profile.themeSub')}</p>
+            <div class="theme-cards">${PALETTES.map(k => `<button class="theme-card ${k === pal ? 'on' : ''}" data-pal="${k}" aria-pressed="${k === pal}">
+              <span class="tc-swatch" style="background:${sw[k][0]}"><i style="background:${sw[k][1]}"></i><i style="background:${sw[k][2]}"></i></span>
+              <b>${t('theme.p.' + k)}</b><span class="small muted">${t('theme.pd.' + k)}</span></button>`).join('')}</div>
+            <div class="field"><label>${t('profile.mode')}</label><div class="seg" id="pf-mode"><button data-m="dark" class="${light ? '' : 'on'}">☾ ${t('profile.dark')}</button><button data-m="light" class="${light ? 'on' : ''}">☀ ${t('profile.light')}</button></div><div class="hint">${t('profile.modeHint')}</div></div>
+          </div>` : ''}
+          <div class="card card-pad stack">
+            <h3>${t('profile.methods')}</h3>
+            ${Object.keys(SSO).map(k => { const on = (u.linked || []).includes(k); return `<div class="row method"><span class="m-ico">${SSO[k].ico}</span><b>${SSO[k].name}</b><span class="spacer"></span>${on ? `<span class="badge green">✓ ${t('profile.linked')}</span>` : `<button class="btn sm" data-link="${k}">${t('profile.link')}</button>`}</div>`; }).join('')}
+            <div class="row method"><span class="m-ico">🔑</span><b>${t('profile.pwMethod')}</b><span class="spacer"></span>${u.via === 'password' ? `<span class="badge green">✓ ${t('profile.linked')}</span>` : `<button class="btn sm" id="pf-setpw">${t('profile.setPw')}</button>`}</div>
+          </div>
+          <div class="card card-pad stack">
+            <h3>${t('profile.danger')}</h3>
+            <p class="small muted">${t('profile.delD')}</p>
+            <button class="btn danger" style="align-self:flex-start" id="pf-del">${t('profile.del')}</button>
+          </div>
+        </div>
+      </div>`;
+    $$('#pf-lang [data-l]').forEach(b => b.onclick = () => setLang(b.dataset.l));
+    $$('[data-pal]', box).forEach(b => b.onclick = () => { localStorage.setItem('plsweb.palette', b.dataset.pal); applyTheme(); toast(t('toast.themeSet', { n: t('theme.p.' + b.dataset.pal) })); renderProfile(); });
+    $$('#pf-mode [data-m]').forEach(b => b.onclick = () => { localStorage.setItem('plsweb.theme', b.dataset.m); applyTheme(); renderProfile(); });
+    $$('[data-link]', box).forEach(b => b.onclick = () => { u.linked = (u.linked || []).concat(b.dataset.link); toast(t('toast.linked', { p: SSO[b.dataset.link].name })); renderProfile(); });
+    const pw = $('#pf-pw') || $('#pf-setpw'); if (pw) pw.onclick = () => toast(t('toast.resetSent'));
+    $('#pf-save').onclick = () => { const n = $('#pf-name').value.trim(); if (n) u.name = n; u.org = $('#pf-org').value.trim(); drawAcct(); toast(t('toast.profileSaved')); renderProfile(); };
+    $('#pf-del').onclick = () => {
+      openModal(`<div class="modal-head"><h2>${t('profile.del')}</h2></div><div class="modal-body"><p>${t('profile.delBody')}</p></div>
+        <div class="modal-foot"><button class="btn" id="pd-c">${t('common.cancel')}</button><button class="btn danger-solid" id="pd-ok">${t('admin.delete')}</button></div>`);
+      $('#pd-c').onclick = closeModal; $('#pd-ok').onclick = () => { closeModal(); app.user = null; toast(t('toast.accDeleted')); location.hash = '#home'; };
+    };
+  }
   $('#btn-ulogin-fail').onclick = () => { $('#ulogin-error').innerHTML = `<div class="alert err"><span class="ico">⛔</span><div>${t('admin.wrong')}</div></div>`; };
   $('#btn-ulogin-locked').onclick = () => { $('#ulogin-error').innerHTML = `<div class="alert err"><span class="ico">🔒</span><div>${t('user.locked')}</div></div>`; };
   // ---- M8 My models ----
@@ -349,7 +497,7 @@
         <p class="muted" style="margin:8px auto 20px;max-width:460px">${t('user.needLoginD')}</p><a class="btn primary" href="#login">${t('user.signIn')}</a></div>`; return;
     }
     box.innerHTML = `<div class="row" style="margin-bottom:6px;flex-wrap:wrap"><h2>${t('user.myModels')}</h2><span class="badge">${app.myModels.length}</span><span class="spacer"></span><a class="btn primary" href="#upload">${t('home.new')}</a></div>
-      <p class="muted" style="margin-bottom:16px">${t('user.myNote')}</p>
+      <div class="priv-note" style="margin-bottom:16px">🔒 ${t('user.myNote')}</div>
       <div class="card" style="overflow:hidden"><table class="list"><thead><tr><th>${t('admin.cName')}</th><th>${t('user.cUpdated')}</th><th>${t('admin.cLevel')}</th><th>${t('user.cAccess')}</th><th></th></tr></thead><tbody>
       ${app.myModels.length ? app.myModels.map((m, i) => `<tr><td><b>${esc(m.name)}</b></td><td>${m.created}</td><td>${lvlBadge(m.level)}</td>
         <td>${m.priv ? `<span class="badge pill-priv">🔒 ${t('user.private')}</span>` : `<span class="badge green">🔗 ${t('user.linkShared')}</span>`}</td>
@@ -368,7 +516,7 @@
   function drawEditor(bad) {
     const svg = $('#editor-svg');
     const b = app.fit || [0, 0, 960, 560], z = app.zoom, w = b[2] / z, h = b[3] / z;
-    svg.setAttribute('viewBox', `${b[0] + (b[2] - w) / 2} ${b[1] + (b[3] - h) / 2} ${w} ${h}`);
+    svg.setAttribute('viewBox', `${b[0] + (b[2] - w) / 2 + app.pan[0]} ${b[1] + (b[3] - h) / 2 + app.pan[1]} ${w} ${h}`);
     $('#zoom-val').textContent = Math.round(z * 100) + '%';
     renderDiagram(svg, app.model, { editable: true, sel: app.sel, bad: bad || new Set(), onNode, onPath, onLabel, onInd, onNameDown });
     drawIndList(); drawProps(); updateCode(); drawPanelToggles();
@@ -491,6 +639,7 @@
       if (app.pending !== id && !app.model.paths.some(p => p.from === app.pending && p.to === id)) {
         snapshot(); app.model.paths.push({ id: 'P' + Date.now(), from: app.pending, to: id }); toast(t('toast.pathAdded'));
       }
+      if (app.sticky) { app.pending = null; app.sel = []; hint(t('hint.connect1') + ' · ' + t('hint.sticky')); drawEditor(); return; }
       app.pending = null; setMode(null); app.sel = []; drawEditor(); return;
     }
     if (app.mode === 'moderate') { app.pending = id; app.sel = [id]; hint(t('hint.moderate2')); drawEditor(); return; }
@@ -507,7 +656,9 @@
       const pth = app.model.paths.find(x => x.id === pid);
       if (pth.from === app.pending || pth.to === app.pending) { toast(t('toast.modSelf')); return; }
       snapshot(); app.model.mods.push({ id: 'M' + Date.now(), moderator: app.pending, path: pid });
-      toast(t('toast.modAdded')); setMode(null); app.sel = []; drawEditor(); return; // one link per use, like Connect path
+      toast(t('toast.modAdded'));
+      if (app.sticky) { app.pending = null; app.sel = []; hint(t('hint.moderate1') + ' · ' + t('hint.sticky')); drawEditor(); return; }
+      setMode(null); app.sel = []; drawEditor(); return; // one link per use, unless the button was double-clicked
     }
     app.sel = ['path:' + pid]; drawEditor();
   }
@@ -613,7 +764,7 @@
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelected(); e.preventDefault(); }
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.shiftKey ? redo() : undo(); e.preventDefault(); }
-    if (e.key === 'Escape') { setMode(null); app.sel = []; drawEditor(); }
+    if (e.key === 'Escape') { setMode(null); setHand(false); app.sel = []; drawEditor(); }
   });
   function deleteSelected() {
     if (!app.sel.length) return;
@@ -637,14 +788,22 @@
     app.sel = []; toast(t('toast.deleted')); drawEditor();
   }
   function hint(msg) { const h = $('#canvas-hint'); h.textContent = msg; h.classList.toggle('hidden', !msg); }
-  function setMode(m) {
-    app.mode = m; app.pending = null;
+  function setMode(m, sticky) {
+    app.mode = m; app.pending = null; app.sticky = !!(m && sticky);
+    if (m) setHand(false);
     $('#btn-connect').classList.toggle('primary', m === 'connect');
     $('#btn-moderate').classList.toggle('primary', m === 'moderate');
-    hint(m === 'connect' ? t('hint.connect1') : m === 'moderate' ? t('hint.moderate1') : '');
+    $('#btn-connect').classList.toggle('sticky', m === 'connect' && app.sticky);
+    $('#btn-moderate').classList.toggle('sticky', m === 'moderate' && app.sticky);
+    const base = m === 'connect' ? t('hint.connect1') : m === 'moderate' ? t('hint.moderate1') : '';
+    hint(base && app.sticky ? base + ' · ' + t('hint.sticky') : base);
+    const r = $('#mod-rubber'); if (r && !m) r.remove();
   }
-  $('#btn-connect').onclick = () => { setMode(app.mode === 'connect' ? null : 'connect'); };
-  $('#btn-moderate').onclick = () => { setMode(app.mode === 'moderate' ? null : 'moderate'); };
+  // One click: the tool works for one link. Double click: it stays on until Esc or another click on the button.
+  $('#btn-connect').onclick = e => { if (e.detail > 1) return; setMode(app.mode === 'connect' ? null : 'connect'); };
+  $('#btn-moderate').onclick = e => { if (e.detail > 1) return; setMode(app.mode === 'moderate' ? null : 'moderate'); };
+  $('#btn-connect').ondblclick = () => { setMode('connect', true); toast(t('toast.sticky')); };
+  $('#btn-moderate').ondblclick = () => { setMode('moderate', true); toast(t('toast.sticky')); };
   function newName() { let i = 1; while (cById(app.model, t('editor.newName') + ' ' + i)) i++; return t('editor.newName') + ' ' + i; }
   $('#btn-empty').onclick = () => {
     snapshot(); const id = newName();
@@ -672,9 +831,62 @@
   $('#tg-right').onclick = () => { $('.editor').classList.toggle('hide-right'); drawPanelToggles(); };
   $('#tg-both').onclick = () => { const ed = $('.editor'), wide = ed.classList.contains('hide-left') && ed.classList.contains('hide-right'); ed.classList.toggle('hide-left', !wide); ed.classList.toggle('hide-right', !wide); drawPanelToggles(); };
   drawPanelToggles();
-  $('#zoom-in').onclick = () => { app.zoom = Math.min(2, app.zoom + 0.1); drawEditor(); };
-  $('#zoom-out').onclick = () => { app.zoom = Math.max(0.5, app.zoom - 0.1); drawEditor(); };
-  $('#zoom-fit').onclick = () => { app.zoom = 1; app.fit = bbox(app.model); drawEditor(); };
+  const ZMIN = 0.4, ZMAX = 2.5, clampZ = z => Math.max(ZMIN, Math.min(ZMAX, z));
+  $('#zoom-in').onclick = () => { app.zoom = clampZ(app.zoom + 0.1); drawEditor(); };
+  $('#zoom-out').onclick = () => { app.zoom = clampZ(app.zoom - 0.1); drawEditor(); };
+  // Mouse wheel zooms the view around the cursor (the page does not scroll)
+  function setViewBox() {
+    const b = app.fit || [0, 0, 960, 560], z = app.zoom, w = b[2] / z, h = b[3] / z;
+    esvg.setAttribute('viewBox', `${b[0] + (b[2] - w) / 2 + app.pan[0]} ${b[1] + (b[3] - h) / 2 + app.pan[1]} ${w} ${h}`);
+    $('#zoom-val').textContent = Math.round(z * 100) + '%';
+  }
+  $('#canvas-wrap').addEventListener('wheel', e => {
+    if (!e.target.closest('#editor-svg')) return;
+    e.preventDefault();
+    const before = svgPoint(e), nz = clampZ(app.zoom * Math.exp(-e.deltaY * 0.0015));
+    if (nz === app.zoom) return;
+    app.zoom = nz; setViewBox();
+    const after = svgPoint(e);
+    app.pan = [app.pan[0] + before.x - after.x, app.pan[1] + before.y - after.y]; setViewBox();
+  }, { passive: false });
+  // Hand tool: drag anywhere on the canvas to move the view; nothing in the model moves
+  function setHand(on) {
+    app.hand = on; const b = $('#btn-hand'); if (!b) return;
+    b.classList.toggle('primary', on); b.setAttribute('aria-pressed', on);
+    $('#canvas-wrap').classList.toggle('hand', on);
+    if (on && app.mode) setMode(null);
+    if (on) hint(t('hint.hand')); else if (!app.mode) hint('');
+  }
+  $('#btn-hand').onclick = () => setHand(!app.hand);
+  let panDrag = null;
+  esvg.addEventListener('pointerdown', e => {
+    if (!app.hand && e.button !== 1) return; // middle mouse button pans too
+    if (e.pointerType === 'touch' && touches.size > 1) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    panDrag = { x: e.clientX, y: e.clientY, pan: app.pan.slice(), k: 1 / esvg.getScreenCTM().a };
+    $('#canvas-wrap').classList.add('panning');
+  }, true);
+  window.addEventListener('pointermove', e => {
+    if (!panDrag) return;
+    app.pan = [panDrag.pan[0] - (e.clientX - panDrag.x) * panDrag.k, panDrag.pan[1] - (e.clientY - panDrag.y) * panDrag.k]; setViewBox();
+  });
+  window.addEventListener('pointerup', () => { if (panDrag) { panDrag = null; $('#canvas-wrap').classList.remove('panning'); } });
+  // ---- Phones and tablets ----
+  const isNarrow = () => window.matchMedia('(max-width: 1024px)').matches;
+  if (isNarrow()) $('.editor').classList.add('hide-left', 'hide-right'); // panels start closed, open as drawers
+  // tapping the canvas closes an open drawer on small screens
+  $('#canvas-wrap').addEventListener('pointerdown', e => { if (isNarrow() && e.target.closest('#editor-svg') && !e.target.closest('g')) { $('.editor').classList.add('hide-left', 'hide-right'); drawPanelToggles(); } }, true);
+  // two-finger pinch on the canvas changes the zoom
+  const touches = new Map(); let pinch = null;
+  const cwz = $('#canvas-wrap');
+  cwz.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: app.zoom }; drag = null; } }, true);
+  cwz.addEventListener('pointermove', e => {
+    if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && touches.size === 2) { const [a, b] = [...touches.values()]; app.zoom = Math.max(0.4, Math.min(2.5, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d)); e.stopPropagation(); drawEditor(); }
+  }, true);
+  const endTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  cwz.addEventListener('pointerup', endTouch, true); cwz.addEventListener('pointercancel', endTouch, true);
+  $('#zoom-fit').onclick = () => { app.zoom = 1; app.pan = [0, 0]; app.fit = bbox(app.model); drawEditor(); };
 
   function usedBy() { const u = {}; app.model.constructs.forEach(c => c.ind.forEach(i => { u[i] = c.id; })); return u; }
   app.indSel = []; let indAnchor = null;
@@ -686,6 +898,9 @@
       u[c] ? `<div class="ind-item used">${esc(c)}<span class="where">${esc(u[c])}</span></div>`
         : `<div class="ind-item ${app.indSel.includes(c) ? 'picked' : ''}" draggable="true" data-ind="${esc(c)}">${esc(c)}</div>`).join('');
     $('#ind-picked').textContent = app.indSel.length > 1 ? t('editor.picked', { n: app.indSel.length }) : '';
+    const addBtn = $('#ind-add'), one = selCons().length === 1 ? selCons()[0] : null;
+    addBtn.classList.toggle('hidden', !app.indSel.length);
+    addBtn.textContent = one ? t('editor.addTo', { n: app.indSel.length, c: one }) : t('editor.addNew', { n: app.indSel.length });
     $$('#ind-list [draggable]').forEach(el => {
       el.onclick = e => {
         const c = el.dataset.ind;
@@ -707,6 +922,20 @@
     });
   }
   $('#ind-search').oninput = drawIndList;
+  // Touch-friendly alternative to drag and drop: tap columns, then press the button
+  $('#ind-add').onclick = () => {
+    const u = usedBy(), inds = D.columns.filter(c => app.indSel.includes(c) && !u[c]); if (!inds.length) return;
+    const one = selCons().length === 1 ? cById(app.model, selCons()[0]) : null;
+    snapshot(); app.indSel = [];
+    if (one) { inds.forEach(i => { if (!one.ind.includes(i)) one.ind.push(i); }); toast(t('toast.indAdded', { i: inds.join(', '), c: one.id })); }
+    else {
+      const vb = $('#editor-svg').viewBox.baseVal, id = newName();
+      app.model.constructs.push({ id, x: Math.round(vb.x + vb.width / 2), y: Math.round(vb.y + vb.height / 2), mode: 'reflective', side: 'left', ind: inds });
+      app.sel = [id];
+    }
+    if (isNarrow()) $('.editor').classList.add('hide-left');
+    drawEditor();
+  };
   const cw = $('#canvas-wrap');
   cw.ondragover = e => e.preventDefault();
   cw.ondrop = e => {

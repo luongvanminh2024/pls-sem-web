@@ -27,6 +27,7 @@
     <span class="tb-label" data-i18n="tb.model"></span>
     <input id="tb-name" aria-label="model name">
     <span class="tb-pen" aria-hidden="true">✎</span>
+    <span class="tb-priv hidden" id="tb-priv" data-i18n-title="priv.model">🔒</span>
   </div>
   <span id="topbar-extra"></span>
   <div class="dropdown" id="acct"></div>
@@ -75,6 +76,7 @@
       <a class="btn ghost" href="#home" data-i18n="common.back"></a>
       <h2 data-i18n="upload.title"></h2>
     </div>
+    <div class="priv-note" id="upload-priv"></div>
     <div class="dropzone" id="dropzone">
       <div class="big">⬆</div>
       <h3 data-i18n="upload.drop"></h3>
@@ -84,6 +86,27 @@
         <button class="btn" id="btn-sample" data-i18n="upload.sample"></button>
       </div>
       <input type="file" id="data-input" accept=".xlsx,.csv,.sav" class="hidden">
+    </div>
+    <div class="card card-pad link-import" id="link-import">
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <span class="src-ico" aria-hidden="true">🔗</span>
+        <h3 data-i18n="upload.linkTitle"></h3>
+        <span class="badge" data-i18n="upload.linkBadge"></span>
+      </div>
+      <p class="muted small" style="margin:6px 0 12px" data-i18n="upload.linkSub"></p>
+      <div class="row link-row">
+        <input class="input" id="link-url" data-i18n-ph="upload.linkPh">
+        <button class="btn primary" id="btn-link" data-i18n="upload.linkGo"></button>
+      </div>
+      <details class="small muted" style="margin-top:10px"><summary data-i18n="upload.linkHowT"></summary>
+        <ol class="link-how"><li data-i18n="upload.linkHow1"></li><li data-i18n="upload.linkHow2"></li><li data-i18n="upload.linkHow3"></li></ol>
+      </details>
+      <div class="proto" style="margin-top:10px"><span data-i18n="proto.label"></span>
+        <button data-linkdemo="gs" data-i18n="upload.tryGs"></button>
+        <button data-linkdemo="ms" data-i18n="upload.tryMs"></button>
+        <button data-linkdemo="noshare" data-i18n="upload.tryNoShare"></button>
+        <button data-linkdemo="bad" data-i18n="upload.tryBadLink"></button>
+      </div>
     </div>
     <div class="proto"><span data-i18n="proto.label"></span>
       <button data-err="text" data-i18n="upload.tryText"></button>
@@ -96,6 +119,9 @@
         <span class="badge" id="file-rows"></span>
         <span class="badge" id="file-cols"></span>
         <span class="badge green" data-i18n="upload.allNumeric"></span>
+        <span class="badge blue hidden" id="file-src"></span>
+        <span class="spacer"></span>
+        <button class="btn sm hidden" id="btn-relink" data-i18n="upload.relink"></button>
       </div>
       <div class="alert warn">
         <span class="ico">⚠</span>
@@ -125,8 +151,8 @@
     <button class="btn icon ghost" id="btn-undo" data-i18n-title="editor.undo">↶</button>
     <button class="btn icon ghost" id="btn-redo" data-i18n-title="editor.redo">↷</button>
     <div class="sep"></div>
-    <button class="btn sm" id="btn-connect" data-i18n="editor.connect"></button>
-    <button class="btn sm" id="btn-moderate" data-i18n="editor.moderate"></button>
+    <button class="btn sm" id="btn-connect" data-i18n="editor.connect" data-i18n-title="editor.stickyTip"></button>
+    <button class="btn sm" id="btn-moderate" data-i18n="editor.moderate" data-i18n-title="editor.stickyTip"></button>
     <button class="btn sm" id="btn-empty" data-i18n="editor.empty"></button>
     <button class="btn sm" id="btn-hoc" data-i18n="editor.hoc"></button>
     <span class="spacer"></span>
@@ -140,6 +166,7 @@
       <h4 data-i18n="editor.indicators"></h4>
       <input class="input" id="ind-search" data-i18n-ph="editor.search" style="margin-bottom:10px">
       <div class="small" id="ind-picked" style="color:var(--primary);font-weight:600;min-height:18px"></div>
+      <button class="btn primary sm hidden" id="ind-add" style="width:100%;margin-bottom:10px"></button>
       <div id="ind-list"></div>
       <p class="muted small" style="margin-top:10px" data-i18n="editor.dragHint"></p>
     </aside>
@@ -154,6 +181,7 @@
         <button class="btn icon sm" id="zoom-in">+</button>
         <button class="btn sm" id="zoom-fit" data-i18n="editor.fit"></button>
         <button class="btn sm" id="tg-both"></button>
+        <button class="btn icon sm" id="btn-hand" data-i18n-title="editor.hand" aria-pressed="false">✋</button>
       </div>
       <div class="issues" id="issues"></div>
     </div>
@@ -248,15 +276,29 @@
 <section class="screen" data-screen="login">
   <div class="login card card-pad stack">
     <h2 data-i18n="user.loginTitle"></h2>
-    <p class="muted" data-i18n="user.loginSub"></p>
     <div id="ulogin-error"></div>
-    <div class="field"><label>Email</label><input class="input" type="email" value="lan@truong.edu.vn"></div>
-    <div class="field"><label data-i18n="admin.password"></label><input class="input" type="password" value="••••••••••"></div>
-    <button class="btn primary lg" style="width:100%" id="btn-ulogin" data-i18n="admin.login"></button>
+    <div class="field"><label data-i18n="user.emailOrName"></label><input class="input" type="email" value="lan@truong.edu.vn"></div>
+    <div class="field"><div class="row"><label data-i18n="admin.password"></label><span class="spacer"></span><a href="#login" class="small" id="forgot-pw" data-i18n="user.forgot"></a></div><input class="input" type="password" value="••••••••••"></div>
+    <button class="btn primary lg" style="width:100%" id="btn-ulogin" data-i18n="user.signIn"></button>
+    <div class="or-sep"><span data-i18n="user.or"></span></div>
+    <div class="sso" id="sso-login"></div>
+    <p class="center small"><span data-i18n="user.newHere"></span> <a href="#signup" data-i18n="user.createAcc"></a></p>
     <a class="btn ghost" style="width:100%" href="#home" data-i18n="user.skip"></a>
-    <p class="muted small" data-i18n="user.noSignup"></p>
-    <div class="proto"><span data-i18n="proto.label"></span><button id="btn-ulogin-fail" data-i18n="admin.tryWrong"></button><button id="btn-ulogin-locked" data-i18n="user.tryLocked"></button></div>
+    <div class="proto"><span data-i18n="proto.label"></span>
+      <button data-ssoknown="0" class="on" data-i18n="user.tryNewAcc"></button>
+      <button data-ssoknown="1" data-i18n="user.tryOldAcc"></button>
+      <button id="btn-ulogin-fail" data-i18n="admin.tryWrong"></button><button id="btn-ulogin-locked" data-i18n="user.tryLocked"></button></div>
   </div>
+</section>
+
+<!-- ===== M9 Sign up ===== -->
+<section class="screen" data-screen="signup">
+  <div class="login card card-pad stack" id="signup-body"></div>
+</section>
+
+<!-- ===== M10 Profile ===== -->
+<section class="screen" data-screen="profile">
+  <div class="container" id="profile-body"></div>
 </section>
 
 <!-- ===== M8 My models ===== -->
@@ -306,6 +348,8 @@
   <a href="#shared"><b>M6</b><span data-i18n="map.m6"></span></a>
   <a href="#login"><b>M7</b><span data-i18n="map.m7"></span></a>
   <a href="#my-models"><b>M8</b><span data-i18n="map.m8"></span></a>
+  <a href="#signup?via=google"><b>M9</b><span data-i18n="map.m9"></span></a>
+  <a href="#profile"><b>M10</b><span data-i18n="map.m10"></span></a>
   <a href="#admin-login"><b>A1</b><span data-i18n="map.a1"></span></a>
   <a href="#admin-models"><b>A2</b><span data-i18n="map.a2"></span></a>
   <a href="#admin-detail"><b>A3</b><span data-i18n="map.a3"></span></a>

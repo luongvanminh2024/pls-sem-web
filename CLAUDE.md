@@ -10,9 +10,11 @@ Kế hoạch chi tiết nằm ở `doc/plan.md`.
 2. **Giải thích trước mỗi thay đổi lớn**: trước khi làm một thay đổi lớn (thêm màn hình, đổi cấu trúc dữ liệu, đổi công nghệ, cài thêm thư viện, đụng tới Supabase hoặc máy chủ R), hãy giải thích cho người dùng bằng lời đơn giản, tiếng Việt, không dùng thuật ngữ khó: sẽ làm gì, vì sao, ảnh hưởng ra sao.
 3. **Không bao giờ đưa key hay mật khẩu vào code hoặc in ra màn hình**: mọi key, mật khẩu, token (Supabase, Vercel, máy chủ R…) chỉ để trong biến môi trường hoặc file `.env` (file này phải nằm trong `.gitignore` và không bao giờ commit). Không in chúng ra terminal, log, thông báo lỗi hay tin nhắn. Nếu cần key mà chưa có, hãy hỏi người dùng cách cung cấp, đừng tự đặt.
 4. **Làm từng bước nhỏ theo `doc/plan.md`**: mỗi lần chỉ làm **một bước** trong kế hoạch, theo đúng thứ tự. Làm xong thì báo kết quả, hướng dẫn người dùng cách kiểm tra theo mục "Kiểm tra" của bước đó, rồi **dừng lại chờ người dùng xác nhận** trước khi sang bước tiếp theo.
+5. **Tính toán thống kê: ưu tiên R trước, Python sau**: mọi công thức và phép tính thống kê (PLS-SEM, CB-SEM, bootstrap, IPMA, NCA, ANN, fsQCA, Bayes-SEM, MASEM…) phải làm bằng R (trong hộp Docker R) trước tiên. **Chỉ dùng Python khi R không làm được**; khi đó phải giải thích cho người dùng vì sao R không làm được và chờ người dùng đồng ý trước khi dùng Python. Django (Python) chỉ lo phần máy chủ ứng dụng (chuyển yêu cầu, tài khoản, giới hạn, nhật ký, crawl), không tự tính số liệu thống kê.
 
 ## Công nghệ đã chốt
 
 - Giao diện: React + React Flow, đưa lên Vercel.
-- Tính toán: R + gói seminr, đóng gói bằng Docker (chạy trên máy người dùng trước, sau đưa lên Render, Fly.io hoặc Cloud Run). Không dùng Python cho phần tính toán.
+- Tính toán PLS-SEM: R + gói seminr, đóng gói bằng Docker (chạy trên máy người dùng trước, sau đưa lên Render, Fly.io hoặc Cloud Run). Không dùng Python để tính PLS-SEM.
+- Máy chủ ứng dụng: Python + Django, chạy trên Vercel (đứng giữa giao diện và R; giữ khoá quản trị Supabase; giới hạn số lần chạy; việc định kỳ; sau này crawl và text mining). Nhớ giới hạn thời gian mỗi yêu cầu của Vercel (5 phút ở gói miễn phí).
 - Lưu trữ và đăng nhập admin: Supabase.

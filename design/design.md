@@ -75,9 +75,14 @@ components:
   modal: { backgroundColor: "{colors.surface}", rounded: "{rounded.lg}", shadow: "{shadows.pop}", width: 560px }
   model-name-chip: { backgroundColor: "{colors.surface-sunken}", borderColor: "{colors.border}", rounded: "{rounded.sm}", height: 30px, width: 326px }
   account-menu: { backgroundColor: "{colors.surface}", borderColor: "{colors.border}", rounded: "{rounded.sm}", shadow: "{shadows.pop}", avatar: "{colors.primary}" }
+  sso-button: { backgroundColor: "{colors.surface}", borderColor: "{colors.border}", rounded: "{rounded.sm}", height: 42px }
+  canvas-hud: { backgroundColor: "{colors.surface}", borderColor: "{colors.border}", rounded: "{rounded.sm}", height: 30px }
+  privacy-note: { textColor: "{colors.text-muted}", icon: "🔒" }
 ---
 
 # Design Analysis: PLS-SEM (SemInR) Web
+
+> **Bản dự phòng** (quyết định ngày 16-12-2026): giao diện chính là bản sáng tạo, xem `design-creative.md` và `prototype-creative/`. Tài liệu này và `prototype/` giữ lại để tham khảo, không dựng. Các luật chung (khoá sơ đồ 🔒, thành phần, luồng màn hình) vẫn áp dụng cho bản sáng tạo.
 
 > Analysis generated with the `anydesign` skill. Date: 2026-12-15. Emphasis: design system + reconstruction (thiết kế mới từ kế hoạch)
 
@@ -264,6 +269,15 @@ Khối kết quả R gốc dưới mỗi bảng: thanh đầu `#1F2731` có nút
 #### account-menu
 Nút cạnh ô tên: chưa đăng nhập là nút phụ "Đăng nhập"; đã đăng nhập là nút có ảnh đại diện tròn 24px nền `{colors.primary}` chữ cái đầu trắng + tên + ▾. Menu thả xuống (bóng cấp 2, bo 6px): email chữ nhỏ, Mô hình của tôi, Tạo mô hình mới, Đăng xuất. Ẩn ở trang admin. Badge truy cập: 🔒 Riêng tư (xám) / 🔗 Có link (xanh lá) dùng chung ở M8 và A2.
 
+#### sso-button
+Hai nút "Tiếp tục với Google / Microsoft" (đăng nhập bằng Apple tạm bỏ từ 16-12-2026; bản dự phòng `prototype/` vẫn còn nút Apple) ở M7 và "Đăng ký với …" ở M9, xếp dọc rộng hết thẻ, cao 42px, nền `{colors.surface}`, viền `{colors.border}`, biểu tượng hãng (màu gốc của hãng) bên trái chữ. Ở M7 chúng nằm dưới đường kẻ "hoặc", giống bố cục trang đăng nhập GitHub. Tài khoản chưa đăng ký thì chuyển sang M9 với tên và email điền sẵn, email khoá không sửa.
+
+#### canvas-hud
+Hàng nút góc dưới trái khung vẽ: − · % · + · Vừa khung · Mở rộng khung vẽ · ✋ Bàn tay. Bàn tay bật thì nút tô `{colors.primary}`, con trỏ thành bàn tay, kéo ở đâu cũng chỉ dời khung nhìn (không dời vòng tròn); Esc để thoát. Con lăn chuột phóng to/thu nhỏ quanh con trỏ (0,4–2,5 lần), nút chuột giữa cũng kéo được khung nhìn. Nút Nối đường dẫn và Biến điều tiết: bấm một lần dùng một lần; nhấp đúp thì giữ chế độ, nút có viền đôi và ghim 📌. Hai nút thu gọn panel ‹ › nằm ở đầu mép trên (cách 12px), không còn ở giữa mép.
+
+#### privacy-note
+Dòng chữ nhỏ `{colors.text-muted}` có 🔒 ở mọi chỗ có dữ liệu hoặc mô hình riêng: M2 ("Người khác không xem được dữ liệu này" hoặc "Dữ liệu chỉ nằm trên máy bạn cho tới khi bạn bấm Lưu" khi chưa đăng nhập), M8, M10, lựa chọn Riêng tư trong M5, và biểu tượng 🔒 trong ô tên mô hình khi đã đăng nhập. Giao diện người dùng không nhắc tới admin.
+
 #### threshold-cell
 Ô bảng tô theo ngưỡng: đỏ `{colors.error-soft}` khi vi phạm, cam `{colors.warning-soft}` khi cần xem lại, chữ xanh lá khi đạt. Ô dữ liệu đã điền trung bình: nền `{colors.imputed}` kèm ⚠ và tooltip. Mỗi bảng có chú thích màu ngay bên dưới.
 
@@ -283,6 +297,9 @@ Nút cạnh ô tên: chưa đăng nhập là nút phụ "Đăng nhập"; đã đ
 - **Trình vẽ 3 cột** (M3): nguyên liệu bên trái, canvas giữa, thuộc tính và tuỳ chọn bên phải.
 - **Sơ đồ trên, bảng dưới** (M4): sơ đồ có nút chuyển hệ số / p / t, rồi 10 thẻ phân tích, mỗi thẻ: bảng → chú thích màu → ghi chú → khối R gốc.
 - **Thanh bên + bảng danh sách** (Admin).
+- **Đăng nhập kiểu GitHub** (M7): thẻ hẹp 400px giữa trang: tiêu đề, Email, Mật khẩu (link "Quên mật khẩu?" cùng hàng nhãn), nút Đăng nhập, đường kẻ "hoặc", ba nút sso-button, "Chưa có tài khoản? Tạo tài khoản". M9 Đăng ký dùng cùng thẻ.
+- **Hồ sơ hai cột** (M10): trái là thông tin cá nhân và ngôn ngữ; phải là Giao diện (bản sáng tạo), Cách đăng nhập, Xoá tài khoản. Điện thoại: một cột.
+- **Tải dữ liệu hai cách** (M2): ô kéo thả file, bên dưới là thẻ "Lấy dữ liệu từ link Google Sheets hoặc Excel online" (ô dán link + nút + hướng dẫn gập lại). Dữ liệu lấy từ link có nhãn "Nguồn: …" và nút "↻ Lấy câu trả lời mới".
 - **Trạng thái rỗng căn giữa**: biểu tượng lớn, tiêu đề, một câu giải thích, một nút (link không tìm thấy, link đã tắt, chưa có biến bậc cao).
 
 ### 4.3 Responsive behavior
