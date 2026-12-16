@@ -11,7 +11,7 @@ export type JobStatus = Job['status']
 type JobCreateIn = Schemas['JobCreateIn']
 type ResultLink = Schemas['ResultLinkOut']
 
-const sampleJob: JobCreateIn = { analysis: 'pls', sample: 42 }
+const sampleJob: JobCreateIn = { analysis: 'pls', sample: 'mobi' }
 
 export const createSampleJob = () =>
   apiFetch<Job>('/api/v1/jobs', { method: 'POST', body: JSON.stringify(sampleJob) })
