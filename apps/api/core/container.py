@@ -10,10 +10,12 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from accounts.adapters.dev_fake_auth import DevFakeAuth
+from accounts.adapters.supabase_jwt import SupabaseJwtVerifier
 from core.adapters.db_error_reporter import DbErrorReporter
 from core.adapters.fallback_r_client import FallbackRClient
 from core.adapters.http_r_client import HttpRClient
 from core.adapters.s3_storage import S3Config, S3Storage
+from core.adapters.sentry_error_reporter import SentryErrorReporter
 from core.ports import AuthVerifier, ComputeClient, ErrorReporter, ObjectStorage
 
 
@@ -74,15 +76,19 @@ def get_compute() -> ComputeClient:
 
 @cache
 def get_auth_verifier() -> AuthVerifier:
-    """Login check chosen by AUTH_BACKEND (`dev` locally; `supabase` from D0.15)."""
+    """Login check chosen by AUTH_BACKEND (`dev` locally, `supabase` in test and production)."""
     backend = settings.PLSWEB_AUTH_BACKEND
     if backend == 'dev':
         return DevFakeAuth(debug=settings.DEBUG)
+    if backend == 'supabase':
+        return SupabaseJwtVerifier(_require(settings.SUPABASE_URL, 'SUPABASE_URL'))
     msg = f'unknown AUTH_BACKEND {backend!r}'
     raise ImproperlyConfigured(msg)
 
 
 @cache
 def get_error_reporter() -> ErrorReporter:
-    """Where errors go (app_errors; Sentry joins in D0.15)."""
+    """Where errors go: always app_errors, plus Sentry when SENTRY_DSN is set."""
+    if settings.SENTRY_DSN:
+        return SentryErrorReporter(DbErrorReporter())
     return DbErrorReporter()
