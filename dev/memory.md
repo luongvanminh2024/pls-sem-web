@@ -4,7 +4,7 @@
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(schemas): add versioned model, result and job schemas with mobi examples (D0.4)` lên `main`.
+- Commit/push gần nhất: `feat(r-engine): add Dockerized R service with pinned packages and /health (D0.5)` lên `main`.
 
 🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
@@ -13,6 +13,8 @@
 **Xong D0.3** (16-12-2026): chuyển đủ 612 khoá từ `design/prototype-creative/i18n.js` sang `packages/i18n/vi.json`, `en.json` (giữ thứ tự gốc), thêm 7 khoá `app.*`, `home.*`, `lang.*` → 619 khoá. Nút VI/EN (`src/shared/ui/LanguageSwitcher.tsx`) nhớ lựa chọn trong localStorage khoá `plsweb.lang` (giống prototype), cập nhật `<html lang>`. Lệnh `npm run i18n:check` (trong `apps/web`) so khoá, giá trị rỗng và biến `{...}` giữa 2 file; có hook pre-commit tương ứng. Hiện nạp cả 2 file vào bundle (~60 KB); khi lớn hơn thì chuyển sang nạp theo ngôn ngữ.
 
 **Xong D0.4** (16-12-2026): `packages/schemas` gồm `model.schema.json` v1 (nội dung file `.plsweb`: model, layout, run_settings, data, results; `save_level` 1/2/3 ràng buộc có/không có `data.rows`, `results`), `result.schema.json` v1 (khối `table|chart|r_output|diagram_overlay`, nhãn là khoá i18n), `job.schema.json` (`job_request`, `job_status` có `unknown`, `job_result` mang `result_json` dạng chuỗi + sha256). Ví dụ: `mobi.plsweb` (mô hình mobi chuẩn của seminr, 6 biến ẩn, 9 đường dẫn), `mobi-moderation-hoc.plsweb`, ví dụ result/job (số minh hoạ), `examples/invalid/` phải bị từ chối. `npm run validate` (ajv 2020-12) + kiểm tra chéo (id trùng, tham chiếu, vòng lặp, cột dữ liệu, khoá i18n, sha256); hook pre-commit. Ánh xạ sang seminr ở `packages/schemas/README.md`: phản ánh = composite mode_A (không dùng PLSc).
+
+**Xong D0.5** (16-12-2026): `apps/r-engine` dùng `rocker/r-ver:4.6.2` ghim digest (Ubuntu 26.04), `renv.lock` khoá 87 gói (seminr 2.6.0, plumber 1.3.3, mirai 2.7.4, digest, jsonlite) cài bản dựng sẵn từ Posit Package Manager. Gói khai trong `DESCRIPTION` → `Imports`; tạo lại lock bằng `scripts/update-lock.sh` chạy trong Docker (máy người dùng không cài R). `GET /health` trả `{"status":"ok",...}` kèm phiên bản. Chạy bằng user không phải root, cổng lấy từ `PORT` (mặc định 8000). Ảnh ~2 GB, dựng lần đầu ~4 phút.
 
 ## File trong thư mục
 
@@ -35,7 +37,7 @@
 
 ## Bước tiếp theo
 
-- **D0.5** trong `plan.md`: `apps/r-engine` Dockerfile (`rocker/r-ver` ghim bản, `renv`), plumber `GET /health`. Cần Docker Desktop trên máy người dùng. Chờ người dùng xác nhận D0.4 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.6** trong `plan.md`: R gói cắm `analyses/pls` (`validate/run/to_result`) chạy mô hình mobi theo `packages/schemas`, ra kết quả theo `result.schema.json`. Người dùng so tay hệ số với seminr trong RStudio. Chờ người dùng xác nhận D0.5 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 
@@ -48,7 +50,9 @@
 
 - **TypeScript ghim bản 6.0.x, không lên 7**: typescript-eslint 8.76 chỉ hỗ trợ TS < 6.1 (kiểm tra 16-12-2026). Lên TS 7 khi typescript-eslint hỗ trợ. Vite mới mặc định dùng oxlint, ta vẫn giữ ESLint theo kế hoạch.
 
-- Máy người dùng **chưa có Docker** (kiểm tra 16-12-2026): cần cài Docker Desktop trước D0.5. Python gọi bằng `py` (3.15), lệnh `python` trỏ tới Microsoft Store.
+- Máy người dùng đã có Docker Desktop 29.10.1 + compose v5.8.1 (16-12-2026), **không cài R**: mọi lệnh R chạy trong Docker. Python gọi bằng `py` (3.15), lệnh `python` trỏ tới Microsoft Store.
+- seminr kéo theo gói vẽ hình (DiagrammeR, igraph, V8) nên ảnh R nặng ~2 GB; nếu Render chậm khi tải ảnh thì xem lại ở D0.15.
+- lintr/styler cho R chưa chạy ở pre-commit (máy không có R); chạy trong Docker ở CI (D0.14).
 - `pre-commit` chưa cài trên máy người dùng: `py -m pip install pre-commit` rồi `pre-commit install`.
 
 - Thời gian bootstrap thật trên Render (ước 2–5 phút cho 2000 lần, n ≈ 350): đo ở D0.17 rồi ghi số vào đây.

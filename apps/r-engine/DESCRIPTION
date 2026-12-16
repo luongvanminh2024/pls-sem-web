@@ -1,0 +1,14 @@
+Package: plsweb.rengine
+Title: R Compute Service for PLS-SEM (SemInR) Web
+Version: 0.1.0
+Description: Stateless-by-design compute service (plumber + mirai + seminr).
+    It knows no database and calls nothing except pre-signed input URLs.
+    This file only declares dependencies for renv; the service is not an R package.
+License: Internal use (not an R package)
+Encoding: UTF-8
+Imports:
+    digest,
+    jsonlite,
+    mirai,
+    plumber,
+    seminr
