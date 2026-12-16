@@ -1,7 +1,7 @@
 ---
 version: anydesign-1
 name: PLS-SEM (SemInR) Web
-source: doc/plan.md (thiết kế mới theo kế hoạch, không trích từ trang có sẵn)
+source: docs/plan.md (thiết kế mới theo kế hoạch, không trích từ trang có sẵn)
 captured_at: 2026-12-15
 description: |
   Công cụ phân tích PLS-SEM trên web cho sinh viên và người làm luận văn. Giao diện sáng,
@@ -82,21 +82,21 @@ components:
 
 # Design Analysis: PLS-SEM (SemInR) Web
 
-> **Bản dự phòng** (quyết định ngày 16-12-2026): giao diện chính là bản sáng tạo, xem `design-creative.md` và `prototype-creative/`. Tài liệu này và `prototype/` giữ lại để tham khảo, không dựng. Các luật chung (khoá sơ đồ 🔒, thành phần, luồng màn hình) vẫn áp dụng cho bản sáng tạo.
+> **Tài liệu nền** (cập nhật 16-12-2026): giao diện chính thức là bản sáng tạo, xem `design-creative.md` và `prototype-creative/` (prototype duy nhất). Prototype gốc `prototype/` và ảnh `screenshots/` **đã xoá**; xem lại được trong lịch sử git. Tài liệu này giữ lại vì chứa các luật nền mà bản sáng tạo dùng chung: khoá sơ đồ 🔒, thành phần, luồng màn hình. Chỗ nào bản sáng tạo ghi khác thì theo `design-creative.md`.
 
 > Analysis generated with the `anydesign` skill. Date: 2026-12-15. Emphasis: design system + reconstruction (thiết kế mới từ kế hoạch)
 
 ## Source
 
-- **Loại nguồn:** kế hoạch bằng chữ `doc/plan.md` và quy tắc `CLAUDE.md`. Không có ảnh hay trang web có sẵn, nên đây là bản **thiết kế mới**, không phải bản trích xuất.
-- **Cách làm:** chuyển từng màn hình M1–M8, A1–A6 trong kế hoạch thành prototype HTML bấm thử được (`design/prototype/`), rồi ghi lại hệ thống thiết kế đã dùng.
+- **Loại nguồn:** kế hoạch bằng chữ `docs/plan.md` và quy tắc `CLAUDE.md`. Không có ảnh hay trang web có sẵn, nên đây là bản **thiết kế mới**, không phải bản trích xuất.
+- **Cách làm:** chuyển từng màn hình M1–M8, A1–A6 trong kế hoạch thành prototype HTML bấm thử được (lúc đầu là `design/prototype/`, nay đã xoá; prototype hiện tại là `design/prototype-creative/`), rồi ghi lại hệ thống thiết kế đã dùng.
 - **Giới hạn:** chỉ dựng cho màn hình máy tính (rộng 1280–1440px). Số liệu kết quả trong prototype là **số minh hoạ**, không phải kết quả seminr thật.
 
 ## TL;DR
 
 Giao diện kiểu "phần mềm thống kê dễ gần": nền xám rất nhạt, thẻ trắng, một màu xanh `{colors.primary}` (#2457C5) cho nút chính và biến ẩn. Thứ làm nên nhận diện là **ngôn ngữ sơ đồ PLS quen thuộc với người dùng SmartPLS**: vòng tròn xanh tươi đặc (biến ẩn) có R² chữ trắng đậm bên trong và tên đậm màu đen bên dưới, ô chữ nhật vàng tươi (biến quan sát), mũi tên đen mảnh, nhãn "hệ số (p)" chữ thường; biến điều tiết nối bằng mũi tên đứt nét màu đen, mỗi đường dẫn bị điều tiết một mũi tên, giá trị tương tác trong ô xanh đậm chữ trắng. Khi dựng thật, hãy giữ màu ngưỡng (đỏ, cam, xanh lá) chỉ cho ý nghĩa thống kê, không dùng để trang trí.
 
-> **🔒 Khoá thiết kế sơ đồ mô hình (người dùng chốt ngày 15-12-2026; quy tắc này chỉ ghi ở đây, áp dụng cho phần làm giao diện).** Giao diện sơ đồ ở trang chỉnh sửa mô hình và sơ đồ kết quả **đã chuẩn, không được thay đổi**: màu (`{colors.construct-fill}`, `{colors.indicator-fill}`, `{colors.path}`, `{colors.moderator}`), hình dạng và kích thước (vòng tròn bán kính 44px, ô vàng 70×30px không viền), các đường (mũi tên đen mảnh, mũi tên điều tiết đứt nét đen chạm giữa đường dẫn), và các nhãn (tên biến ẩn đậm dưới vòng tròn, R² chữ trắng giữa vòng tròn, nhãn "hệ số (p)" không nền, hệ số tải chữ nhỏ, ô giá trị tương tác). Bản đối chiếu: `design/prototype/` (hàm `renderDiagram` và các luật `svg …` trong `styles.css`). Phạm vi: **chỉ các thành phần của sơ đồ** (vòng tròn biến ẩn, ô biến quan sát, đường dẫn và mũi tên kể cả mũi tên điều tiết, cùng nhãn trên chúng); thanh công cụ, panel và nút xung quanh không bị khoá. Được thêm thao tác mới, miễn không đổi cách các thành phần đó trông ra sao. Chỉ sửa khi người dùng báo cập nhật quy tắc này.
+> **🔒 Khoá thiết kế sơ đồ mô hình (người dùng chốt ngày 15-12-2026; quy tắc này chỉ ghi ở đây, áp dụng cho phần làm giao diện).** Giao diện sơ đồ ở trang chỉnh sửa mô hình và sơ đồ kết quả **đã chuẩn, không được thay đổi**: màu (`{colors.construct-fill}`, `{colors.indicator-fill}`, `{colors.path}`, `{colors.moderator}`), hình dạng và kích thước (vòng tròn bán kính 44px, ô vàng 70×30px không viền), các đường (mũi tên đen mảnh, mũi tên điều tiết đứt nét đen chạm giữa đường dẫn), và các nhãn (tên biến ẩn đậm dưới vòng tròn, R² chữ trắng giữa vòng tròn, nhãn "hệ số (p)" không nền, hệ số tải chữ nhỏ, ô giá trị tương tác). Bản đối chiếu: `design/prototype-creative/` (hàm `renderDiagram` trong `app.js` và các luật `svg …` trong `styles.css`; `creative.css` không đổi luật sơ đồ nào). Prototype gốc `design/prototype/` từng là bản đối chiếu, đã xoá 16-12-2026, sơ đồ trong bản sáng tạo giống hệt. Phạm vi: **chỉ các thành phần của sơ đồ** (vòng tròn biến ẩn, ô biến quan sát, đường dẫn và mũi tên kể cả mũi tên điều tiết, cùng nhãn trên chúng); thanh công cụ, panel và nút xung quanh không bị khoá. Được thêm thao tác mới, miễn không đổi cách các thành phần đó trông ra sao. Chỉ sửa khi người dùng báo cập nhật quy tắc này.
 
 ## 1. Visual identity
 
@@ -270,7 +270,7 @@ Khối kết quả R gốc dưới mỗi bảng: thanh đầu `#1F2731` có nút
 Nút cạnh ô tên: chưa đăng nhập là nút phụ "Đăng nhập"; đã đăng nhập là nút có ảnh đại diện tròn 24px nền `{colors.primary}` chữ cái đầu trắng + tên + ▾. Menu thả xuống (bóng cấp 2, bo 6px): email chữ nhỏ, Mô hình của tôi, Tạo mô hình mới, Đăng xuất. Ẩn ở trang admin. Badge truy cập: 🔒 Riêng tư (xám) / 🔗 Có link (xanh lá) dùng chung ở M8 và A2.
 
 #### sso-button
-Hai nút "Tiếp tục với Google / Microsoft" (đăng nhập bằng Apple tạm bỏ từ 16-12-2026; bản dự phòng `prototype/` vẫn còn nút Apple) ở M7 và "Đăng ký với …" ở M9, xếp dọc rộng hết thẻ, cao 42px, nền `{colors.surface}`, viền `{colors.border}`, biểu tượng hãng (màu gốc của hãng) bên trái chữ. Ở M7 chúng nằm dưới đường kẻ "hoặc", giống bố cục trang đăng nhập GitHub. Tài khoản chưa đăng ký thì chuyển sang M9 với tên và email điền sẵn, email khoá không sửa.
+Hai nút "Tiếp tục với Google / Microsoft" (đăng nhập bằng Apple tạm bỏ từ 16-12-2026) ở M7 và "Đăng ký với …" ở M9, xếp dọc rộng hết thẻ, cao 42px, nền `{colors.surface}`, viền `{colors.border}`, biểu tượng hãng (màu gốc của hãng) bên trái chữ. Ở M7 chúng nằm dưới đường kẻ "hoặc", giống bố cục trang đăng nhập GitHub. Tài khoản chưa đăng ký thì chuyển sang M9 với tên và email điền sẵn, email khoá không sửa.
 
 #### canvas-hud
 Hàng nút góc dưới trái khung vẽ: − · % · + · Vừa khung · Mở rộng khung vẽ · ✋ Bàn tay. Bàn tay bật thì nút tô `{colors.primary}`, con trỏ thành bàn tay, kéo ở đâu cũng chỉ dời khung nhìn (không dời vòng tròn); Esc để thoát. Con lăn chuột phóng to/thu nhỏ quanh con trỏ (0,4–2,5 lần), nút chuột giữa cũng kéo được khung nhìn. Nút Nối đường dẫn và Biến điều tiết: bấm một lần dùng một lần; nhấp đúp thì giữ chế độ, nút có viền đôi và ghim 📌. Hai nút thu gọn panel ‹ › nằm ở đầu mép trên (cách 12px), không còn ở giữa mép.
@@ -321,7 +321,7 @@ Nút cao 36px trên máy tính; trên điện thoại nên tăng lên 44px.
 
 **Stack:** React + React Flow (đã chốt trong `CLAUDE.md`). Vòng tròn, ô, mũi tên và ô tương tác là các custom node / custom edge của React Flow; mũi tên điều tiết cần một edge có điểm cuối là giữa một edge khác.
 
-**Quick wins:** chuyển `design/prototype/styles.css` (khối `:root`) thành biến CSS chung; tách `i18n.js` thành `vi.json` và `en.json`; dùng lại cấu trúc `data.js` làm dữ liệu giả cho test.
+**Quick wins:** chuyển `design/prototype-creative/styles.css` (khối `:root`) cùng `creative.css` thành biến CSS chung; tách `i18n.js` thành `vi.json` và `en.json`; dùng lại cấu trúc `data.js` làm dữ liệu giả cho test.
 
 **Tricky bits:**
 - Mũi tên điều tiết bám vào giữa đường dẫn khi kéo vòng tròn (bước 2.4).
@@ -368,5 +368,4 @@ Nút cao 36px trên máy tính; trên điện thoại nên tăng lên 44px.
 - `design-tokens.json`: sinh từ frontmatter bằng `build_tokens_json.py`.
 - `design-a11y.md`: bảng tương phản WCAG 13 cặp màu.
 - `screens.md`: đặc tả từng màn hình, trạng thái và luồng bấm.
-- `prototype/index.html`: prototype bấm thử được (mở trực tiếp bằng trình duyệt).
-- `screenshots/`: ảnh chụp từng màn hình ở 1440×900.
+- Prototype và ảnh chụp: dùng `prototype-creative/` và `screenshots-creative/` (xem `design-creative.md`). `prototype/` và `screenshots/` của bản gốc đã xoá ngày 16-12-2026.

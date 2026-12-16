@@ -1,11 +1,11 @@
 # Đặc tả màn hình và luồng bấm
 
-> Đi kèm `design.md` (hệ thống màu, chữ, thành phần) và `prototype/` (bản bấm thử).
-> Mã màn hình M1–M8, A1–A6 khớp với mục 3 của `doc/plan.md`. Cột "Bước plan" cho biết màn hình được dựng ở bước nào.
+> Đi kèm `design-creative.md` (giao diện chính thức), `design.md` (luật nền: khoá sơ đồ, thành phần) và `prototype-creative/` (prototype chính thức duy nhất; prototype gốc `prototype/` đã xoá ngày 16-12-2026).
+> Mã màn hình M1–M8, A1–A6 khớp với mục 3 của `docs/plan.md`. Cột "Bước plan" cho biết màn hình được dựng ở bước nào.
 
 ## 1. Cách mở prototype
 
-- Mở `design/prototype/index.html` bằng trình duyệt (bấm đúp là được, không cần máy chủ).
+- Mở `design/prototype-creative/index.html` bằng trình duyệt (bấm đúp là được, không cần máy chủ).
 - Nút **☰ Các màn hình** (viền tím đứt nét, góc trên bên phải) nhảy thẳng tới bất kỳ màn hình nào.
 - Các điều khiển viền tím đứt nét có nhãn **"Chỉ có trong bản mẫu"** chỉ để thử trạng thái (lỗi, link tắt…). Không đưa vào sản phẩm.
 - Số liệu kết quả là số minh hoạ, không phải kết quả seminr thật.
@@ -147,10 +147,10 @@ Bốn ô số có đơn vị và câu giải thích: kích thước file tối �
 
 ## 5. File ngôn ngữ
 
-`prototype/i18n.js` chứa 460 khoá, đủ cả `vi` và `en`, đặt tên theo màn hình (`home.*`, `upload.*`, `editor.*`, `props.*`, `results.*`, `tab.*`, `col.*`, `save.*`, `shared.*`, `user.*`, `tb.*`, `admin.*`, `set.*`, `toast.*`…). Khi dựng React, tách thành `vi.json` và `en.json` giữ nguyên tên khoá.
+`prototype-creative/i18n.js` chứa 612 khoá, đủ cả `vi` và `en`, đặt tên theo màn hình (`home.*`, `upload.*`, `editor.*`, `props.*`, `results.*`, `tab.*`, `col.*`, `save.*`, `shared.*`, `user.*`, `tb.*`, `admin.*`, `set.*`, `toast.*`…). Khi dựng React, tách thành `vi.json` và `en.json` giữ nguyên tên khoá.
 
 ## 6. Chưa có trong bản thiết kế
 
-- Màn hình điện thoại và máy tính bảng.
+- ~~Màn hình điện thoại và máy tính bảng.~~ Đã có trong `prototype-creative/` (xem `design-creative.md`, ảnh `screenshots-creative/phone-*`, `tablet-*`).
 - Thông báo "Vui lòng đợi một chút" khi vượt giới hạn chạy (7.1) và thông báo chặn bootstrap quá lớn (7.2): dùng khối cảnh báo cam như M2.
 - Mất kết nối giữa lúc chạy.

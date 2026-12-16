@@ -767,7 +767,7 @@
   },
   "$extensions": {
     "anydesign": {
-      "source": "doc/plan.md (thiết kế mới theo kế hoạch, không trích từ trang có sẵn)",
+      "source": "docs/plan.md (thiết kế mới theo kế hoạch, không trích từ trang có sẵn)",
       "captured_at": "2026-12-15",
       "method": "generated from design.md by scripts/build_tokens_json.py",
       "spec": "W3C Design Tokens Community Group 2025.10"

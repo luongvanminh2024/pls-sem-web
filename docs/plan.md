@@ -17,7 +17,7 @@ Một trang web ai cũng dùng được **mà không cần đăng nhập**. Ai m
 6. Có **trang admin** để quản lý toàn bộ dữ liệu và tài khoản (admin vẫn tạo được tài khoản hộ người khác). Người có tài khoản chỉ xem được mô hình và dữ liệu của mình; admin xem được tất cả; người không đăng nhập vẫn dùng như bình thường.
 7. Giao diện tiếng Việt, có nút chuyển sang tiếng Anh.
 8. **Dùng được trên điện thoại và máy tính bảng** (trình duyệt di động): bố cục tự co giãn, thao tác chạm được trên khung vẽ.
-9. **Thiết kế giao diện chính là bản "sáng tạo"** (`design/design-creative.md`, `design/prototype-creative/`); bản thiết kế gốc (`design/design.md`, `design/prototype/`) giữ lại làm **bản dự phòng**, không xây. Có **3 chủ đề màu**, mỗi màu có **bản sáng và bản tối**; nút sáng/tối ở góc trên phải, chọn màu trong trang hồ sơ (xem M10).
+9. **Thiết kế giao diện chính là bản "sáng tạo"** (`design/design-creative.md`); `design/prototype-creative/` là **prototype chính thức duy nhất**; prototype gốc `design/prototype/` đã **xoá ngày 16-12-2026** (vẫn còn trong lịch sử git). `design/design.md` chỉ còn giữ các luật nền dùng chung (khoá sơ đồ 🔒, thành phần, luồng màn hình). Có **3 chủ đề màu**, mỗi màu có **bản sáng và bản tối**; nút sáng/tối ở góc trên phải, chọn màu trong trang hồ sơ (xem M10).
 10. **Lấy dữ liệu từ link Google Sheet hoặc Excel trên Microsoft 365**, để người làm khảo sát bằng Google Forms hoặc Microsoft Forms chỉ cần dán link bảng kết quả.
 
 ---

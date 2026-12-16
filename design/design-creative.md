@@ -78,15 +78,15 @@ components:
 
 # Design Analysis: PLS-SEM (SemInR) Web — bản sáng tạo
 
-> **Bản chính** (quyết định ngày 16-12-2026): dựng app theo tài liệu này và `prototype-creative/`. Bản gốc (`design.md`, `prototype/`) là bản dự phòng; luật khoá sơ đồ 🔒 và các thành phần chung trong `design.md` vẫn áp dụng. Chủ đề: 3 màu (Jade mặc định, Đen, Xanh dương), màu nào cũng có bản sáng và tối. Đăng nhập nhanh: chỉ Google và Microsoft (Apple tạm bỏ). Lời nhắn riêng tư: "Người khác không xem được …", không nhắc tới admin.
+> **Bản chính thức duy nhất** (quyết định ngày 16-12-2026): dựng app theo tài liệu này và `prototype-creative/`. Prototype gốc `prototype/` và ảnh `screenshots/` đã xoá (còn trong lịch sử git). `design.md` chỉ còn là tài liệu nền: luật khoá sơ đồ 🔒 và các thành phần chung trong đó vẫn áp dụng. Chủ đề: 3 màu (Jade mặc định, Đen, Xanh dương), màu nào cũng có bản sáng và tối. Đăng nhập nhanh: chỉ Google và Microsoft (Apple tạm bỏ). Lời nhắn riêng tư: "Người khác không xem được …", không nhắc tới admin.
 
 > Analysis generated with the `anydesign` skill. Date: 2026-12-15. Emphasis: design system + reconstruction (biến thể giao diện của bản gốc).
 
 ## Source
 
-- **Bản gốc:** `design/design.md` và `design/prototype/` (giữ nguyên, không sửa).
+- **Tài liệu nền:** `design/design.md` (luật khoá sơ đồ và thành phần chung). Prototype gốc `design/prototype/` từng là điểm xuất phát, đã xoá ngày 16-12-2026.
 - **Tham khảo phong cách:** trang nhatanh.ai, chỉ lấy tinh thần thị giác (nền đêm có sao, chữ có chân Fraunces, chữ Be Vietnam Pro, nhãn JetBrains Mono, vệt bút dạ sau chữ). Không chép nội dung, hình ảnh hay bố cục cụ thể. Màu nhấn xanh ngọc của trang tham khảo được thay bằng xanh vòng tròn `{colors.sky}` (#1E90FF) theo yêu cầu.
-- **Bản bấm thử:** `design/prototype-creative/` = toàn bộ bản gốc + `creative.css` (nạp sau `styles.css`) + `fonts.css` và thư mục `fonts/` (font tự chứa) + vài thay đổi ở trang chủ.
+- **Bản bấm thử (prototype chính thức):** `design/prototype-creative/` = khởi đầu từ bản gốc + `creative.css` (nạp sau `styles.css`) + `fonts.css` và thư mục `fonts/` (font tự chứa) + vài thay đổi ở trang chủ.
 
 ## TL;DR
 
@@ -188,7 +188,7 @@ Trên máy tính bảng và điện thoại (≤1024px), hai panel của màn v�
 
 ## 5. Reconstruction Notes
 
-1. Sao chép `design/prototype/`, thêm `<link>` tới `fonts.css` và `creative.css` sau `styles.css`.
+1. (Lịch sử) `prototype-creative/` được tạo bằng cách sao chép prototype gốc rồi thêm `<link>` tới `fonts.css` và `creative.css` sau `styles.css`. Prototype gốc đã xoá; mọi sửa đổi giờ làm thẳng trong `prototype-creative/`.
 2. Mọi chữ mới của trang chủ (`home.c*`) nằm trong `i18n.js`, đủ cả vi và en.
 3. Khi dựng React: tách `creative.css` thành một theme (bộ biến CSS) chọn được; lớp đêm là một class bọc vùng, không viết màu cứng vào từng thành phần.
 4. Chế độ sáng/tối: một bộ biến cho mỗi chế độ, chuyển bằng class trên thẻ gốc; mọi chữ của nút (`theme.toLight`, `theme.toDark`) nằm trong file ngôn ngữ.
@@ -215,8 +215,7 @@ Trên máy tính bảng và điện thoại (≤1024px), hai panel của màn v�
 
 - Chủ đề Xanh dương có cần bản sáng riêng (nền xanh lam nhạt) hay dùng chung bản sáng như hiện tại?
 - Có cần chế độ "theo máy" (tự đổi theo cài đặt sáng/tối của hệ điều hành) không?
-- Người dùng muốn giữ cả hai bản để chọn, hay chọn một bản làm giao diện chính khi dựng React?
-- Có cần nút đổi qua lại giữa hai giao diện ngay trong app không?
+- ~~Giữ cả hai bản hay chọn một?~~ Đã chốt 16-12-2026: chỉ dùng bản sáng tạo, prototype gốc đã xoá.
 - Nền giấy kem hay trắng xanh nhạt cho các màn làm việc?
 
 ## 8. Companion files
