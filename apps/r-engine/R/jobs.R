@@ -54,7 +54,10 @@ execute_job <- function(req, timeout_s, backend = "") {
     error = function(e) {
       err <- as_job_error(e)
       if (grepl("elapsed time limit", conditionMessage(e), fixed = TRUE)) {
-        err <- list(code = "timeout", message = sprintf("Job exceeded %d s", timeout_s), params = list(seconds = timeout_s))
+        err <- list(
+          code = "timeout", message = sprintf("Job exceeded %d s", timeout_s),
+          params = list(seconds = timeout_s)
+        )
       }
       log_job(job_id, stage, sprintf("error code=%s message=%s", err$code, err$message))
       status("error", NULL, stage, list(error = err, finished_at = now_iso()))
@@ -88,10 +91,12 @@ run_bench <- function(bootstrap_samples, seed = 123L, cores = 1L) {
   t1 <- Sys.time()
   boot <- suppressMessages(seminr::bootstrap_model(fit, nboot = bootstrap_samples, cores = cores, seed = seed))
   t2 <- Sys.time()
-  hwm <- tryCatch({
-    line <- grep("^VmHWM", readLines("/proc/self/status"), value = TRUE)
-    as.numeric(gsub("[^0-9]", "", line)) / 1024
-  }, error = function(e) NA_real_)
+  hwm <- tryCatch(
+    {
+      line <- grep("^VmHWM", readLines("/proc/self/status"), value = TRUE)
+      as.numeric(gsub("[^0-9]", "", line)) / 1024
+    },
+    error = function(e) NA_real_)
   list(
     bootstrap_samples = bootstrap_samples, cores = cores, n_rows = nrow(env$mobi),
     estimate_s = round(as.numeric(difftime(t1, t0, units = "secs")), 2),
@@ -103,6 +108,7 @@ run_bench <- function(bootstrap_samples, seed = 123L, cores = 1L) {
 }
 
 # The mobi model used by the benchmark (same as packages/schemas/examples/mobi.plsweb).
+# nolint start: line_length_linter.
 BENCH_MODEL_JSON <- '{"model":{"constructs":[
  {"id":"Image","name":"Image","type":"first_order","measurement":"reflective","indicators":["IMAG1","IMAG2","IMAG3","IMAG4","IMAG5"]},
  {"id":"Expectation","name":"Expectation","type":"first_order","measurement":"reflective","indicators":["CUEX1","CUEX2","CUEX3"]},
@@ -115,3 +121,4 @@ BENCH_MODEL_JSON <- '{"model":{"constructs":[
  {"id":"e","from":"Expectation","to":"Satisfaction"},{"id":"f","from":"Value","to":"Satisfaction"},
  {"id":"g","from":"Satisfaction","to":"Complaints"},{"id":"h","from":"Satisfaction","to":"Loyalty"},
  {"id":"i","from":"Complaints","to":"Loyalty"}],"moderations":[]}}'
+# nolint end

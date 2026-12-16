@@ -99,4 +99,6 @@ R/analyses/pls/pls.R      estimate with seminr; registers "pls"
 R/analyses/pls/result.R   fitted model -> result document (overlay, tables, R output)
 ```
 Adding a method = a new folder under `R/analyses/` with one `register_analysis()` call.
-Style: tidyverse style guide, checked with `lintr` (`.lintr`) and `styler`; run inside Docker in CI (D0.14).
+Style: tidyverse style guide (`styler`), checked with `lintr` (`.lintr`, lines up to 120 characters). Run the check
+inside the engine image, as CI does (D0.14):
+`docker run --rm --user root --entrypoint Rscript -v "${PWD}:/src" -w /src plsweb-r-engine scripts/lint.R`.

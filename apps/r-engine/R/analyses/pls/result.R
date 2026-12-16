@@ -85,7 +85,10 @@ pls_to_result <- function(fit, model, settings) {
         highlights[[length(highlights) + 1L]] <- list(
           row = length(loading_rows) - 1L, col = 2L,
           level = if (v < LOADING_BAD) "bad" else "warn",
-          reason = list(code = "low_loading", params = list(threshold = if (v < LOADING_BAD) LOADING_BAD else LOADING_WARN))
+          reason = list(
+            code = "low_loading",
+            params = list(threshold = if (v < LOADING_BAD) LOADING_BAD else LOADING_WARN)
+          )
         )
       }
     }

@@ -1,0 +1,121 @@
+# CI (dev/plan.md step D0.14): lint, type checks and test builds of web, api and r-engine on every
+# push to main and every pull request. No unit tests yet (they come at D0.18).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: web (lint, types, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            packages/schemas/package-lock.json
+      - run: npm ci
+      - name: Prettier
+        run: npm run format:check
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript
+        run: npm run typecheck
+      - name: i18n keys match (vi/en)
+        run: npm run i18n:check
+      - name: API types match openapi.json
+        run: npm run api:check
+      - name: Build
+        run: npm run build
+      - name: Shared JSON Schemas and examples
+        working-directory: packages/schemas
+        run: npm ci && npm run validate
+
+  api:
+    name: api (ruff, mypy, Django checks, image)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      DJANGO_DEBUG: 'true' # lets settings start without secrets (a random key is made)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12' # lowest Python that Vercel runs; the Docker image uses 3.14
+          cache: pip
+          cache-dependency-path: apps/api/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff lint
+        run: ruff check .
+      - name: Ruff format
+        run: ruff format --check .
+      - name: mypy (strict)
+        run: mypy .
+      - name: Django system checks
+        run: python manage.py check
+      - name: No model change without a migration
+        run: python manage.py makemigrations --check --dry-run
+      - name: openapi.json is up to date
+        run: |
+          python manage.py export_openapi
+          git diff --exit-code -- ../../packages/schemas/api/openapi.json
+      - uses: docker/setup-buildx-action@v4
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/api
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+  r-engine:
+    name: r-engine (lintr, image, health)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/r-engine
+          load: true
+          tags: plsweb-r-engine:ci
+          cache-from: type=gha,scope=r-engine
+          cache-to: type=gha,mode=max,scope=r-engine
+      - name: lintr
+        working-directory: apps/r-engine
+        run: >
+          docker run --rm --user root --entrypoint Rscript
+          -v "$PWD:/src" -w /src plsweb-r-engine:ci scripts/lint.R
+      - name: Engine starts and answers /health
+        run: |
+          secret="$(openssl rand -hex 32)"
+          docker run -d --name r -p 8000:8000 -e HMAC_SECRET="$secret" plsweb-r-engine:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs r
+          exit 1

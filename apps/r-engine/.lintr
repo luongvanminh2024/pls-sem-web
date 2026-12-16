@@ -1,5 +1,9 @@
 linters: linters_with_defaults(
-    line_length_linter(100),
-    object_name_linter(styles = c("snake_case", "SNAKE_CASE"))
+    line_length_linter(120),
+    object_name_linter(styles = c("snake_case", "SNAKE_CASE")),
+    # The R files are sourced into one environment (R/load.R), so cross-file helpers look undefined.
+    object_usage_linter = NULL,
+    # styler (tidyverse style) owns indentation; the two tools disagree on hanging indents.
+    indentation_linter = NULL
   )
 encoding: "UTF-8"

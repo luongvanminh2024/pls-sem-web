@@ -3,7 +3,8 @@
 
 load_engine <- function(root = ".") {
   r_dir <- file.path(root, "R")
-  for (f in c("errors.R", "registry.R", "security.R", "io.R", "jobs.R")) source(file.path(r_dir, f), local = globalenv())
+  core_files <- c("errors.R", "registry.R", "security.R", "io.R", "jobs.R")
+  for (f in core_files) source(file.path(r_dir, f), local = globalenv())
   plugin_files <- list.files(file.path(r_dir, "analyses"), pattern = "\\.R$", recursive = TRUE, full.names = TRUE)
   for (f in sort(plugin_files)) source(f, local = globalenv())
   invisible(list_analyses())

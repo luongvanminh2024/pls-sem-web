@@ -1,8 +1,9 @@
 # PLS plug-in, part 1: check a model (model.schema.json `model`) against the data
 # and translate it into seminr measurement and structural models.
-# Mapping (packages/schemas/README.md): reflective -> composite(mode_A),
-# formative -> composite(mode_B), higher_order -> higher_composite(two_stage),
-# moderation -> interaction_term(iv = path.from, moderator) + path "iv*moderator" -> path.to.
+# Mapping (packages/schemas/README.md): reflective -> seminr composite with mode_A,
+# formative -> composite with mode_B, higher_order -> higher_composite, two-stage method,
+# moderation -> an interaction term of the path's source and the moderator, plus a path from
+# "source*moderator" to the path's target.
 
 PLS_DEFAULT_SETTINGS <- list(
   bootstrap_samples = 2000L, seed = 123L, significance_level = 0.05,
@@ -43,7 +44,7 @@ problem <- function(code, message, ...) list(code = code, message = message, par
 #' @return List of problems (code, message, params); empty when the model can run.
 pls_validate <- function(model, data) {
   out <- list()
-  add <- function(p) out[[length(out) + 1L]] <<- p
+  add <- function(p) out[[length(out) + 1L]] <<- p # nolint: assignment_linter.
   ids <- vapply(model$constructs, `[[`, "", "id")
   names_ <- vapply(model$constructs, `[[`, "", "name")
   for (n in unique(names_[duplicated(names_)])) {
@@ -56,27 +57,37 @@ pls_validate <- function(model, data) {
   connected <- character(0)
   for (p in model$paths) {
     for (end in c(p$from, p$to)) {
-      if (!end %in% ids) add(problem("unknown_construct", sprintf("Path '%s' uses unknown construct '%s'", p$id, end), id = end))
+      if (!end %in% ids) {
+        msg <- sprintf("Path '%s' uses unknown construct '%s'", p$id, end)
+        add(problem("unknown_construct", msg, id = end))
+      }
     }
     connected <- c(connected, p$from, p$to)
   }
   path_ids <- vapply(model$paths, `[[`, "", "id")
   for (m in model$moderations) {
-    if (!m$path %in% path_ids) add(problem("unknown_path", sprintf("Moderation '%s' targets unknown path '%s'", m$id, m$path), id = m$path))
+    if (!m$path %in% path_ids) {
+      msg <- sprintf("Moderation '%s' targets unknown path '%s'", m$id, m$path)
+      add(problem("unknown_path", msg, id = m$path))
+    }
     connected <- c(connected, m$moderator)
   }
   for (c in model$constructs) {
     if (identical(c$type, "first_order")) {
       items <- unlist(c$indicators)
       for (i in setdiff(items, names(data))) {
-        add(problem("missing_column", sprintf("Column '%s' of construct '%s' is not in the data", i, c$name), column = i, construct = c$name))
+        msg <- sprintf("Column '%s' of construct '%s' is not in the data", i, c$name)
+        add(problem("missing_column", msg, column = i, construct = c$name))
       }
       for (i in intersect(items, names(data))) {
-        if (!is.numeric(data[[i]])) add(problem("non_numeric_column", sprintf("Column '%s' is not numeric", i), column = i))
+        if (!is.numeric(data[[i]])) {
+          add(problem("non_numeric_column", sprintf("Column '%s' is not numeric", i), column = i))
+        }
       }
     } else {
       if (identical(c$hoc_method, "repeated_indicators")) {
-        add(problem("unsupported_option", "Repeated indicators for higher-order constructs is not supported by seminr", construct = c$name))
+        msg <- "Repeated indicators for higher-order constructs is not supported by seminr"
+        add(problem("unsupported_option", msg, construct = c$name))
       }
       connected <- c(connected, unlist(c$dimensions))
     }
@@ -85,7 +96,10 @@ pls_validate <- function(model, data) {
     add(problem("cycle", "The structural model has a loop; PLS needs a recursive model"))
   }
   for (c in model$constructs) {
-    if (!c$id %in% connected) add(problem("isolated_construct", sprintf("Construct '%s' is not connected", c$name), construct = c$name))
+    if (!c$id %in% connected) {
+      msg <- sprintf("Construct '%s' is not connected", c$name)
+      add(problem("isolated_construct", msg, construct = c$name))
+    }
   }
   out
 }
@@ -100,9 +114,9 @@ pls_has_cycle <- function(ids, paths) {
     if (is.null(nxt[[n]]) && !n %in% ids) return(FALSE)
     if (state[[n]] == 1L) return(TRUE)
     if (state[[n]] == 2L) return(FALSE)
-    state[[n]] <<- 1L
+    state[[n]] <<- 1L # nolint: assignment_linter.
     for (m in nxt[[n]]) if (m %in% ids && visit(m)) return(TRUE)
-    state[[n]] <<- 2L
+    state[[n]] <<- 2L # nolint: assignment_linter.
     FALSE
   }
   any(vapply(ids, visit, logical(1)))
