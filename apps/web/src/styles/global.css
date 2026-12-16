@@ -1,0 +1,22 @@
+/* Global base styles. Design tokens from design/design-creative-tokens.json are wired in later. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+.home {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}

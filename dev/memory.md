@@ -4,9 +4,11 @@
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(repo): scaffold monorepo skeleton (D0.1)` lên `main`.
+- Commit/push gần nhất: `feat(web): scaffold Vite + React + TS app with i18n greeting (D0.2)` lên `main`.
 
 🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
+
+**Xong D0.2** (16-12-2026): `apps/web` Vite 8 + React 19 + TypeScript 6.0 (`strict`, `noUncheckedIndexedAccess`), ESLint 10 (typescript-eslint `strictTypeChecked`, cấm `any`) + Prettier; lệnh `dev`, `lint`, `typecheck`, `build`, `format`. i18next đọc `packages/i18n/{vi,en}.json` qua alias `@i18n` (khoá phẳng kiểu `home.hello`, biến dạng `{n}` giống `i18n.js` của prototype). Trang chủ hiện "Xin chào". Hook pre-commit chạy ESLint/Prettier cho `apps/web`.
 
 ## File trong thư mục
 
@@ -29,13 +31,15 @@
 
 ## Bước tiếp theo
 
-- **D0.2** trong `plan.md`: `apps/web` (Vite + React + TS strict, ESLint + Prettier, trang "Xin chào" lấy từ i18n). Chờ người dùng xác nhận D0.1 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.3** trong `plan.md`: chuyển 612 khoá từ `design/prototype-creative/i18n.js` sang `packages/i18n/vi.json`, `en.json` (giữ 2 khoá đã có: `app.name`, `home.hello`); nút VI/EN nhớ lựa chọn; `npm run i18n:check`. Chờ người dùng xác nhận D0.2 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 
 - ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel, xong D0.15): nhắc người dùng (1) viết unit test cho phần đã làm, (2) chuyển từ A1 sang A2** (nhánh riêng + PR + bảo vệ `main`, chỉ gộp khi CI xanh). Người dùng dặn ngày 16-12-2026.
 
 ## Còn mở
+
+- **TypeScript ghim bản 6.0.x, không lên 7**: typescript-eslint 8.76 chỉ hỗ trợ TS < 6.1 (kiểm tra 16-12-2026). Lên TS 7 khi typescript-eslint hỗ trợ. Vite mới mặc định dùng oxlint, ta vẫn giữ ESLint theo kế hoạch.
 
 - Máy người dùng **chưa có Docker** (kiểm tra 16-12-2026): cần cài Docker Desktop trước D0.5. Python gọi bằng `py` (3.15), lệnh `python` trỏ tới Microsoft Store.
 - `pre-commit` chưa cài trên máy người dùng: `py -m pip install pre-commit` rồi `pre-commit install`.
