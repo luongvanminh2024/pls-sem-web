@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 16-12-2026 23:53:18 (giờ Việt Nam, UTC+07:00) (xong D0.10: bảng CSDL và máy trạng thái phiếu).
+> Cập nhật lần cuối: 17-12-2026 00:00:32 (giờ Việt Nam, UTC+07:00) (xong D0.11: adapter).
 
 ## Đang ở đâu
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | BA (phân tích, kế hoạch) | `docs/` | ✅ Xong bản kế hoạch, vẫn sửa nhỏ khi có quyết định mới | `docs/memory.md` |
 | Design (giao diện) | `design/` | 🟡 Gần xong: prototype Creative gần hoàn chỉnh | `design/memory.md` |
-| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đang code giai đoạn D0: **xong D0.1–D0.10** (khung monorepo, giao diện `apps/web`, VI/EN, schema chung, R trong Docker, PLS mobi khớp seminr, R nhận phiếu có chữ ký và không giữ trạng thái, R chạy được trên Vercel: 2000 bootstrap 25 giây, khung Django có `/api/health` và `/api/docs`, một lệnh `docker compose` chạy cả hệ thống, bảng CSDL và máy trạng thái phiếu), tiếp theo D0.11 (adapter kho file, máy R, đăng nhập giả). Push theo từng tính năng (commit tiếng Anh), cập nhật memory sau mỗi lần push. ⏰ Bước D0.18: nhắc viết unit test + chuyển A1 → A2 | `dev/memory.md` |
+| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đang code giai đoạn D0: **xong D0.1–D0.11** (khung monorepo, giao diện `apps/web`, VI/EN, schema chung, R trong Docker, PLS mobi khớp seminr, R nhận phiếu có chữ ký và không giữ trạng thái, R chạy được trên Vercel: 2000 bootstrap 25 giây, khung Django có `/api/health` và `/api/docs`, một lệnh `docker compose` chạy cả hệ thống, bảng CSDL và máy trạng thái phiếu), tiếp theo D0.11b (tự chuyển Vercel → Render). Push theo từng tính năng (commit tiếng Anh), cập nhật memory sau mỗi lần push. ⏰ Bước D0.18: nhắc viết unit test + chuyển A1 → A2 | `dev/memory.md` |
 | Test (kiểm thử) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 | Deploy (đưa lên mạng) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 
@@ -28,7 +28,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: chờ người dùng xác nhận D0.10, rồi làm **D0.11** (adapter `S3Storage`, `HttpRClient`, `DevFakeAuth`, `DbErrorReporter`). Vercel đạt nên sau này có D0.11b (`FallbackRClient`). Kho file ở máy và host riêng dùng SeaweedFS (đã chốt, thay MinIO). Nhớ quy tắc trong `CLAUDE.md`: mỗi lần chỉ làm một bước, xong thì dừng chờ xác nhận.
+2. Dev: làm liền **D0.11b → D0.17** (người dùng đồng ý 17-12-2026, báo sau mỗi bước; chỉ dừng khi cần người dùng: tài khoản Supabase/Render/Sentry, khoá). Kho file ở máy và host riêng dùng SeaweedFS. Tới D0.18 thì dừng, nhắc viết unit test và chuyển A2.
 3. ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel): nhắc người dùng viết unit test và chuyển từ A1 sang A2** (nhánh riêng + PR).
 
 ## Cách ghi memory (cho AI)

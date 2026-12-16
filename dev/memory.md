@@ -1,12 +1,14 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 16-12-2026 23:53:18 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 17-12-2026 00:00:32 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(api): add core tables, job state machine and job events (D0.10)` lên `main`.
+- Commit/push gần nhất: `feat(api): add storage, R, dev-login and error-reporter adapters (D0.11)` lên `main`.
 
-🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
+🟡 Đang làm giai đoạn D0. **Xong D0.11** (17-12-2026): adapter chỉ dùng thư viện chuẩn Python (không thêm gói): `core/adapters/s3_storage.py` (`S3Storage`, ký SigV4 dạng link, kiểu path-style, hỗ trợ endpoint có đường dẫn như Supabase `/storage/v1/s3`; `public=True` dùng `S3_PUBLIC_ENDPOINT` cho trình duyệt, còn lại `S3_ENDPOINT` cho Django/R; đọc/size/xoá cũng qua link ký), `core/adapters/http_r_client.py` (`HttpRClient`: chữ ký HMAC giống R, chờ kết nối 5 giây, chờ chạy 295 giây, thử lại 2 lần với lỗi mạng/5xx, `429` → `ComputeBusyError`, 4xx → `ComputeRejectedError`, cầu dao 3 lỗi/60 giây thì nghỉ 60 giây), `accounts/adapters/dev_fake_auth.py` (`DevFakeAuth`, token `dev:a|b|admin`, không cho tạo khi `DEBUG` tắt), `core/adapters/db_error_reporter.py`. `core/container.py`: `get_storage()`, `get_compute()`, `make_r_client(name)`, `get_auth_verifier()`, `get_error_reporter()`; cấu hình `PLSWEB_STORAGE`, `PLSWEB_R`, `PLSWEB_AUTH_BACKEND` trong settings (biến: `AUTH_BACKEND`, `STORAGE_BACKEND`, `S3_*`, `R_BACKEND`, `R_LOCAL_URL`, `R_VERCEL_URL`, `R_RENDER_URL`, `HMAC_SECRET`, `R_CONNECT_TIMEOUT_S`, `R_RUN_TIMEOUT_S`). Kiểm tay `apps/api/devtools/try_adapters.py` (chạy trên máy, đọc khoá từ `infra/.env`): 12/12 PASS (tải lên bằng link, đọc lại, tải xuống, xoá, R health, gọi có chữ ký, dev login, DevFakeAuth từ chối khi tắt DEBUG, ghi app_errors).
+
+**Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
 **Xong D0.2** (16-12-2026): `apps/web` Vite 8 + React 19 + TypeScript 6.0 (`strict`, `noUncheckedIndexedAccess`), ESLint 10 (typescript-eslint `strictTypeChecked`, cấm `any`) + Prettier; lệnh `dev`, `lint`, `typecheck`, `build`, `format`. i18next đọc `packages/i18n/{vi,en}.json` qua alias `@i18n` (khoá phẳng kiểu `home.hello`, biến dạng `{n}` giống `i18n.js` của prototype). Trang chủ hiện "Xin chào". Hook pre-commit chạy ESLint/Prettier cho `apps/web`.
 
@@ -63,7 +65,7 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- **D0.11** trong `plan.md`: adapter `S3Storage`, `HttpRClient` (thời hạn chờ, thử lại, cầu dao), `DevFakeAuth`, `DbErrorReporter`, lắp ở `core/container.py`. Chờ người dùng xác nhận D0.10 trước. Muốn tắt bản R trên Vercel: `vercel project rm plsweb-r-engine` (trong `apps/r-engine`) hoặc trên trang Vercel. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.11b** trong `plan.md`: `FallbackRClient` (Vercel trước, Render sau). Người dùng cho làm liền D0.11→D0.17, báo sau mỗi bước; chỉ dừng khi cần người dùng (tài khoản Supabase/Render/Sentry, khoá).
 
 ## Nhắc người dùng (đừng quên)
 

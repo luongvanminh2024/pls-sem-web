@@ -7,7 +7,7 @@ Nothing here holds a real key.
 import os
 import secrets
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
@@ -113,6 +113,54 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# --- Adapters (core/container.py). Names match .env.example; values only from the environment. ---
+PLSWEB_AUTH_BACKEND = os.environ.get('AUTH_BACKEND') or ('dev' if DEBUG else '')
+
+
+class StorageSettings(TypedDict):
+    """File store settings read by core.container."""
+
+    backend: str
+    endpoint: str
+    public_endpoint: str
+    bucket: str
+    region: str
+    access_key: str
+    secret_key: str
+
+
+class RSettings(TypedDict):
+    """R engine settings read by core.container."""
+
+    backend: str
+    urls: dict[str, str]
+    hmac_secret: str
+    connect_timeout_s: float
+    run_timeout_s: float
+
+
+PLSWEB_STORAGE: StorageSettings = {
+    'backend': os.environ.get('STORAGE_BACKEND', 's3'),
+    'endpoint': os.environ.get('S3_ENDPOINT', ''),
+    'public_endpoint': os.environ.get('S3_PUBLIC_ENDPOINT', ''),
+    'bucket': os.environ.get('S3_BUCKET', ''),
+    'region': os.environ.get('S3_REGION') or 'us-east-1',
+    'access_key': os.environ.get('S3_ACCESS_KEY', ''),
+    'secret_key': os.environ.get('S3_SECRET_KEY', ''),
+}
+
+PLSWEB_R: RSettings = {
+    'backend': os.environ.get('R_BACKEND', 'local'),
+    'urls': {
+        'local': os.environ.get('R_LOCAL_URL', ''),
+        'vercel': os.environ.get('R_VERCEL_URL', ''),
+        'render': os.environ.get('R_RENDER_URL', ''),
+    },
+    'hmac_secret': os.environ.get('HMAC_SECRET', ''),
+    'connect_timeout_s': float(os.environ.get('R_CONNECT_TIMEOUT_S') or 5),
+    'run_timeout_s': float(os.environ.get('R_RUN_TIMEOUT_S') or 295),
+}
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'

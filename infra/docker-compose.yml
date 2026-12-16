@@ -84,12 +84,14 @@ services:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY missing - run node infra/scripts/init-env.mjs first}
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api
       DATABASE_URL: postgres://plsweb:${POSTGRES_PASSWORD}@postgres:5432/plsweb
-      # Used from D0.11 (adapters): R engine and S3 store inside this network.
+      AUTH_BACKEND: dev
+      # Adapters (D0.11): R engine and S3 store inside this network; browsers use localhost.
       R_BACKEND: local
       R_LOCAL_URL: http://r-engine:8000
       HMAC_SECRET: ${HMAC_SECRET}
       STORAGE_BACKEND: s3
       S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: http://localhost:8333
       S3_BUCKET: plsweb
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
