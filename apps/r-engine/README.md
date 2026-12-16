@@ -33,11 +33,31 @@ First build takes about 4 minutes; later builds reuse the cached package layer u
    `docker run --rm -v "${PWD}:/work" -w /work rocker/r-ver:4.6.2 bash scripts/update-lock.sh`
 3. If the build then reports a missing system library, add it to the `apt-get install` line in the `Dockerfile` (and in `scripts/update-lock.sh`).
 
+## Run an analysis by hand (D0.6)
+
+From the repo root (PowerShell), after building the image:
+
+```
+docker run --rm -v "${PWD}:/repo" -w /repo/apps/r-engine plsweb-r-engine `
+  Rscript scripts/run-example.R ../../packages/schemas/examples/mobi.plsweb out/result-mobi.json
+```
+
+It prints the path coefficients and writes the full result (result.schema.json) to `apps/r-engine/out/` (git-ignored).
+Check it against the schema with `node scripts/validate.mjs ../../apps/r-engine/out/result-mobi.json` in `packages/schemas`.
+`scripts/reference-mobi.R` is the same model in plain seminr, to paste into RStudio and compare.
+
 ## Code layout
 
 ```
-R/main.R   entry point: reads env, starts plumber
-R/api.R    plumber routes (thin)
+R/main.R                  entry point: reads env, loads the engine, starts plumber
+R/api.R                   plumber routes (thin)
+R/load.R                  sources errors, registry and all plug-ins
+R/errors.R                plsweb_abort(): errors with a machine code (job.schema.json error.code)
+R/registry.R              register_analysis(), get_analysis(), run_analysis()
+R/analyses/pls/model.R    validate the model against data; build seminr models
+R/analyses/pls/pls.R      estimate with seminr; registers "pls"
+R/analyses/pls/result.R   fitted model -> result document (overlay, tables, R output)
 ```
-More files (`jobs.R`, `security.R`, `io.R`, `registry.R`, `analyses/pls/`) arrive in D0.6-D0.7.
+Adding a method = a new folder under `R/analyses/` with one `register_analysis()` call.
+Job handling (`/v1/run`, progress and result upload) arrives in D0.7.
 Style: tidyverse style guide, checked with `lintr` (`.lintr`) and `styler`; run inside Docker in CI (D0.14).

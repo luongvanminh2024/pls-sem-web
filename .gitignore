@@ -51,6 +51,7 @@ db.sqlite3
 renv/library/
 renv/staging/
 renv/local/
+apps/r-engine/out/
 
 # --- Docker / infra local data ---
 infra/data/

@@ -617,5 +617,8 @@
   "toast.linkOn": "Đã bật link",
   "toast.linkOff": "Đã tắt link",
   "toast.deletedModel": "Đã xoá mô hình",
-  "toast.settings": "Đã lưu cài đặt"
+  "toast.settings": "Đã lưu cài đặt",
+  "col.r2": "R²",
+  "col.weight": "Trọng số",
+  "basic.weights": "Trọng số ngoài"
 }

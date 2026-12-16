@@ -617,5 +617,8 @@
   "toast.linkOn": "Link enabled",
   "toast.linkOff": "Link disabled",
   "toast.deletedModel": "Model deleted",
-  "toast.settings": "Settings saved"
+  "toast.settings": "Settings saved",
+  "col.r2": "R²",
+  "col.weight": "Weight",
+  "basic.weights": "Outer weights"
 }

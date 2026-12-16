@@ -4,7 +4,7 @@
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(r-engine): add Dockerized R service with pinned packages and /health (D0.5)` lên `main`.
+- Commit/push gần nhất: `feat(r-engine): add PLS analysis plug-in that runs the mobi model (D0.6)` lên `main`.
 
 🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
@@ -15,6 +15,8 @@
 **Xong D0.4** (16-12-2026): `packages/schemas` gồm `model.schema.json` v1 (nội dung file `.plsweb`: model, layout, run_settings, data, results; `save_level` 1/2/3 ràng buộc có/không có `data.rows`, `results`), `result.schema.json` v1 (khối `table|chart|r_output|diagram_overlay`, nhãn là khoá i18n), `job.schema.json` (`job_request`, `job_status` có `unknown`, `job_result` mang `result_json` dạng chuỗi + sha256). Ví dụ: `mobi.plsweb` (mô hình mobi chuẩn của seminr, 6 biến ẩn, 9 đường dẫn), `mobi-moderation-hoc.plsweb`, ví dụ result/job (số minh hoạ), `examples/invalid/` phải bị từ chối. `npm run validate` (ajv 2020-12) + kiểm tra chéo (id trùng, tham chiếu, vòng lặp, cột dữ liệu, khoá i18n, sha256); hook pre-commit. Ánh xạ sang seminr ở `packages/schemas/README.md`: phản ánh = composite mode_A (không dùng PLSc).
 
 **Xong D0.5** (16-12-2026): `apps/r-engine` dùng `rocker/r-ver:4.6.2` ghim digest (Ubuntu 26.04), `renv.lock` khoá 87 gói (seminr 2.6.0, plumber 1.3.3, mirai 2.7.4, digest, jsonlite) cài bản dựng sẵn từ Posit Package Manager. Gói khai trong `DESCRIPTION` → `Imports`; tạo lại lock bằng `scripts/update-lock.sh` chạy trong Docker (máy người dùng không cài R). `GET /health` trả `{"status":"ok",...}` kèm phiên bản. Chạy bằng user không phải root, cổng lấy từ `PORT` (mặc định 8000). Ảnh ~2 GB, dựng lần đầu ~4 phút.
+
+**Xong D0.6** (16-12-2026): khung gói cắm R (`R/registry.R`: `register_analysis`, `run_analysis`; `R/errors.R`: lỗi có mã) và gói `R/analyses/pls/` (`model.R` kiểm tra mô hình + dịch sang seminr gồm phản ánh/cấu tạo, bậc cao two-stage, điều tiết; `pls.R` ước lượng; `result.R` ra kết quả theo `result.schema.json`: overlay, bảng hệ số đường dẫn, R², hệ số tải có tô màu < 0,708 / < 0,40, trọng số, `summary()` gốc). **mobi: 9 hệ số đường dẫn khớp seminr chạy thẳng** (`scripts/reference-mobi.R`) ở 3 chữ số; kết quả qua được `npm run validate`. Thêm 3 khoá i18n (`col.r2`, `col.weight`, `basic.weights`) → 622 khoá. Chạy tay: `scripts/run-example.R` (xem README của r-engine).
 
 ## File trong thư mục
 
@@ -39,7 +41,7 @@
 
 ## Bước tiếp theo
 
-- **D0.6** trong `plan.md`: R gói cắm `analyses/pls` (`validate/run/to_result`) chạy mô hình mobi theo `packages/schemas`, ra kết quả theo `result.schema.json`. Người dùng so tay hệ số với seminr trong RStudio. Chờ người dùng xác nhận D0.5 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.7** trong `plan.md` (đã sửa thành R không giữ trạng thái): `POST /v1/run` có HMAC, chạy trong `mirai`, ghi `progress.json`/`result.json` qua link có hạn (thử bằng MinIO tạm), `429` khi bận, `POST /v1/bench`; sửa `job.schema.json`. Chờ người dùng xác nhận D0.6 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 
