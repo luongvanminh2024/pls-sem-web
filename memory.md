@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 16-12-2026 22:58:19 (giờ Việt Nam, UTC+07:00) (xong D0.7; thêm giờ vào dòng này).
+> Cập nhật lần cuối: 16-12-2026 23:05:19 (giờ Việt Nam, UTC+07:00) (xong D0.7; chốt SeaweedFS thay MinIO).
 
 ## Đang ở đâu
 
@@ -21,13 +21,14 @@
 - 16-12-2026: Có `memory.md` ở gốc (file này) và một `memory.md` trong mỗi thư mục giai đoạn.
 - 16-12-2026: **Chốt kiến trúc Dev** sau phỏng vấn 12 câu (`dev/plan.md` mục 1): Vite + React + TS; Django Ninja 4 tầng; mọi dữ liệu qua Django (độc lập khỏi Supabase); R là dịch vụ riêng, không biết CSDL, Django chủ động hỏi R; R chạy máy bạn → Render → host riêng; monorepo; comment tiếng Anh; 3 môi trường; Sentry + bảng `app_errors`; kiểm thử A1.
 - 16-12-2026: **R không giữ trạng thái** (tính trọn trong một lần gọi, ghi tiến độ và kết quả vào kho); chọn nơi chạy R bằng `R_BACKEND=vercel|render`; thêm bước D0.7b thử R trên Vercel và D0.11b tự chuyển Vercel → Render nếu Vercel đạt (`dev/plan.md`).
+- 16-12-2026: Kho file chạy ở máy và trên host riêng dùng **SeaweedFS** thay MinIO (ảnh Docker MinIO đã bị gỡ).
 - 16-12-2026: Dòng "Cập nhật lần cuối" trong mọi memory.md ghi cả giờ:phút:giây (giờ Việt Nam), xem quy tắc 8 trong CLAUDE.md.
 - 16-12-2026: Quy ước mới: xong mỗi tính năng đủ lớn thì commit + push lên `luongvanminh2024/pls-sem-web` (lời commit tiếng Anh) và cập nhật memory; trong lúc code chưa viết unit test.
 
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: chờ người dùng xác nhận D0.7, rồi làm **D0.7b** (thử R trên Vercel bằng `/v1/bench`; cần người dùng đăng nhập Vercel). Còn chờ người dùng chốt: thay MinIO bằng SeaweedFS cho kho file ở máy (xem `dev/memory.md`). Nhớ quy tắc trong `CLAUDE.md`: mỗi lần chỉ làm một bước, xong thì dừng chờ xác nhận.
+2. Dev: chờ người dùng xác nhận D0.7, rồi làm **D0.7b** (thử R trên Vercel bằng `/v1/bench`; cần người dùng đăng nhập Vercel). Kho file ở máy và host riêng dùng SeaweedFS (đã chốt, thay MinIO). Nhớ quy tắc trong `CLAUDE.md`: mỗi lần chỉ làm một bước, xong thì dừng chờ xác nhận.
 3. ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel): nhắc người dùng viết unit test và chuyển từ A1 sang A2** (nhánh riêng + PR).
 
 ## Cách ghi memory (cho AI)

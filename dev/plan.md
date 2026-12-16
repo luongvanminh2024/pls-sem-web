@@ -39,7 +39,7 @@
  Django + Ninja (Vercel Functions)  ──②──►  PostgreSQL (Supabase → tự host được)
    │   API → Service → Repository → Adapter
    │  ③ phát phiếu việc / hỏi tiến độ / lấy kết quả   Kho file chuẩn S3
-   │     (mọi yêu cầu có chữ ký HMAC)                 (Supabase Storage / MinIO / S3)
+   │     (mọi yêu cầu có chữ ký HMAC)                 (Supabase Storage / SeaweedFS / S3)
    ▼                                                       ▲
  Dịch vụ R (plumber + mirai, Docker) ──④ tải dữ liệu bằng link có hạn (không cần khoá)─┘
    (không gọi về Django, không biết CSDL; chỉ biết HMAC_SECRET)
@@ -135,7 +135,7 @@ src/
 | Tầng | Việc | Không được |
 |---|---|---|
 | `api/` (Ninja routers, schemas Pydantic) | Nhận yêu cầu, kiểm tra dữ liệu vào, trả kết quả | Chứa nghiệp vụ, gọi ORM |
-| `services/` | Nghiệp vụ: quyền "ai xem được gì", giới hạn, phát phiếu việc | Biết Supabase/MinIO/R cụ thể |
+| `services/` | Nghiệp vụ: quyền "ai xem được gì", giới hạn, phát phiếu việc | Biết Supabase/SeaweedFS/R cụ thể |
 | `repositories/` | Đọc/ghi CSDL qua Django ORM | Gọi dịch vụ ngoài |
 | `adapters/` | Nói chuyện với bên ngoài, mỗi loại có một **port** (lớp trừu tượng) | Chứa nghiệp vụ |
 
@@ -147,7 +147,7 @@ src/
 |---|---|---|
 | `AuthVerifier` (kiểm tra JWT, lấy user id) | `SupabaseJwtVerifier` (JWKS), `DevFakeAuth` (chỉ bật ở máy) | `AllauthVerifier` (tự host) |
 | `AuthAdmin` (tạo/khoá tài khoản) | `SupabaseAuthAdmin` (khoá quản trị chỉ ở `.env`) | Django allauth |
-| `ObjectStorage` (link tải lên/tải xuống có hạn, xoá) | `S3Storage` (Supabase Storage chuẩn S3, MinIO) | GCS, AWS S3, R2 |
+| `ObjectStorage` (link tải lên/tải xuống có hạn, xoá) | `S3Storage` (Supabase Storage chuẩn S3, SeaweedFS) | GCS, AWS S3, R2 |
 | `ComputeClient` (gửi phiếu `run`, kiểm tra sức khoẻ) | `HttpRClient` (HMAC, thời hạn chờ, thử lại, cầu dao), một bản cho mỗi nơi chạy R; chọn bằng `R_BACKEND=vercel\|render`. Sau D0.7b nếu Vercel đạt: `FallbackRClient` bọc hai `HttpRClient` (Vercel trước, Render sau) | `PubSubDispatcher` / `SqsDispatcher` khi đông |
 | `SheetFetcher` (lấy Google Sheet / Excel 365) | gọi R đọc (R trước) | |
 | `ErrorReporter` | `SentryReporter` + `DbErrorReporter` | |
@@ -239,9 +239,9 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
 - **Quy tắc bảo mật trong Supabase:** bật RLS kiểu "chặn hết" cho vai trò `anon` và `authenticated` trên mọi bảng, nên không ai gọi thẳng vào được; Django kết nối bằng vai trò riêng. Quyền "ai xem được gì" kiểm tra ở tầng Service và có kiểm thử.
 - **Danh sách việc khi rời Supabase** (ghi sẵn, chưa làm):
   1. `pg_dump` CSDL (gồm `auth.users`, `auth.identities`) → `pg_restore` vào PostgreSQL mới.
-  2. Chép file trong kho sang MinIO/S3 (công cụ `rclone`).
+  2. Chép file trong kho sang SeaweedFS/S3 (công cụ `rclone`).
   3. Chuyển tài khoản: mật khẩu bcrypt giữ nguyên (Django đọc được bcrypt); tài khoản Google/Microsoft chép mã định danh sang bảng `socialaccount` của `django-allauth`, sửa địa chỉ quay về trong Google/Microsoft console.
-  4. Đổi adapter trong `.env` (`AUTH_BACKEND=allauth`, `STORAGE_BACKEND=s3` trỏ MinIO), đổi `DATABASE_URL`. Người dùng chỉ đăng nhập lại một lần.
+  4. Đổi adapter trong `.env` (`AUTH_BACKEND=allauth`, `STORAGE_BACKEND=s3` trỏ SeaweedFS), đổi `DATABASE_URL`. Người dùng chỉ đăng nhập lại một lần.
 
 ---
 
@@ -249,7 +249,7 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
 
 | Môi trường | CSDL | Kho file | Đăng nhập | R | Giao diện + Django |
 |---|---|---|---|---|---|
-| **Máy bạn** | PostgreSQL (Docker) | MinIO (Docker) | `DevFakeAuth` (chọn nhanh người dùng thử A, B, admin) | Docker | Vite dev + `runserver`, hoặc `docker compose up` |
+| **Máy bạn** | PostgreSQL (Docker) | SeaweedFS (Docker, cổng S3 8333) | `DevFakeAuth` (chọn nhanh người dùng thử A, B, admin) | Docker | Vite dev + `runserver`, hoặc `docker compose up` |
 | **Thử nghiệm** | Supabase dự án `test` | Supabase Storage | Supabase Auth (Google, Microsoft, email) | Render Free hoặc Vercel (`R_BACKEND`) | Vercel (bản xem trước) |
 | **Chính thức** | Supabase dự án `prod` (sau có thể chuyển host riêng) | Supabase Storage | Supabase Auth | Render → **host riêng** | Vercel chính |
 
@@ -359,7 +359,7 @@ Lỗi được bắt ở **ba lớp**, nên không lỗi nào âm thầm biến 
 ## 13. Mở rộng sau này
 
 - **Khi đông người (ví dụ 100.000 người):** R lên Cloud Run / AWS Fargate (tự mở thêm bản), thêm hàng đợi thật (Pub/Sub, Cloud Tasks hoặc SQS) qua adapter `ComputeClient` mới, Django lên Cloud Run/Fargate hoặc Vercel Pro, CSDL lên Cloud SQL/RDS + PgBouncer, kho lên GCS/S3. Không sửa giao diện. Ước lượng rất thô 500–800 USD/tháng, phải đo khi tới lúc. Việc khó là vận hành (ngân sách, theo dõi, sao lưu, duyệt ứng dụng Google).
-- **Chuyển về host riêng:** `infra/docker-compose.host.yml` (PostgreSQL, MinIO, Django, R, Caddy HTTPS, lịch `pg_dump` hằng đêm). Làm khi người dùng sẵn sàng.
+- **Chuyển về host riêng:** `infra/docker-compose.host.yml` (PostgreSQL, SeaweedFS, Django, R, Caddy HTTPS, lịch `pg_dump` hằng đêm). Làm khi người dùng sẵn sàng.
 - **Microservice:** chỉ tách khi một module có nhu cầu riêng rõ ràng (đầu tiên có lẽ là crawl + text mining).
 - **Làm sau:** Sentry cho giao diện; hàng đợi thật; host riêng.
 
@@ -379,14 +379,14 @@ Lỗi được bắt ở **ba lớp**, nên không lỗi nào âm thầm biến 
 | D0.4 | `packages/schemas`: `model.schema.json` v1, `result.schema.json` v1, `job.schema.json`, ví dụ `mobi.plsweb` | Lệnh kiểm tra schema báo ví dụ hợp lệ; sửa sai một trường thì báo lỗi chỉ rõ chỗ |
 | D0.5 | `apps/r-engine`: Dockerfile (`rocker/r-ver` ghim bản, `renv`), plumber `GET /health` | `docker build` + `docker run`, mở `/health` thấy `ok` |
 | D0.6 | R: gói cắm `analyses/pls` với `validate/run/to_result`, chạy mô hình mẫu `mobi` | Hệ số đường dẫn khớp với chạy seminr trực tiếp trong RStudio (so tay, 3 chữ số thập phân) |
-| D0.7 | *(sửa 16-12-2026)* R **không giữ trạng thái**: `POST /v1/run` (HMAC, tính trong `mirai`, ghi `progress.json` và `result.json` qua link có hạn, trả `done` + sha256), `429` khi đủ `R_WORKERS`, `POST /v1/bench`; sửa `job.schema.json` theo mục 6. Thử bằng một MinIO tạm chạy Docker | Gửi phiếu không có chữ ký thì bị từ chối (401); gửi đúng thì `progress.json` trong MinIO tăng từ 0 tới 100 và có `result.json`, sha256 khớp; gửi cùng phiếu 2 lần chỉ ghi đè cùng chỗ; khi đang chạy 1 phiếu với `R_WORKERS=1` thì phiếu thứ hai nhận `429`; `/health` vẫn trả lời trong lúc tính |
+| D0.7 | *(sửa 16-12-2026)* R **không giữ trạng thái**: `POST /v1/run` (HMAC, tính trong `mirai`, ghi `progress.json` và `result.json` qua link có hạn, trả `done` + sha256), `429` khi đủ `R_WORKERS`, `POST /v1/bench`; sửa `job.schema.json` theo mục 6. Thử bằng một SeaweedFS tạm chạy Docker (`devtools/try-run.mjs`) | Gửi phiếu không có chữ ký thì bị từ chối (401); gửi đúng thì `progress.json` trong kho tăng từ 0 tới 100 và có `result.json`, sha256 khớp; gửi cùng phiếu 2 lần chỉ ghi đè cùng chỗ; khi đang chạy 1 phiếu với `R_WORKERS=1` thì phiếu thứ hai nhận `429`; `/health` vẫn trả lời trong lúc tính |
 | D0.7b | **Thử R trên Vercel** (ảnh Docker, beta): đưa ảnh lên Vercel, gọi `/v1/bench` mobi 2000 và 5000 lần bootstrap; ghi thời gian, bộ nhớ, giờ CPU tiêu tốn, cỡ ảnh có lọt giới hạn không, thời gian khởi động nguội | Bảng số đo ghi vào `dev/memory.md`. **Đạt** khi: 2000 lần xong dưới ~250 giây, không tràn 2 GB, ảnh được nhận. Không đạt thì R chỉ chạy Render, bỏ qua D0.11b |
 | D0.8 | `apps/api`: Django + Ninja, khung 4 tầng và các app (mục 5.2), `GET /api/health`, Ruff + mypy, tài liệu API tự sinh | Mở `/api/health` thấy `ok`; mở `/api/docs` thấy tài liệu API |
-| D0.9 | `infra/docker-compose.yml`: PostgreSQL, MinIO, r-engine, api, web | Một lệnh `docker compose up`: mở web thấy "Xin chào", `/api/health` ok, trang quản lý MinIO mở được |
+| D0.9 | `infra/docker-compose.yml`: PostgreSQL, SeaweedFS (`chrislusf/seaweedfs`, ghim phiên bản), r-engine, api, web | Một lệnh `docker compose up`: mở web thấy "Xin chào", `/api/health` ok, trang quản lý SeaweedFS (cổng 9333) mở được |
 | D0.10 | Bảng `profiles` (tối thiểu), `jobs`, `runs`, `app_errors`, `app_settings` qua Django migrations + repository; máy trạng thái phiếu việc (`job_state.py`) + bộ phát sự kiện `job_finished`/`job_failed` (mục 7a) | `migrate` xong thấy đủ bảng trong PostgreSQL ở máy; thử bằng lệnh `manage.py shell`: chuyển hợp lệ chạy được, chuyển sai bị chặn; phát `job_failed` thì có thêm một dòng `app_errors` |
-| D0.11 | Adapter: `S3Storage`, `HttpRClient` (thời hạn chờ, thử lại, cầu dao), `DevFakeAuth`, `DbErrorReporter`; lắp ở `core/container.py` | Xin link tải lên rồi đẩy thử 1 file vào MinIO thành công; `DevFakeAuth` từ chối chạy khi `DEBUG=False` |
+| D0.11 | Adapter: `S3Storage`, `HttpRClient` (thời hạn chờ, thử lại, cầu dao), `DevFakeAuth`, `DbErrorReporter`; lắp ở `core/container.py` | Xin link tải lên rồi đẩy thử 1 file vào SeaweedFS thành công; `DevFakeAuth` từ chối chạy khi `DEBUG=False` |
 | D0.11b | *(chỉ khi D0.7b đạt)* `FallbackRClient`: gửi Vercel trước; không trả lời, `429`, hoặc việc dự kiến dài hơn 300 giây (theo số bootstrap) thì gửi sang Render; ghi `backend` của phiếu vào CSDL; chống chạy trùng theo `job_id` | Đặt `R_BACKEND=fallback`; tắt bản Vercel (hoặc trỏ sai địa chỉ) rồi chạy: phiếu tự sang Render và xong, cột `backend` ghi `render`; chạy 5000 lần bootstrap thì đi thẳng Render |
-| D0.12 | Nối trọn vòng: nút tạm "Chạy mẫu mobi" trên giao diện → Django tạo phiếu → gọi R `/v1/run` → R ghi tiến độ và kết quả vào MinIO → giao diện hỏi Django, Django đọc `progress.json` → xong thì Django kiểm sha256 → giao diện hiện hệ số + thanh tiến độ | Bấm nút thấy thanh tiến độ rồi hệ số đúng như D0.6; bảng `runs` thêm 1 dòng, không chứa dữ liệu |
+| D0.12 | Nối trọn vòng: nút tạm "Chạy mẫu mobi" trên giao diện → Django tạo phiếu → gọi R `/v1/run` → R ghi tiến độ và kết quả vào SeaweedFS → giao diện hỏi Django, Django đọc `progress.json` → xong thì Django kiểm sha256 → giao diện hiện hệ số + thanh tiến độ | Bấm nút thấy thanh tiến độ rồi hệ số đúng như D0.6; bảng `runs` thêm 1 dòng, không chứa dữ liệu |
 | D0.12b | **Diễn tập lỗi mạng** (mục 12a) bằng `docker compose`: tắt R rồi bấm Chạy; tắt R giữa lúc tính; ngắt mạng trình duyệt; làm hỏng kết quả | Tắt R: thấy "Đang khởi động máy tính toán…", bật lại thì phiếu tự chạy xong. Tắt R giữa chừng: `progress.json` đứng yên, phiếu tự gửi lại, quá 2 lần thì thấy thông báo "bấm Chạy lại" và một dòng `app_errors`. Ngắt mạng trình duyệt: thấy dải "Mất kết nối", có mạng lại thì kết quả hiện, sơ đồ không mất. Không trường hợp nào chạy trùng |
 | D0.13 | Sinh kiểu TypeScript từ OpenAPI của Django; lệnh kiểm tra ví dụ mẫu theo schema | Đổi tên một trường trong API thì `npm run typecheck` báo lỗi ở giao diện |
 | D0.14 | GitHub Actions: lint + kiểm tra kiểu + dựng thử web, api, r-engine mỗi lần đẩy lên `main` (chưa có unit test) | Đẩy code thấy dấu xanh; cố tình viết sai kiểu một biến thì thấy đỏ, sửa lại thì xanh |

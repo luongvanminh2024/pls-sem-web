@@ -1,6 +1,6 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 16-12-2026 22:58:19 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 16-12-2026 23:05:19 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
@@ -18,6 +18,8 @@
 
 **Xong D0.6** (16-12-2026): khung gói cắm R (`R/registry.R`: `register_analysis`, `run_analysis`; `R/errors.R`: lỗi có mã) và gói `R/analyses/pls/` (`model.R` kiểm tra mô hình + dịch sang seminr gồm phản ánh/cấu tạo, bậc cao two-stage, điều tiết; `pls.R` ước lượng; `result.R` ra kết quả theo `result.schema.json`: overlay, bảng hệ số đường dẫn, R², hệ số tải có tô màu < 0,708 / < 0,40, trọng số, `summary()` gốc). **mobi: 9 hệ số đường dẫn khớp seminr chạy thẳng** (`scripts/reference-mobi.R`) ở 3 chữ số; kết quả qua được `npm run validate`. Thêm 3 khoá i18n (`col.r2`, `col.weight`, `basic.weights`) → 622 khoá. Chạy tay: `scripts/run-example.R` (xem README của r-engine).
 
+**Kho file ở máy: SeaweedFS** (chốt 16-12-2026): ảnh Docker MinIO đã bị gỡ (dự án lưu trữ, chỉ còn mã nguồn AGPL), người dùng đồng ý thay bằng SeaweedFS (`chrislusf/seaweedfs`, Apache-2.0, chuẩn S3 cổng 8333, link có hạn). Đã sửa `plan.md` (mục 2, 5, 7, 9, 13, D0.7/D0.9/D0.11/D0.12). Code Django không đổi vì đi qua `S3Storage`. Khi dựng D0.9 nhớ ghim phiên bản ảnh (không dùng `latest`).
+
 **Xong D0.7** (16-12-2026): R không giữ trạng thái. `POST /v1/run` (HMAC: `X-Plsweb-Timestamp` + `X-Plsweb-Signature`, lệch tối đa 5 phút) chạy phiếu trong worker `mirai` (`R_WORKERS`), ghi `progress.json` (0/10/90/100) và `result.json` qua link có hạn, trả `job_status` cuối kèm sha256; lỗi có mã (`invalid_model`, `input_download_failed`, `timeout`…) ghi cả vào `progress.json`; `429` khi bận, `409` khi trùng; `POST /v1/bench` (bật bằng `BENCH_ENABLED=true`). Engine không chạy nếu thiếu `HMAC_SECRET` (≥ 32 ký tự). `job.schema.json` lên v2 (thêm `output`, bỏ `job_result`). Công cụ thử `apps/r-engine/devtools/try-run.mjs` (dựng kho S3 tạm + R, đóng vai Django): **15/15 PASS**. Số đo máy bạn: 1000 bootstrap mobi 6,1 giây, bộ nhớ đỉnh 165 MB. Đọc dữ liệu từ link mới hỗ trợ CSV (xlsx/sav ở D1).
 
 ## File trong thư mục
@@ -34,7 +36,7 @@
 - Bảng mẫu thiết kế cho Django và giao diện: `plan.md` mục 7a. Phiếu việc dùng **State** (máy trạng thái một chỗ) + **Observer nội bộ** (sự kiện `job_finished`/`job_failed`, các bộ xử lý độc lập); trình duyệt hỏi định kỳ, **không** dùng R đẩy thông báo (16-12-2026).
 - Monorepo: `apps/web`, `apps/api`, `apps/r-engine`, `packages/schemas`, `packages/i18n`, `infra`.
 - Comment, docstring, commit bằng **tiếng Anh**.
-- Ba môi trường; máy bạn chạy không cần Supabase (PostgreSQL + MinIO + đăng nhập giả).
+- Ba môi trường; máy bạn chạy không cần Supabase (PostgreSQL + SeaweedFS + đăng nhập giả).
 - Lỗi: Sentry cho Django; lỗi R do Django ghi vào `app_errors`; trình duyệt không ghi lỗi vào CSDL.
 - Kiểm thử *(sửa 16-12-2026)*: **trong lúc code chưa viết unit test**, kiểm tra bằng tay theo từng bước; CI chỉ chạy lint + kiểm tra kiểu + dựng thử trên `main`.
 - Commit/push *(16-12-2026)*: xong **một tính năng đủ lớn** thì dừng, commit + push lên `luongvanminh2024/pls-sem-web` với lời commit **tiếng Anh** nói rõ tính năng, rồi cập nhật file memory này và `../memory.md`. Điểm push gợi ý: `plan.md` cuối bảng D0; quy ước: mục 10a.
@@ -51,7 +53,6 @@
 
 ## Còn mở
 
-- **MinIO không còn ảnh Docker** (16-12-2026: `docker pull minio/minio` báo không tồn tại; dự án MinIO đã lưu trữ). Kế hoạch (mục 9, D0.9, D0.11) đang ghi MinIO cho kho file ở máy. **Đề xuất thay bằng SeaweedFS** (`chrislusf/seaweedfs`, Apache-2.0, có S3 + link có hạn), đã dùng trong công cụ thử D0.7 và chạy tốt. Chờ người dùng chốt rồi sửa `plan.md`. Code Django không đổi vì đi qua adapter `S3Storage`.
 - Lần gọi `/v1/run` đầu tiên sau khi bật R mất ~9 giây ở bước tải dữ liệu (lần sau gần như tức thì): xem lại khi đo ở D0.7b/D0.17.
 
 - **Vercel Hobby tính chung cho cả tài khoản** (tra 16-12-2026): 4 giờ CPU/tháng, 1 triệu lần gọi; giao diện, Django và R nếu chung một tài khoản thì dùng chung hạn mức này; vượt thì Vercel tạm dừng tới 30 ngày. Bootstrap tốn CPU nhiều nên R trên Vercel có thể ăn hết hạn mức: phải đo ở D0.7b. Hobby chỉ cho dùng cá nhân, không thương mại; quy định fair use cấm lách giới hạn, nên **tạo thêm tài khoản Vercel để lấy thêm hạn mức có rủi ro bị khoá**. Hướng an toàn: Render là chính cho R, Vercel chỉ cho việc ngắn; hoặc Vercel Pro khi cần.
