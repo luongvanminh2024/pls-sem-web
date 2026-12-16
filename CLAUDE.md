@@ -18,6 +18,7 @@ Thiết kế giao diện: **chỉ có một prototype chính thức** là `desig
 6. **Commit và push theo từng tính năng** *(16-12-2026)*: code xong **một tính năng đủ lớn** thì dừng code, commit và push lên GitHub (`luongvanminh2024/pls-sem-web`). Lời commit **bằng tiếng Anh**, nói rõ đã xong tính năng gì (kiểu `feat(web): ...`). Không code hết rồi mới push, để người dùng dễ theo dõi và quay lại bản cũ khi cần. Sau mỗi lần push, cập nhật `memory.md` (gốc) và `dev/memory.md`. Chi tiết: `dev/plan.md` mục 10a.
 7. **Unit test để sau** *(16-12-2026)*: trong lúc code chưa viết unit test, chỉ kiểm tra bằng tay theo cột "Kiểm tra". Tới bước dùng pull request (**D0.18** trong `dev/plan.md`) thì **nhắc người dùng** viết unit test.
 8. **Ghi giờ khi cập nhật memory** *(16-12-2026)*: mỗi lần sửa một file `memory.md` (gốc, `docs/`, `design/`, `dev/`), dòng "Cập nhật lần cuối" phải ghi đủ ngày và giờ:phút:giây theo giờ Việt Nam, dạng `dd-mm-yyyy HH:MM:SS (giờ Việt Nam, UTC+07:00)`, ví dụ `16-12-2026 22:58:10 (giờ Việt Nam, UTC+07:00)`. Lấy giờ thật của máy lúc sửa (lệnh `date '+%d-%m-%Y %H:%M:%S'`), không đoán.
+9. **Hướng dẫn thay chỗ giữ chỗ phải có ví dụ cụ thể** *(17-12-2026)*: mỗi khi nhờ người dùng thay một chỗ giữ chỗ (ví dụ `[YOUR-PASSWORD]`, `<project-ref>`) trong file `.env`, ghi chú, tài liệu hay tin nhắn, phải kèm ví dụ trước/sau cho thấy **xoá luôn cả dấu ngoặc**. Ví dụ mật khẩu `abcD123!`: trước `postgresql://u:[YOUR-PASSWORD]@host`, đúng `postgresql://u:abcD123!@host`, sai `postgresql://u:[abcD123!]@host`.
 
 ## Công nghệ đã chốt
 
