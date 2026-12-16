@@ -318,6 +318,20 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
 
 ---
 
+### 12.1 Kiểm soát lỗi khi R không giữ trạng thái *(16-12-2026)*
+
+Lỗi được bắt ở **ba lớp**, nên không lỗi nào âm thầm biến mất:
+
+| Lớp | Lỗi gì | Ai bắt | Ghi ở đâu |
+|---|---|---|---|
+| 1. Trong R | Lỗi tính toán, dữ liệu sai, mô hình không hội tụ, tải dữ liệu hỏng, quá `JOB_TIMEOUT_S` | R bọc **mỗi phiếu** trong `tryCatch` (và `setTimeLimit` cho giới hạn giờ) | R ghi `progress.json` trạng thái `error` + `error.code` (ví dụ `invalid_model`, `not_converged`, `input_download_failed`, `timeout`, `internal`) + thông báo kỹ thuật ngắn, **thay cho** `result.json`; trả lời Django cùng nội dung. Django ghi `app_errors` (source `r`) và Sentry, giao diện hiện câu dễ hiểu từ file ngôn ngữ theo `error.code` |
+| 2. R chết, không kịp ghi gì | Hết bộ nhớ, máy Render/Vercel tắt, bị cắt ở 300 giây | Django: lời gọi `/v1/run` lỗi/đứt **và** `progress.json` đứng yên quá ngưỡng | Django gửi lại (tối đa 2 lần) hoặc chuyển sang Render (`FallbackRClient`); quá số lần thì phiếu `error` mã `r_not_responding`, ghi `app_errors` + Sentry |
+| 3. Không ai hỏi nữa | Người dùng đóng tab, phiếu kẹt `running` | Cron hằng ngày (D0.16) | Đọc `progress.json` lần cuối: `done` thì ghi nhận, còn lại đánh dấu `error` mã `abandoned`, ghi `app_errors` |
+
+- **Nhật ký R:** mỗi dòng log của R (in ra stdout, xem trong Render/Vercel/`docker logs`) có `job_id`, bước (`download`, `estimate`, `bootstrap`, `upload`) và thời gian, để tra một phiếu lỗi từ dòng `app_errors` sang log R. Log R **không chứa dữ liệu khảo sát**.
+- **Lỗi Django** (Python) đi Sentry như mục 12; lỗi của R mà Django nhận được cũng gửi Sentry kèm `job_id` và `backend`.
+- Thông báo kỹ thuật của R chỉ dùng cho `app_errors`/Sentry, **không** hiện thẳng cho người dùng.
+
 ## 12a. Chịu lỗi mạng và đường truyền
 
 **Nguyên tắc:** CSDL là sổ gốc; R chỉ là bộ nhớ tạm, mất cũng không sao. Mọi việc đều **làm lại được mà không chạy trùng**.
