@@ -1,0 +1,13 @@
+# Files never uploaded to Vercel (same list as .dockerignore): no secrets, no local test output.
+.env
+.env.*
+!.env.example
+renv/library/
+.Rhistory
+.RData
+.Rproj.user/
+scripts/
+README.md
+devtools/
+out/
+.vercel/

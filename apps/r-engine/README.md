@@ -47,6 +47,22 @@ The tool starts a throwaway S3 store (SeaweedFS) and the engine on a private Doc
 (signs requests, pre-signs storage URLs) and prints PASS/FAIL for: signature checks, progress 0 -> 100, sha256 of
 `result.json`, re-sent job, invalid model, missing input file, CSV input, `/health` while busy, `429`, `409`, benchmark.
 
+## Deploy to Vercel (Container runtime, beta) and benchmark (D0.7b)
+
+```
+cd apps/r-engine
+npx vercel@latest login
+npx vercel@latest link --yes --project plsweb-r-engine
+npx vercel@latest project update --framework container
+# set env vars in the Vercel project: HMAC_SECRET (sensitive), PORT=8000, BENCH_ENABLED=true,
+# R_WORKERS=1, SEMINR_CORES=1, JOB_TIMEOUT_S=290, R_BACKEND_NAME=vercel
+npx vercel@latest deploy --prod
+node devtools/try-run.mjs bench https://plsweb-r-engine.vercel.app 2000 5000
+```
+
+Vercel builds the image from the Dockerfile; `.vercelignore` keeps `.env` and `out/` out of the upload.
+The bench command signs with `HMAC_SECRET` from the local `.env`, so it must match the Vercel value.
+
 ## Add an R package
 
 1. Add it to `Imports` in `DESCRIPTION`.

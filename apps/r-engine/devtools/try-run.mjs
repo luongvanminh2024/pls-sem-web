@@ -6,6 +6,8 @@
 //   node devtools/try-run.mjs init-env   # once: writes .env with random dev values (git-ignored)
 //   node devtools/try-run.mjs            # start containers, run all checks, stop containers
 //   node devtools/try-run.mjs --keep     # same, but leave the containers running
+//   node devtools/try-run.mjs bench <url> [n ...]   # signed /health + /v1/bench on a deployed engine
+//                                                  # (e.g. Vercel, step D0.7b); default n = 2000 5000
 // Values are read from .env and never printed.
 import { execFileSync } from 'node:child_process'
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
@@ -19,7 +21,7 @@ const NET = 'plsweb-dev'
 const S3_NAME = 'plsweb-s3'
 const R_NAME = 'plsweb-r'
 const S3_IMAGE = 'chrislusf/seaweedfs:latest'
-const R_URL = 'http://localhost:8000'
+let R_URL = 'http://localhost:8000'
 const S3_LOCAL = 'localhost:8333' // how this script reaches the store
 const S3_INTERNAL = `${S3_NAME}:8333` // how the R container reaches it
 const BUCKET = 'plsweb-dev'
@@ -280,7 +282,30 @@ async function run() {
   process.exit(failures ? 1 : 0)
 }
 
+// ---------- remote benchmark (D0.7b) ----------
+async function benchRemote() {
+  const [url, ...ns] = process.argv.slice(3)
+  if (!url) throw new Error('usage: node devtools/try-run.mjs bench <url> [n ...]')
+  R_URL = url.replace(/\/+$/, '')
+  const env = loadEnv()
+  for (let i = 1; i <= 2; i++) {
+    const t0 = Date.now()
+    const res = await fetch(R_URL + '/health')
+    console.log(`health #${i}: HTTP ${res.status} in ${Date.now() - t0} ms`, await res.text())
+  }
+  const unsigned = await callR(env, '/v1/bench', { bootstrap_samples: 10 }, { sign: false })
+  console.log(`unsigned bench: HTTP ${unsigned.status} (expect 401)`)
+  for (const n of ns.length ? ns.map(Number) : [2000, 5000]) {
+    const r = await callR(env, '/v1/bench', { bootstrap_samples: n })
+    console.log(`bench ${n}: HTTP ${r.status}, wall ${(r.ms / 1000).toFixed(1)} s`, JSON.stringify(r.body))
+  }
+}
+
 if (process.argv[2] === 'init-env') initEnv()
+else if (process.argv[2] === 'bench') benchRemote().catch((e) => {
+  console.error('ERROR', e.message)
+  process.exit(1)
+})
 else run().catch((e) => {
   console.error('ERROR', e.message)
   quiet(['rm', '-f', S3_NAME, R_NAME])

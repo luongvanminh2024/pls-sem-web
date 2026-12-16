@@ -1,10 +1,10 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 16-12-2026 23:05:19 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 16-12-2026 23:23:33 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(r-engine): add stateless signed /v1/run with progress and result upload (D0.7)` lên `main`.
+- Commit/push gần nhất: `feat(r-engine): measure the R engine on Vercel containers (D0.7b)` lên `main`.
 
 🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
@@ -17,6 +17,18 @@
 **Xong D0.5** (16-12-2026): `apps/r-engine` dùng `rocker/r-ver:4.6.2` ghim digest (Ubuntu 26.04), `renv.lock` khoá 87 gói (seminr 2.6.0, plumber 1.3.3, mirai 2.7.4, digest, jsonlite) cài bản dựng sẵn từ Posit Package Manager. Gói khai trong `DESCRIPTION` → `Imports`; tạo lại lock bằng `scripts/update-lock.sh` chạy trong Docker (máy người dùng không cài R). `GET /health` trả `{"status":"ok",...}` kèm phiên bản. Chạy bằng user không phải root, cổng lấy từ `PORT` (mặc định 8000). Ảnh ~2 GB, dựng lần đầu ~4 phút.
 
 **Xong D0.6** (16-12-2026): khung gói cắm R (`R/registry.R`: `register_analysis`, `run_analysis`; `R/errors.R`: lỗi có mã) và gói `R/analyses/pls/` (`model.R` kiểm tra mô hình + dịch sang seminr gồm phản ánh/cấu tạo, bậc cao two-stage, điều tiết; `pls.R` ước lượng; `result.R` ra kết quả theo `result.schema.json`: overlay, bảng hệ số đường dẫn, R², hệ số tải có tô màu < 0,708 / < 0,40, trọng số, `summary()` gốc). **mobi: 9 hệ số đường dẫn khớp seminr chạy thẳng** (`scripts/reference-mobi.R`) ở 3 chữ số; kết quả qua được `npm run validate`. Thêm 3 khoá i18n (`col.r2`, `col.weight`, `basic.weights`) → 622 khoá. Chạy tay: `scripts/run-example.R` (xem README của r-engine).
+
+**Xong D0.7b: R trên Vercel ĐẠT** (16-12-2026). Dự án Vercel riêng `plsweb-r-engine` (tài khoản Hobby `minh-van-luong`), địa chỉ https://plsweb-r-engine.vercel.app, xây từ `apps/r-engine` bằng Container runtime (beta): `vercel link` + `vercel project update --framework container` + `vercel deploy --prod` (Vercel tự build ảnh từ Dockerfile, 2,4 phút; `.vercelignore` chặn `.env`, `out/`). Biến môi trường đặt trong Vercel: `HMAC_SECRET` (sensitive, cùng giá trị `.env` ở máy, đổi khi lên thử nghiệm thật), `PORT=8000`, `BENCH_ENABLED=true`, `R_WORKERS=1`, `SEMINR_CORES=1`, `JOB_TIMEOUT_S=290`, `R_BACKEND_NAME=vercel`. Đo bằng `node devtools/try-run.mjs bench <url>`:
+
+| Đo | Vercel (1 vCPU, 2 GB) | Máy bạn (1 nhân) |
+|---|---|---|
+| `/health` (từ VN, máy đang thức) | 0,7–1,9 giây | 11 ms |
+| Không chữ ký | 401 | 401 |
+| mobi 2000 bootstrap | **25,1 giây**, bộ nhớ đỉnh 151 MB | ~12 giây (ước từ 1000 = 6,1 giây) |
+| mobi 5000 bootstrap | **59,8 giây**, bộ nhớ đỉnh 190 MB | |
+| Giờ CPU tiêu (cả lần đo) | 0,02 / 4 giờ một tháng | |
+
+Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: trong 290 giây chạy được khoảng 23.000 bootstrap mobi; mỗi lần 2000 bootstrap tốn ~25 giây CPU, tức ~570 lần/tháng nếu cả 4 giờ dành cho R (thực tế ít hơn vì giao diện + Django dùng chung). Khởi động nguội: sau ~7 phút nghỉ `/health` vẫn trả lời 0,9 giây, chưa bắt được một lần khởi động nguội thật (đo lại ở D0.17). → Làm D0.11b (`FallbackRClient`).
 
 **Kho file ở máy: SeaweedFS** (chốt 16-12-2026): ảnh Docker MinIO đã bị gỡ (dự án lưu trữ, chỉ còn mã nguồn AGPL), người dùng đồng ý thay bằng SeaweedFS (`chrislusf/seaweedfs`, Apache-2.0, chuẩn S3 cổng 8333, link có hạn). Đã sửa `plan.md` (mục 2, 5, 7, 9, 13, D0.7/D0.9/D0.11/D0.12). Code Django không đổi vì đi qua `S3Storage`. Khi dựng D0.9 nhớ ghim phiên bản ảnh (không dùng `latest`).
 
@@ -45,7 +57,7 @@
 
 ## Bước tiếp theo
 
-- **D0.7b** trong `plan.md`: đưa ảnh R lên Vercel (cần người dùng đăng nhập Vercel, có thể tài khoản khác), gọi `/v1/bench` 2000 và 5000 lần, ghi số đo. Chờ người dùng xác nhận D0.7 trước. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.8** trong `plan.md`: khung Django + Ninja 4 lớp. Chờ người dùng xác nhận D0.7b trước. Muốn tắt bản R trên Vercel: `vercel project rm plsweb-r-engine` (trong `apps/r-engine`) hoặc trên trang Vercel. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 
