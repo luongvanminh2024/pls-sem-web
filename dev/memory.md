@@ -1,10 +1,10 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 16-12-2026 23:47:46 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 16-12-2026 23:53:18 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat(infra): run the whole stack with one docker compose command (D0.9)` lên `main`.
+- Commit/push gần nhất: `feat(api): add core tables, job state machine and job events (D0.10)` lên `main`.
 
 🟡 Đang làm giai đoạn D0. **Xong D0.1** (16-12-2026): thư mục `apps/{web,api,r-engine}`, `packages/{schemas,i18n}`, `infra`, `.github/workflows`; `.gitignore` chặn `.env*` (trừ `.env.example`); `.editorconfig`; `.gitattributes` (LF); `.pre-commit-config.yaml` (hook chung + hook chặn file `.env`; hook riêng từng app thêm ở D0.2/D0.5/D0.8).
 
@@ -17,6 +17,8 @@
 **Xong D0.5** (16-12-2026): `apps/r-engine` dùng `rocker/r-ver:4.6.2` ghim digest (Ubuntu 26.04), `renv.lock` khoá 87 gói (seminr 2.6.0, plumber 1.3.3, mirai 2.7.4, digest, jsonlite) cài bản dựng sẵn từ Posit Package Manager. Gói khai trong `DESCRIPTION` → `Imports`; tạo lại lock bằng `scripts/update-lock.sh` chạy trong Docker (máy người dùng không cài R). `GET /health` trả `{"status":"ok",...}` kèm phiên bản. Chạy bằng user không phải root, cổng lấy từ `PORT` (mặc định 8000). Ảnh ~2 GB, dựng lần đầu ~4 phút.
 
 **Xong D0.6** (16-12-2026): khung gói cắm R (`R/registry.R`: `register_analysis`, `run_analysis`; `R/errors.R`: lỗi có mã) và gói `R/analyses/pls/` (`model.R` kiểm tra mô hình + dịch sang seminr gồm phản ánh/cấu tạo, bậc cao two-stage, điều tiết; `pls.R` ước lượng; `result.R` ra kết quả theo `result.schema.json`: overlay, bảng hệ số đường dẫn, R², hệ số tải có tô màu < 0,708 / < 0,40, trọng số, `summary()` gốc). **mobi: 9 hệ số đường dẫn khớp seminr chạy thẳng** (`scripts/reference-mobi.R`) ở 3 chữ số; kết quả qua được `npm run validate`. Thêm 3 khoá i18n (`col.r2`, `col.weight`, `basic.weights`) → 622 khoá. Chạy tay: `scripts/run-example.R` (xem README của r-engine).
+
+**Xong D0.10** (16-12-2026): bảng qua migrations: `profiles` (accounts; `id` UUID trùng id tài khoản đăng nhập), `jobs` + `runs` (analysis), `app_errors` + `app_settings` (core). `app_settings` dạng khoá → JSON, mặc định ở `core/services/settings.py` (max_file_mb 10, runs_per_minute 5, max_bootstrap 5000, anonymous_retention_months 6: số tạm, admin sửa ở D6). `jobs.model_id` tạm là UUID trơn (thành khoá ngoài tới `models` ở D5); `app_errors.job_id/user_id` và `runs.job_id` là UUID trơn (không chặn xoá), `runs.job_id` duy nhất. Máy trạng thái `analysis/job_state.py` (thuần Python): queued→dispatched/error/cancelled; dispatched→running/done/error/cancelled/queued; running→done/error/cancelled/queued; tối đa 3 lần gửi (`MAX_DISPATCHES`). Mọi đổi trạng thái qua `JobService.move()` (khoá dòng `select_for_update`, ghi giờ, tăng `dispatch_attempts`), phát `job_finished`/`job_failed` (Django signals, `analysis/events.py`) **sau khi commit**; bộ nghe `analysis/handlers.py` ghi `runs` và `app_errors`, lỗi của bộ nghe chỉ ghi log. Kiểm tay: `devtools/try_job_state.py` qua `manage.py shell` → 7/7 PASS trên PostgreSQL (để lại 2 phiếu thử `analysis='d0.10-check'` trong CSDL máy). RLS "chặn hết" của Supabase làm ở D0.15.
 
 **Xong D0.9** (16-12-2026): `infra/docker-compose.yml` (tên dự án `plsweb`): `postgres` 17.12-alpine3.25 (cùng đời với Supabase), `seaweedfs` 4.58 (`infra/seaweedfs/start.sh` tạo file khoá S3 trong hộp từ biến môi trường) + `seaweedfs-init` tạo bucket `plsweb` (chạy lại không lỗi), `r-engine`, `api` (`apps/api/Dockerfile`, python 3.14.11-slim; tự `migrate` rồi `runserver`), `web` (`infra/web.Dockerfile`, node 24.24 LTS, ngữ cảnh build là gốc repo, `.dockerignore` gốc). Cổng: web 5173, api 8001, R 8000, SeaweedFS 9333 (trang quản lý) và 8333 (S3), PostgreSQL 5432. Khoá: `node infra/scripts/init-env.mjs` tạo `infra/.env` ngẫu nhiên (không in). Django đọc `DATABASE_URL` (`postgres://...`, rỗng = SQLite), thêm `psycopg[binary]==3.3.10`. Vite chuyển `/api` sang Django (`VITE_API_PROXY`, mặc định `http://localhost:8001`). `api` đã nhận sẵn biến R và S3 cho D0.11. `try-run.mjs` cũng ghim seaweedfs 4.58. Đã thử: web hiện "Xin chào", `/api/health` ok với PostgreSQL (14 migration), `/api/health` qua cổng web cũng ok, trang SeaweedFS mở được, PUT S3 không chữ ký bị 403, `down` rồi `up` lại và `down -v` rồi `up` đều chạy.
 
@@ -61,7 +63,7 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- **D0.10** trong `plan.md`: bảng `profiles`, `jobs`, `runs`, `app_errors`, `app_settings` (migrations + repository), máy trạng thái phiếu + sự kiện. Chờ người dùng xác nhận D0.9 trước. Muốn tắt bản R trên Vercel: `vercel project rm plsweb-r-engine` (trong `apps/r-engine`) hoặc trên trang Vercel. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
+- **D0.11** trong `plan.md`: adapter `S3Storage`, `HttpRClient` (thời hạn chờ, thử lại, cầu dao), `DevFakeAuth`, `DbErrorReporter`, lắp ở `core/container.py`. Chờ người dùng xác nhận D0.10 trước. Muốn tắt bản R trên Vercel: `vercel project rm plsweb-r-engine` (trong `apps/r-engine`) hoặc trên trang Vercel. Nhớ luật `../CLAUDE.md`: mỗi lần một bước, xong thì dừng chờ xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 

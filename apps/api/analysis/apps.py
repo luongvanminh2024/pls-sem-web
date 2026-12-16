@@ -8,3 +8,9 @@ class AnalysisConfig(AppConfig):
 
     name = 'analysis'
     default_auto_field = 'django.db.models.BigAutoField'
+
+    def ready(self) -> None:
+        """Wire the job event handlers."""
+        from analysis import handlers  # noqa: PLC0415
+
+        handlers.connect()

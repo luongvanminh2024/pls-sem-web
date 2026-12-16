@@ -17,6 +17,26 @@ Each layer calls only the one below it. Adapters are picked in one place, `core/
 Modules: `core` (health, errors, ports, container, cron), `accounts`, `models_store`, `datasets`,
 `analysis`, `admin_panel`. `config/` holds settings, URLs and the single `NinjaAPI` object.
 
+## Tables and the job life cycle (D0.10)
+
+| Table | Module | Holds |
+|---|---|---|
+| `profiles` | accounts | one row per account; `id` = login provider's account id |
+| `jobs` | analysis | one computation request; the database is the source of truth for its status |
+| `runs` | analysis | run log, one row per ended job (sizes and timings, never survey data) |
+| `app_errors` | core | errors for admins (screen A4); `context` never holds survey data |
+| `app_settings` | core | admin settings as key -> JSON; defaults in `core/services/settings.py` |
+
+Tables are created only by Django migrations (`python manage.py migrate`), never by hand in Supabase.
+
+Job status changes go only through `analysis.services.jobs.JobService.move()`. The allowed moves live
+in one place, `analysis/job_state.py` (`queued -> dispatched -> running -> done/error/cancelled`,
+back to `queued` to resend, at most 3 sends). After a move to `done` or `error` is committed, the
+service sends `job_finished` / `job_failed` (`analysis/events.py`); listeners in `analysis/handlers.py`
+add the `runs` row and, for failures, the `app_errors` row.
+
+Manual check: `python manage.py shell < devtools/try_job_state.py` (prints PASS/FAIL).
+
 ## Run locally (Windows PowerShell)
 
 ```
