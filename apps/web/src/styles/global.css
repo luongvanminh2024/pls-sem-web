@@ -137,3 +137,36 @@ body {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ☀/☾ toggle (2.10, design-creative.md "theme-toggle"). */
+.theme-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  border-color: var(--sky);
+}
+
+/* Light look: page tokens move to daylight blue-white (prototype creative.css html.light). */
+html.light {
+  --page: #f6f8fc;
+  --surface: #ffffff;
+  --surface-sunken: #eef3fa;
+  --text: #0b1a2e;
+  --text-muted: #4a5a70;
+  --border: #d5e1f0;
+  --border-strong: #b9cce4;
+}

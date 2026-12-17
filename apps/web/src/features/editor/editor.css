@@ -13,6 +13,7 @@
   --night-ink: #efe7d4;
   --night-muted: #a3b1c6;
   --night-faint: #7c8ba1;
+  --night-hover-ink: #ffffff;
   --night-danger: #ff8a80;
   --night-danger-rule: #5a2c33;
   --sky-ink: #6bb8ff;
@@ -52,7 +53,7 @@
 }
 .editor-screen .toolbar .btn:hover:not([disabled]) {
   border-color: var(--sky);
-  color: #fff;
+  color: var(--night-hover-ink);
 }
 .editor-screen .toolbar .btn.ghost {
   border-color: transparent;
@@ -688,4 +689,24 @@
 }
 .pls-canvas[data-mode='hand'] .react-flow__pane.dragging {
   cursor: grabbing;
+}
+
+/* ---------- light look (2.10): night panels turn to day; the diagram does not change ---------- */
+html.light .editor-screen {
+  --night: #eef4fc;
+  --night-2: #ffffff;
+  --night-card: #ffffff;
+  --night-sunken: #f1f6fc;
+  --night-rule: #d5e1f0;
+  --night-rule-2: #b9cce4;
+  --night-ink: #0b1a2e;
+  --night-muted: #4a5a70;
+  --night-faint: #6b7a90;
+  --night-hover-ink: #061323;
+  --night-danger: #c02a2a;
+  --night-danger-rule: #f0c4c4;
+  --sky-ink: #0b63c4;
+}
+html.light .code-pane {
+  border-color: #141a22;
 }

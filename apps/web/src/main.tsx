@@ -5,6 +5,9 @@ import './app/i18n'
 import './styles/ui.css'
 import './styles/global.css'
 import { App } from './app/App'
+import { applySavedTheme } from './shared/ui/theme'
+
+applySavedTheme()
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {

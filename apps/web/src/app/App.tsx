@@ -4,6 +4,7 @@ import { EditorScreen } from '../features/editor/EditorScreen'
 import { MobiDemo } from '../features/mobi-demo/MobiDemo'
 import { UploadScreen } from '../features/upload/UploadScreen'
 import { LanguageSwitcher } from '../shared/ui/LanguageSwitcher'
+import { ThemeToggle } from '../shared/ui/ThemeToggle'
 import { useRoute } from './route'
 
 /** Application shell. */
@@ -16,7 +17,10 @@ export function App() {
         <a className="brand" href="#home">
           {t('app.name')}
         </a>
-        <LanguageSwitcher />
+        <div className="topbar-end">
+          <ThemeToggle />
+          <LanguageSwitcher />
+        </div>
       </header>
       {route.name === 'editor' && route.param ? (
         <EditorScreen key={route.param} dataKey={route.param} />
