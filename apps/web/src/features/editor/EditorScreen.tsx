@@ -112,11 +112,13 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
   const [issues, setIssues] = useState<Issue[] | null>(null)
 
   // Keyboard: Delete removes the selection, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo,
-  // Esc turns a tool off and clears the selection. Ignored while typing in a box.
+  // Esc turns a tool off and clears the selection. Ignored while typing in a box or in a dialog.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement
       if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return
+      // A dialog (the data editor) is open: its keys are its own.
+      if (document.querySelector('[role="dialog"]')) return
       const st = useEditor.getState()
       const mod = e.ctrlKey || e.metaKey
       if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel.length) {
@@ -275,7 +277,21 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
             ))}
           </div>
           <div className="panel-body">
-            {tab === 'props' ? <PropsPanel /> : <CodeTab source={source} />}
+            {tab === 'props' ? (
+              <PropsPanel
+                source={source}
+                reload={reload}
+                onEditData={
+                  ready
+                    ? () => {
+                        setDataOpen(true)
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              <CodeTab source={source} />
+            )}
           </div>
         </aside>
       </div>

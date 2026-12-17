@@ -16,6 +16,8 @@ export interface EditorState {
   sel: string[]
   /** Construct whose name is being typed on the diagram. */
   renaming: string | null
+  /** Data column whose code is asked for (a yellow box was double-clicked). */
+  renamingCol: string | null
   /** Snapshot taken by `begin`, while a drag is under way. */
   gesture: Doc | null
   /** Short message shown over the canvas for a few seconds. */
@@ -40,6 +42,7 @@ export interface EditorState {
   redo: () => void
   select: (sel: string[]) => void
   setRenaming: (id: string | null) => void
+  setRenamingCol: (col: string | null) => void
   say: (text: string) => void
   setMode: (mode: Mode, sticky?: boolean) => void
   setPending: (id: string | null) => void
@@ -58,6 +61,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   future: [],
   sel: [],
   renaming: null,
+  renamingCol: null,
   gesture: null,
   notice: null,
   mode: null,
@@ -106,6 +110,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   setRenaming: (id) => {
     set({ renaming: id })
+  },
+  setRenamingCol: (col) => {
+    set({ renamingCol: col })
   },
   say: (text) => {
     const notice = { text, at: Date.now() }

@@ -4,10 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { deleteSelection, parseSel, removeIndicator, renameConstruct, setSide } from './actions'
 import { sideOf, type Construct, type Measurement, type Side } from './model'
 import { useEditor } from './store'
+import { ColumnData } from './ColumnData'
+import type { EditorSource } from './source'
 
 const SIDES: Side[] = ['left', 'top', 'right', 'bottom']
 
-export function PropsPanel() {
+export function PropsPanel(props: {
+  source: EditorSource
+  reload: () => Promise<void>
+  onEditData?: () => void
+}) {
   const { t } = useTranslation()
   const doc = useEditor((s) => s.doc)
   const sel = useEditor((s) => s.sel)
@@ -87,6 +93,13 @@ export function PropsPanel() {
         <h4>{t('props.ind')}</h4>
         <p className="strong">{it.col}</p>
         <p className="muted small">{t('props.indOf', { c: owner?.name ?? '' })}</p>
+        <ColumnData
+          key={it.col}
+          source={props.source}
+          col={it.col ?? ''}
+          onSaved={props.reload}
+          onOpenFull={props.onEditData}
+        />
         <button type="button" className="btn danger sm" onClick={remove}>
           {t('props.remove')}
         </button>

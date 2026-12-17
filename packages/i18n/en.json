@@ -770,5 +770,8 @@
   "edit.delUsedNo": "Keep them",
   "val.noColumn": "Construct \"{c}\" uses columns no longer in the data: {cols}. Remove those yellow boxes or fix the data.",
   "editor.zoomIn": "Zoom in",
-  "editor.zoomOut": "Zoom out"
+  "editor.zoomOut": "Zoom out",
+  "props.cellsSaved": "Saved {n} cells of column {c}.",
+  "props.codeSaved": "Renamed column {from} to {to}.",
+  "props.codeSample": "Columns of the sample data cannot be renamed. Upload your own file."
 }

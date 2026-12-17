@@ -710,3 +710,134 @@ html.light .editor-screen {
 html.light .code-pane {
   border-color: #141a22;
 }
+
+/* ---------- yellow box: its data column (2.12) ---------- */
+.col-data > * + * {
+  margin-top: 8px;
+}
+.ind-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12.5px;
+  color: var(--night-muted);
+}
+.ind-stats b {
+  color: var(--night-ink);
+}
+.ind-mode {
+  align-items: center;
+}
+.ind-mode .badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--night-rule-2);
+}
+.ind-mode .badge.amber {
+  border-color: #c98a1a;
+  color: #f0b44c;
+}
+html.light .ind-mode .badge.amber {
+  color: #9a5a00;
+}
+.ind-data {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--night-rule);
+  border-radius: var(--r-sm);
+}
+.ind-data table.mini {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.ind-data table.mini th,
+.ind-data table.mini td {
+  padding: 4px 8px;
+  text-align: right;
+  color: var(--night-ink);
+  border-bottom: 1px solid var(--night-rule);
+}
+.ind-data table.mini th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--night-sunken);
+  color: var(--night-muted);
+}
+.ind-data table.mini th:first-child,
+.ind-data table.mini td:first-child {
+  color: var(--night-muted);
+  width: 44px;
+  text-align: left;
+}
+.ind-data table.mini td.edited {
+  background: #dcebff;
+  color: #0b4f9c;
+  font-weight: 650;
+}
+.ind-data table.mini td.imputed {
+  background: var(--imputed);
+  color: #6b4200;
+}
+.ind-data.editing td:last-child {
+  padding: 2px 4px;
+}
+.cell-in {
+  width: 100%;
+  text-align: right;
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid var(--night-rule-2);
+  border-radius: 4px;
+  background: var(--night-sunken);
+  color: var(--night-ink);
+}
+td.edited .cell-in {
+  background: #dcebff;
+  color: #0b4f9c;
+}
+.cell-in.bad {
+  border-color: #e5484d;
+  background: #fdebeb;
+  color: #c02a2a;
+}
+.ind-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ind-legend .sw {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-left: 6px;
+}
+.ind-legend .sw.imputed {
+  background: var(--imputed);
+}
+.ind-legend .sw.edited {
+  background: #dcebff;
+}
+.btn.wide {
+  width: 100%;
+}
+
+.code-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.code-form .input {
+  flex: 1;
+  min-width: 0;
+}
+.code-form .input.bad {
+  border-color: #e5484d;
+}
+.code-form .err-text {
+  flex-basis: 100%;
+}

@@ -394,6 +394,12 @@ export function Canvas() {
         selectionMode={SelectionMode.Full}
         panOnDrag={mode === 'hand' ? true : [1, 2]}
         zoomOnDoubleClick={false}
+        onNodeDoubleClick={(_, node) => {
+          const it = parseSel(node.id)
+          if (it.kind !== 'ind' || !it.col || useEditor.getState().mode) return
+          useEditor.getState().select([node.id])
+          useEditor.getState().setRenamingCol(it.col)
+        }}
         minZoom={0.4}
         maxZoom={2.5}
         fitView
