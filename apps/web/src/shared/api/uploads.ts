@@ -17,7 +17,37 @@ export interface Column {
   type: 'numeric' | 'text'
   first_text_row?: string
   first_text_value?: string
+  /** 1.12: e-mail, form timestamp or ID column, hidden at first. */
+  hint?: 'email' | 'time' | 'id'
 }
+
+/** 1.12: descriptive statistics of a number column (empty cells left out), computed by R. */
+export interface NumericStats {
+  name: string
+  kind: 'numeric'
+  n: number
+  missing: number
+  mean: number | null
+  sd: number | null
+  min: number | null
+  max: number | null
+  skewness: number | null
+  se_skewness: number | null
+  kurtosis: number | null
+  se_kurtosis: number | null
+}
+
+/** 1.12: counts of each answer of a text ("category") column, the 50 most frequent. */
+export interface CategoryStats {
+  name: string
+  kind: 'category'
+  n: number
+  missing: number
+  n_levels: number
+  levels: { value: string; count: number; percent: number }[]
+}
+
+export type ColumnStats = NumericStats | CategoryStats
 
 export type Cell = number | string | null
 
@@ -31,6 +61,8 @@ export interface DataTable {
   row_ids?: string[]
   /** Column means computed by R (null for text or empty columns). */
   means?: (number | null)[]
+  /** 1.12: one entry per column (missing in tables read before 1.12). */
+  stats?: ColumnStats[]
   values: Cell[][]
 }
 

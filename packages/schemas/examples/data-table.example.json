@@ -15,7 +15,8 @@
       "name": "Email",
       "type": "text",
       "first_text_row": "1",
-      "first_text_value": "a@x.vn"
+      "first_text_value": "a@x.vn",
+      "hint": "email"
     }
   ],
   "row_ids": [
@@ -44,5 +45,54 @@
       "b@x.vn",
       null
     ]
+  ],
+  "stats": [
+    {
+      "name": "IMAG1",
+      "kind": "numeric",
+      "n": 2,
+      "missing": 1,
+      "mean": 6,
+      "sd": 1.4142135623730951,
+      "min": 5,
+      "max": 7,
+      "skewness": null,
+      "se_skewness": null,
+      "kurtosis": null,
+      "se_kurtosis": null
+    },
+    {
+      "name": "IMAG2",
+      "kind": "numeric",
+      "n": 3,
+      "missing": 0,
+      "mean": 7.666666666666667,
+      "sd": 1.5275252316519465,
+      "min": 6,
+      "max": 9,
+      "skewness": -0.9352195295828235,
+      "se_skewness": 1.224744871391589,
+      "kurtosis": null,
+      "se_kurtosis": null
+    },
+    {
+      "name": "Email",
+      "kind": "category",
+      "n": 2,
+      "missing": 1,
+      "n_levels": 2,
+      "levels": [
+        {
+          "value": "a@x.vn",
+          "count": 1,
+          "percent": 50
+        },
+        {
+          "value": "b@x.vn",
+          "count": 1,
+          "percent": 50
+        }
+      ]
+    }
   ]
 }

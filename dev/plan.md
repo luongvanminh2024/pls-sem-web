@@ -407,7 +407,7 @@ Thứ tự và phần "Kiểm tra" giữ nguyên như `docs/plan.md`. Dưới đ
 
 | Giai đoạn | Bước trong `docs/plan.md` | Ghi chú kỹ thuật |
 |---|---|---|
-| D1 Tải dữ liệu | 1.1–1.11 (1.8 sau 3.1) | Tải file qua link có hạn (2.2), R đọc xlsx/csv/sav (`/v1/read-data`); sửa dữ liệu bằng Command (hoàn tác); "Từ link" do R tải (R trước). Kiểm tra: 3 định dạng ra cùng số dòng/cột; ô trống điền trung bình đúng |
+| D1 Tải dữ liệu | 1.1–1.12 (1.8 sau 3.1) | Tải file qua link có hạn (2.2), R đọc xlsx/csv/sav (`/v1/read-data`); sửa dữ liệu bằng Command (hoàn tác); "Từ link" do Django tải về kho (chỉ host Google/Microsoft), R đọc như file; thống kê mô tả R tính cùng lúc đọc (1.12). Kiểm tra: 3 định dạng ra cùng số dòng/cột; ô trống điền trung bình đúng |
 | D2 Vẽ mô hình | 2.1–2.13, 2.8 | React Flow với node/edge tuỳ biến theo khoá sơ đồ 🔒 trong `design/design.md`; trạng thái ở Zustand; mọi thao tác là Command; tự lưu bản nháp vào trình duyệt (mục 12a); code R sinh ở **giao diện** cho thẻ "Code R" (xem trước) và ở **R** (`codegen.R`) cho file xuất, đối chiếu hai bản giống nhau (unit test ở D0.18 cuối kế hoạch). Playwright bắt đầu sau D0.18 |
 | D3 Phân tích | 3.1–3.9 | Mỗi phân tích là một phần trong gói cắm `pls` (R) + thẻ kết quả (giao diện) theo `result.schema.json`. Mỗi bước so tay với seminr và **thêm số vàng vào `apps/r-engine/tests/`** (chạy trong CI, ngoại lệ làm sớm). Bootstrap dùng phiếu việc + tiến độ thật |
 | D4 Xuất kết quả | 4.1–4.6 | Excel/Word APA làm ở **R** (`openxlsx`, `officer`) theo luật R trước; PNG/SVG sơ đồ làm ở giao diện |

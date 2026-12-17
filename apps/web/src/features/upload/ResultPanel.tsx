@@ -1,14 +1,18 @@
 // What the screen shows once R has read the data (docs/plan.md D1):
 // 1.2 empty cells filled with R's column mean (orange) and their list;
 // 1.3 columns that are not numbers, with the first cell to fix;
-// 1.4-1.6 the "Edit data" window; 1.7 downloads of the edited data as CSV or Excel.
+// 1.4-1.6 the "Edit data" window; 1.7 downloads of the edited data as CSV or Excel;
+// 1.12 text columns that are answers by category (gender, income…) are kept as "category
+// columns" (information, not an error), e-mail / timestamp columns are hidden at first, and
+// the descriptive statistics card.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Edits } from '../../shared/api/uploads'
 import { DataEditor } from './DataEditor'
-import { gridOf, imputedCells, meansOf, summarize } from './edits'
+import { DescriptiveStats } from './DescriptiveStats'
+import { gridOf, imputedCells, meansOf, mostlyNumeric, summarize } from './edits'
 import { Preview } from './Preview'
-import { editsOf, errorOf, type Ready } from './useUpload'
+import { errorOf, shownEdits, type Ready } from './useUpload'
 
 const LIST_MAX = 200
 
@@ -36,10 +40,21 @@ export function ResultPanel({ ready, save, download, refresh }: Props) {
     waking: false,
   })
   const { upload, official } = ready
-  const edits = editsOf(upload)
-  const cells = imputedCells(gridOf(official), meansOf(official))
+  const edits = shownEdits(upload, official)
+  const grid = gridOf(official)
+  const cells = imputedCells(grid, meansOf(official))
   const imputedCols = new Set(cells.map((c) => c.col)).size
-  const textCols = official.columns.filter((c) => c.type === 'text')
+  // Text columns that are mostly numbers have a few cells to fix; the rest are category
+  // columns. Hidden columns are left out of both notes.
+  const almostNumeric = new Set(mostlyNumeric(grid))
+  const visibleText = official.columns.filter(
+    (c) => c.type === 'text' && !edits.hidden.includes(c.name),
+  )
+  const textCols = visibleText.filter((c) => almostNumeric.has(c.name))
+  const catCols = visibleText.filter((c) => !almostNumeric.has(c.name))
+  const autoHidden = upload.prepared_url
+    ? []
+    : official.columns.filter((c) => c.hint).map((c) => c.name)
   const counts = summarize(edits.ops)
   const base = upload.filename.replace(/\.[^.]+$/, '')
   const [re, setRe] = useState<{
@@ -133,6 +148,27 @@ export function ResultPanel({ ready, save, download, refresh }: Props) {
             </ul>
             {t('upload.textColsHelp')}
           </div>
+        </div>
+      )}
+      {catCols.length > 0 && (
+        <div className="alert info">
+          <span className="ico">ℹ</span>
+          <div>
+            <b>{t('upload.catColsTitle', { n: catCols.length })}</b>{' '}
+            {catCols
+              .slice(0, 12)
+              .map((c) => c.name)
+              .join(', ')}
+            {catCols.length > 12 && <> {t('upload.andMore', { n: catCols.length - 12 })}</>}
+            <br />
+            {t('upload.catColsHelp')}
+          </div>
+        </div>
+      )}
+      {autoHidden.length > 0 && (
+        <div className="alert info">
+          <span className="ico">👁</span>
+          <div>{t('upload.autoHidden', { n: autoHidden.length, cols: autoHidden.join(', ') })}</div>
         </div>
       )}
       {cells.length > 0 && (
@@ -237,6 +273,7 @@ export function ResultPanel({ ready, save, download, refresh }: Props) {
           </div>
         </div>
       )}
+      {official.stats && <DescriptiveStats stats={official.stats} hidden={edits.hidden} />}
       {editing && (
         <DataEditor
           ready={ready}

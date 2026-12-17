@@ -92,6 +92,18 @@ export const editsOf = (upload: Upload): Edits => {
   return { ops: e.ops ?? [], hidden: e.hidden ?? [] }
 }
 
+/**
+ * Edits to show: the saved ones, or, before the first save, e-mail / timestamp / ID columns
+ * (R's column hint) hidden by default (1.12). Hiding only affects the screen; the user can show
+ * them again in the editor, and once saved their own choice is kept.
+ */
+export const shownEdits = (upload: Upload, table: DataTable): Edits => {
+  const saved = editsOf(upload)
+  if (upload.prepared_url) return saved
+  const auto = table.columns.filter((c) => c.hint).map((c) => c.name)
+  return { ops: saved.ops, hidden: [...new Set([...saved.hidden, ...auto])] }
+}
+
 /** Upload flow for one file (or one saved upload) at a time. */
 export function useUpload(openId?: string) {
   const [state, setState] = useState<UploadState>({ phase: 'idle' })

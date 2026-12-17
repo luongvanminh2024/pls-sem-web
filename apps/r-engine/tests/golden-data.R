@@ -1,4 +1,4 @@
-# Golden checks for reading and preparing data (docs/plan.md D1, steps 1.1-1.7). Base R + the
+# Golden checks for reading and preparing data (docs/plan.md D1, steps 1.1-1.7 and 1.12). Base R + the
 # engine's own packages. Uses tests/data/mobi.{csv,xlsx,sav} (seminr's mobi, 250 x 24).
 # Run from apps/r-engine with the repo mounted, e.g.
 #   docker run --rm -v "<repo>:/repo" -w /repo/apps/r-engine --entrypoint Rscript plsweb-r-engine tests/golden-data.R
@@ -85,6 +85,28 @@ xl <- tempfile(fileext = ".xlsx")
 writeBin(export_xlsx(filled), xl)
 back <- as.data.frame(readxl::read_excel(xl))
 check(near(as.matrix(back), as.matrix(filled), 1e-12), "1.7: XLSX equals the filled table")
+
+# 1.12: descriptive statistics. Skewness / kurtosis: Excel's SKEW and KURT help examples
+# (same correction as SPSS) and SPSS's output for 1..5 (0, -1.2; SE 0.913, 2.000).
+excel <- shape_stats(c(3, 4, 5, 2, 3, 4, 5, 6, 4, 7))
+check(near(excel$skewness, 0.359543071, 1e-8), "1.12: skewness equals Excel SKEW example (0.359543)")
+check(near(excel$kurtosis, -0.151799637, 1e-8), "1.12: kurtosis equals Excel KURT example (-0.151800)")
+five <- shape_stats(1:5)
+check(near(five$skewness, 0, 1e-12) && near(five$kurtosis, -1.2, 1e-12), "1.12: 1..5 gives skewness 0, kurtosis -1.2")
+check(near(five$se_skewness, 0.9128709, 1e-6) && near(five$se_kurtosis, 2, 1e-12), "1.12: SPSS standard errors 0.913 and 2.000")
+d <- describe_table(mobi)
+cusa1 <- d[[which(names(mobi) == "CUSA1")]]
+check(cusa1$n == 250 && near(cusa1$mean, mean(mobi$CUSA1)) && near(cusa1$sd, stats::sd(mobi$CUSA1)) &&
+  cusa1$min == min(mobi$CUSA1) && cusa1$max == max(mobi$CUSA1), "1.12: mobi CUSA1 n, mean, SD, min, max")
+demo <- data.frame(Email = c("a@x.vn", "b@y.com", NA), `Dấu thời gian` = c("7/31/2026 12:59:40", "7/31/2026 13:01:02", "8/1/2026 9:00:00"),
+  Gioi = c("Nữ", "Nam", "Nữ"), Q1 = c(1, NA, 3), check.names = FALSE, stringsAsFactors = FALSE)
+g <- describe_table(demo)[[3]]
+check(g$kind == "category" && g$n == 3 && g$levels[[1]]$value == "Nữ" && g$levels[[1]]$count == 2 &&
+  near(g$levels[[1]]$percent, 200 / 3), "1.12: category counts and percent")
+q <- describe_table(demo)[[4]]
+check(q$n == 2 && q$missing == 1 && near(q$mean, 2), "1.12: empty cells left out of the statistics")
+hints <- vapply(table_columns(demo), function(c) c$hint %||% "", character(1))
+check(identical(hints, c("email", "time", "", "")), "1.12: e-mail and timestamp columns are marked")
 
 if (length(failures)) {
   cat(length(failures), "check(s) failed\n")

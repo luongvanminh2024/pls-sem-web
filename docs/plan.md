@@ -318,6 +318,7 @@ Bạn hình dung mỗi "bảng" như một sheet Excel.
 | 1.9 | Thẻ **"Từ link"**: dán link Google Sheet (đã bật "ai có link đều xem được"), R tải về và hiện bảng xem trước như tải file | Tạo một Google Form thử, trả lời 3 lần, mở bảng kết quả, dán link: thấy đúng 3 dòng; link chưa chia sẻ thì thấy lỗi kèm hướng dẫn |
 | 1.10 | Như 1.9 với link **Excel trên OneDrive/SharePoint** (kết quả Microsoft Forms) | Làm thử với một Microsoft Form: thấy đúng số dòng |
 | 1.11 | Nút **"Lấy lại dữ liệu mới"** và lưu link nguồn trong mô hình | Trả lời Form thêm 2 lần, bấm nút: số dòng tăng 2; ô đã sửa tay trước đó vẫn còn |
+| 1.12 | *(thêm 17-12-2026)* Cột chữ (giới tính, thu nhập…) là **"cột phân loại"**: giữ lại, báo dạng thông tin, không dùng làm biến quan sát (sau dùng chia nhóm MGA 3.9); cột email / thời gian trả lời / ID **tự ẩn** lúc đầu. Thẻ **"Thống kê mô tả"** (R tính cùng lúc đọc dữ liệu): cột số có N, ô trống, trung bình, độ lệch chuẩn, nhỏ nhất, lớn nhất, skewness, kurtosis (cách SPSS/Excel, kèm sai số chuẩn); cột phân loại có tần suất và %. Xuất Excel/Word ở D4 | Dán link Google Form có cột nhân khẩu học: thấy thông báo "cột phân loại", Email và Timestamp đã ẩn, bảng tần suất Giới tính đúng; skewness/kurtosis khớp SPSS (số vàng trong CI) |
 
 *Bước 1.8 sẽ làm sau khi có bước 3.1:* sửa dữ liệu thì kết quả cũ bị đánh dấu "cần chạy lại". **Kiểm tra:** chạy mô hình, sửa một ô, thấy dòng nhắc "cần chạy lại"; chạy lại thì hệ số thay đổi.
 

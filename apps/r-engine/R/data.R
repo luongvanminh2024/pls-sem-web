@@ -106,11 +106,29 @@ first_text_cell <- function(x) {
 
 #' Column list of a table: name and type ("numeric" or "text"); a text column also names its
 #' first non-number cell (row id and the value, cut to 40 characters) so the screen can point at it.
+#' Personal or bookkeeping columns that a survey export adds (step 1.12): the web app hides
+#' them at first. "email" when most answers look like e-mail addresses; "time" for a form's
+#' timestamp (by its name, or most answers look like a date and time); "id" for a column named ID.
+column_hint <- function(name, x) {
+  nm <- tolower(trimws(name))
+  v <- trimws(as.character(x))
+  v <- v[!is.na(v) & v != ""]
+  most <- function(pattern) length(v) > 0L && mean(grepl(pattern, v, perl = TRUE)) >= 0.8
+  if (grepl("e-?mail", nm, perl = TRUE) || most("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) return("email")
+  time_names <- paste0("timestamp|d\u1ea5u th\u1eddi gian|start time|completion time|",
+    "th\u1eddi gian (b\u1eaft \u0111\u1ea7u|ho\u00e0n th\u00e0nh)")
+  date_time <- "^\\d{1,4}[/.-]\\d{1,2}[/.-]\\d{1,4}[ T]\\d{1,2}:\\d{2}"
+  if (grepl(time_names, nm, perl = TRUE) || most(date_time)) return("time")
+  if (nm == "id") return("id")
+  NULL
+}
+
 table_columns <- function(df, row_ids = as.character(seq_len(nrow(df)))) {
   lapply(names(df), function(n) {
     x <- df[[n]]
-    if (is.numeric(x)) return(list(name = n, type = "numeric"))
-    col <- list(name = n, type = "text")
+    hint <- column_hint(n, x)
+    if (is.numeric(x)) return(c(list(name = n, type = "numeric"), if (!is.null(hint)) list(hint = hint)))
+    col <- c(list(name = n, type = "text"), if (!is.null(hint)) list(hint = hint))
     i <- first_text_cell(x)
     if (!is.na(i)) {
       col$first_text_row <- row_ids[[i]]
@@ -154,6 +172,54 @@ count_imputed <- function(df) {
 
 #' The data_table message (data.schema.json): column-major values, null for empty cells, a stable
 #' id per row (source rows "1".."n", rows the user added "n1", "n2"...) and the column means.
+#' Skewness and excess kurtosis with the small-sample correction used by SPSS and Excel
+#' (SKEW, KURT): G1 = n / ((n-1)(n-2)) * sum(z^3), G2 = n(n+1) / ((n-1)(n-2)(n-3)) * sum(z^4)
+#' - 3(n-1)^2 / ((n-2)(n-3)), z = (x - mean) / sd with the n-1 standard deviation; standard
+#' errors as SPSS prints them. NA when n is too small or every value is the same.
+shape_stats <- function(v) {
+  n <- length(v)
+  out <- list(skewness = NA_real_, se_skewness = NA_real_, kurtosis = NA_real_, se_kurtosis = NA_real_)
+  s <- if (n > 1L) stats::sd(v) else NA_real_
+  if (n < 3L || !is.finite(s) || s == 0) return(out)
+  z <- (v - mean(v)) / s
+  out$skewness <- n / ((n - 1) * (n - 2)) * sum(z^3)
+  out$se_skewness <- sqrt(6 * n * (n - 1) / ((n - 2) * (n + 1) * (n + 3)))
+  if (n >= 4L) {
+    out$kurtosis <- n * (n + 1) / ((n - 1) * (n - 2) * (n - 3)) * sum(z^4) -
+      3 * (n - 1)^2 / ((n - 2) * (n - 3))
+    out$se_kurtosis <- 2 * out$se_skewness * sqrt((n^2 - 1) / ((n - 3) * (n + 5)))
+  }
+  out
+}
+
+#' Descriptive statistics of every column (step 1.12), on the answers as they are (empty
+#' cells left out, not filled with the mean). Number columns: n, mean, SD, min, max, skewness,
+#' kurtosis. Text columns ("category" columns such as gender or income): counts and percent of
+#' each answer, the 50 most frequent. Small next to reading the file, so it rides along.
+describe_table <- function(df, max_levels = 50L) {
+  unname(lapply(names(df), function(n) {
+    x <- df[[n]]
+    if (is.numeric(x)) {
+      v <- x[is.finite(x)]
+      return(c(list(name = n, kind = "numeric", n = length(v), missing = length(x) - length(v),
+        mean = if (length(v)) mean(v) else NA_real_,
+        sd = if (length(v) > 1L) stats::sd(v) else NA_real_,
+        min = if (length(v)) min(v) else NA_real_,
+        max = if (length(v)) max(v) else NA_real_), shape_stats(v)))
+    }
+    v <- trimws(as.character(x))
+    v <- v[!is.na(v) & v != ""]
+    tab <- sort(table(v), decreasing = TRUE)
+    keep <- utils::head(tab, max_levels)
+    list(name = n, kind = "category", n = length(v), missing = length(x) - length(v),
+      n_levels = length(tab),
+      levels = unname(lapply(seq_along(keep), function(i) {
+        list(value = names(keep)[[i]], count = as.integer(keep[[i]]),
+          percent = 100 * as.numeric(keep[[i]]) / length(v))
+      })))
+  }))
+}
+
 table_to_message <- function(df, row_ids = as.character(seq_len(nrow(df)))) {
   list(
     message = "data_table",
@@ -162,6 +228,7 @@ table_to_message <- function(df, row_ids = as.character(seq_len(nrow(df)))) {
     columns = table_columns(df, row_ids),
     row_ids = as.list(row_ids),
     means = column_means(df),
+    stats = describe_table(df),
     values = unname(lapply(df, function(x) {
       if (is.numeric(x)) x[!is.finite(x)] <- NA
       as.list(x)
