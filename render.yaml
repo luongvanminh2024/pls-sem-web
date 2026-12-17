@@ -26,6 +26,6 @@ services:
       - key: SEMINR_CORES
         value: '1'
       - key: JOB_TIMEOUT_S
-        value: '600'
+        value: '900' # D0.17: 5000 bootstraps take ~730 s on the free plan
       - key: BENCH_ENABLED
-        value: 'true' # D0.17 measurements; turned off again after them
+        value: 'false' # 'true' only while measuring (D0.17)

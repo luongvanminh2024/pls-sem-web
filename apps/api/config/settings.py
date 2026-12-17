@@ -187,7 +187,8 @@ PLSWEB_R: RSettings = {
     'connect_timeout_s': float(os.environ.get('R_CONNECT_TIMEOUT_S') or 5),
     'run_timeout_s': float(os.environ.get('R_RUN_TIMEOUT_S') or 295),
     # R_BACKEND=fallback: jobs with more bootstrap samples skip Vercel (300 s limit) for Render.
-    'vercel_max_bootstrap': int(os.environ.get('R_VERCEL_MAX_BOOTSTRAP') or 4000),
+    # D0.17: Vercel runs 5000 in ~60 s, Render free needs ~730 s, so Vercel takes up to 5000.
+    'vercel_max_bootstrap': int(os.environ.get('R_VERCEL_MAX_BOOTSTRAP') or 5000),
 }
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
