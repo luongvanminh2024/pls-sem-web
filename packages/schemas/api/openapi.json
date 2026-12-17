@@ -271,6 +271,22 @@
         "title": "JobOut",
         "type": "object"
       },
+      "LinkIn": {
+        "description": "A shared Google Sheet or OneDrive/SharePoint Excel link.",
+        "properties": {
+          "url": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "LinkIn",
+        "type": "object"
+      },
       "ResultLinkOut": {
         "description": "Where to download result.json (short-lived link).",
         "properties": {
@@ -731,6 +747,39 @@
         ]
       }
     },
+    "/api/v1/uploads/from-link": {
+      "post": {
+        "description": "Fetch a shared sheet into storage; then call /complete as for a file.",
+        "operationId": "datasets_api_uploads_upload_from_link",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Upload From Link",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
     "/api/v1/uploads/{upload_id}": {
       "get": {
         "description": "Current state, with a fresh link to the table once it is ready.",
@@ -838,6 +887,40 @@
           }
         },
         "summary": "Save Edits",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/v1/uploads/{upload_id}/refresh": {
+      "post": {
+        "description": "Fetch the sheet again from its link (new answers), keeping the saved edits.",
+        "operationId": "datasets_api_uploads_refresh_upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Refresh Upload",
         "tags": [
           "uploads"
         ]

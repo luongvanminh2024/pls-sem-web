@@ -104,9 +104,12 @@ class S3Storage(ObjectStorage):
         """Return a time-limited upload link for exactly one key."""
         return self._url('PUT', key, expires_s, public=public)
 
-    def _request(self, method: str, key: str) -> tuple[int, bytes, dict[str, str]]:
+    def _request(
+        self, method: str, key: str, data: bytes | None = None, content_type: str = ''
+    ) -> tuple[int, bytes, dict[str, str]]:
         url = self._url(method, key, 60, public=False)
-        req = urllib.request.Request(url, method=method)  # noqa: S310 (URL built from settings)
+        headers = {'Content-Type': content_type} if content_type else {}
+        req = urllib.request.Request(url, data=data, method=method, headers=headers)  # noqa: S310
         try:
             with urllib.request.urlopen(req, timeout=_TIMEOUT_S) as res:  # noqa: S310
                 return res.status, res.read(), dict(res.headers)
@@ -133,6 +136,13 @@ class S3Storage(ObjectStorage):
             msg = f'{key} is not a JSON object'
             raise TypeError(msg)
         return data
+
+    def write_bytes(self, key: str, data: bytes, content_type: str) -> None:
+        """Store one object."""
+        status, _, _ = self._request('PUT', key, data, content_type)
+        if status >= 300:
+            msg = f'storage PUT {key} failed: HTTP {status}'
+            raise OSError(msg)
 
     def size(self, key: str) -> int | None:
         """Size in bytes, or None when the object does not exist."""

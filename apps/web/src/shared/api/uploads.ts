@@ -56,6 +56,14 @@ export async function putFile(url: string, file: File): Promise<void> {
 
 export const fetchDataTable = (url: string) => fetchJson<DataTable>(url)
 
+/** Django fetches a shared Google Sheet / OneDrive Excel file into storage (then call complete). */
+export const uploadFromLink = (url: string) =>
+  apiFetch<Upload>('/api/v1/uploads/from-link', { method: 'POST', body: JSON.stringify({ url }) })
+
+/** Fetches the sheet again from its link (new answers); saved edits are applied again by R. */
+export const refreshUpload = (id: string) =>
+  apiFetch<Upload>(`/api/v1/uploads/${id}/refresh`, { method: 'POST' })
+
 export const getUpload = (id: string) => apiFetch<Upload>(`/api/v1/uploads/${id}`)
 
 /** Stores the edits; R applies them and writes the edited table and the CSV/XLSX exports. */

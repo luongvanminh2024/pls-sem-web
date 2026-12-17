@@ -144,6 +144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads/from-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload From Link
+         * @description Fetch a shared sheet into storage; then call /complete as for a file.
+         */
+        post: operations["datasets_api_uploads_upload_from_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/uploads/{upload_id}": {
         parameters: {
             query?: never;
@@ -198,6 +218,26 @@ export interface paths {
          */
         put: operations["datasets_api_uploads_save_edits"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{upload_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Upload
+         * @description Fetch the sheet again from its link (new answers), keeping the saved edits.
+         */
+        post: operations["datasets_api_uploads_refresh_upload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -332,6 +372,14 @@ export interface components {
              * @enum {string}
              */
             status: "queued" | "dispatched" | "running" | "done" | "error" | "cancelled";
+        };
+        /**
+         * LinkIn
+         * @description A shared Google Sheet or OneDrive/SharePoint Excel link.
+         */
+        LinkIn: {
+            /** Url */
+            url: string;
         };
         /**
          * ResultLinkOut
@@ -607,6 +655,30 @@ export interface operations {
             };
         };
     };
+    datasets_api_uploads_upload_from_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+        };
+    };
     datasets_api_uploads_get_upload: {
         parameters: {
             query?: never;
@@ -665,6 +737,28 @@ export interface operations {
                 "application/json": components["schemas"]["EditsIn"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+        };
+    };
+    datasets_api_uploads_refresh_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

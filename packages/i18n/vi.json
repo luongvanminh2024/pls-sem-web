@@ -689,5 +689,17 @@
   "uploadErr.result_upload_failed": "Máy chủ R không ghi được kết quả vào kho. Bạn thử lại.",
   "uploadErr.engine_rejected": "Máy chủ R từ chối yêu cầu. Hãy báo cho quản trị viên.",
   "uploadErr.file_not_uploaded": "File chưa tới được kho lưu trữ. Bạn thử tải lên lại.",
-  "uploadErr.internal": "Máy chủ R gặp lỗi. Bạn thử lại; nếu vẫn lỗi, hãy báo cho quản trị viên."
+  "uploadErr.internal": "Máy chủ R gặp lỗi. Bạn thử lại; nếu vẫn lỗi, hãy báo cho quản trị viên.",
+  "upload.fetching": "Máy chủ đang lấy dữ liệu từ link…",
+  "upload.linkData": "dữ liệu từ link",
+  "upload.provGs": "Google Sheets",
+  "upload.provMs": "Excel online (OneDrive/SharePoint)",
+  "upload.refreshing": "Đang lấy câu trả lời mới từ link và đọc lại bằng R…",
+  "upload.refreshed": "Đã lấy dữ liệu mới: {after} dòng (trước đó {before} dòng).",
+  "upload.refreshedEdits": "Các ô bạn đã sửa tay, dòng đã xoá hay cột đã xoá vẫn được giữ; câu trả lời mới nằm ở cuối bảng.",
+  "uploadErr.link_bad": "Link này không phải bảng tính Google Sheets hoặc Excel online. Nếu bạn dán link biểu mẫu, hãy mở bảng câu trả lời và lấy link của bảng đó.",
+  "uploadErr.link_not_shared": "Bảng tính chưa được chia sẻ. Hãy bấm Chia sẻ và chọn “Bất kỳ ai có đường liên kết đều xem được”, rồi thử lại.",
+  "uploadErr.link_not_found": "Không tìm thấy bảng tính ở link này. Hãy kiểm tra link đã chép đủ, hoặc bảng đã được chia sẻ cho “Bất kỳ ai có đường liên kết”.",
+  "uploadErr.link_unreachable": "Không kết nối được tới Google hoặc Microsoft lúc này. Bạn thử lại sau ít phút.",
+  "uploadErr.no_source_link": "Dữ liệu này tải lên từ file, không có link để lấy lại."
 }

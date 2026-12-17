@@ -689,5 +689,17 @@
   "uploadErr.result_upload_failed": "The R server could not store its result. Please try again.",
   "uploadErr.engine_rejected": "The R server refused the request. Please tell the administrator.",
   "uploadErr.file_not_uploaded": "The file did not reach storage. Please upload it again.",
-  "uploadErr.internal": "The R server hit an error. Try again; if it keeps failing, tell the administrator."
+  "uploadErr.internal": "The R server hit an error. Try again; if it keeps failing, tell the administrator.",
+  "upload.fetching": "The server is fetching the data from the link…",
+  "upload.linkData": "the data from the link",
+  "upload.provGs": "Google Sheets",
+  "upload.provMs": "Excel online (OneDrive/SharePoint)",
+  "upload.refreshing": "Fetching new answers from the link and reading them again with R…",
+  "upload.refreshed": "New data fetched: {after} rows (before: {before} rows).",
+  "upload.refreshedEdits": "Cells you fixed by hand and the rows or columns you deleted are kept; new answers are at the end of the table.",
+  "uploadErr.link_bad": "This link is not a Google Sheets or Excel online spreadsheet. If you pasted the form link, open the answers spreadsheet and copy its link instead.",
+  "uploadErr.link_not_shared": "The spreadsheet is not shared. Press Share, choose “Anyone with the link can view”, then try again.",
+  "uploadErr.link_not_found": "No spreadsheet was found at this link. Check that the whole link was copied, or that the sheet is shared with “Anyone with the link”.",
+  "uploadErr.link_unreachable": "Google or Microsoft could not be reached right now. Please try again in a few minutes.",
+  "uploadErr.no_source_link": "This data came from a file, so there is no link to fetch again."
 }

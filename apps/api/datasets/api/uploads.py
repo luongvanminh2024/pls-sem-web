@@ -21,6 +21,12 @@ class UploadStartIn(Schema):
     size_bytes: int = Field(ge=0)
 
 
+class LinkIn(Schema):
+    """A shared Google Sheet or OneDrive/SharePoint Excel link."""
+
+    url: str = Field(min_length=1, max_length=2000)
+
+
 ROW_ID = r'^n?[1-9][0-9]*$'
 RowId = Annotated[str, Field(pattern=ROW_ID, max_length=12)]
 ColName = Annotated[str, Field(min_length=1, max_length=500)]
@@ -110,6 +116,18 @@ def _out(view: UploadView) -> UploadOut:
 def start_upload(request: HttpRequest, payload: UploadStartIn) -> tuple[int, UploadOut]:
     """Check name and size, and return a short-lived link to send the file to."""
     return 201, _out(UploadService().start(payload.filename, payload.size_bytes))
+
+
+@router.post('/from-link', response={201: UploadOut})
+def upload_from_link(request: HttpRequest, payload: LinkIn) -> tuple[int, UploadOut]:
+    """Fetch a shared sheet into storage; then call /complete as for a file."""
+    return 201, _out(UploadService().from_link(payload.url))
+
+
+@router.post('/{upload_id}/refresh', response=UploadOut)
+def refresh_upload(request: HttpRequest, upload_id: uuid.UUID) -> UploadOut:
+    """Fetch the sheet again from its link (new answers), keeping the saved edits."""
+    return _out(UploadService().refresh(upload_id))
 
 
 @router.post('/{upload_id}/complete', response=UploadOut)

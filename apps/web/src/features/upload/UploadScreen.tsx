@@ -13,7 +13,10 @@ const ACCEPT = '.xlsx,.csv,.sav'
 /** Upload screen with the drop zone and the preview table. */
 export function UploadScreen({ openId }: { openId?: string }) {
   const { t } = useTranslation()
-  const { state, send, save, download } = useUpload(openId)
+  const { state, send, fromLink, refresh, save, download } = useUpload(openId)
+  const [link, setLink] = useState('')
+  const [linkEmpty, setLinkEmpty] = useState(false)
+  const [lastLink, setLastLink] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const busy = state.phase === 'working'
@@ -25,7 +28,20 @@ export function UploadScreen({ openId }: { openId?: string }) {
     e.preventDefault()
     setOver(false)
     const file = e.dataTransfer.files[0]
-    if (file && !busy) void send(file)
+    if (file && !busy) {
+      setLastLink(false)
+      void send(file)
+    }
+  }
+  const getLink = () => {
+    if (busy) return
+    if (!link.trim()) {
+      setLinkEmpty(true)
+      return
+    }
+    setLinkEmpty(false)
+    setLastLink(true)
+    void fromLink(link.trim())
   }
 
   return (
@@ -73,10 +89,52 @@ export function UploadScreen({ openId }: { openId?: string }) {
           onChange={(e) => {
             const file = e.target.files?.[0]
             e.target.value = ''
-            if (file) void send(file)
+            if (file) {
+              setLastLink(false)
+              void send(file)
+            }
           }}
         />
       </div>
+      <section className="card card-pad link-import" aria-labelledby="link-title">
+        <div className="row wrap">
+          <span aria-hidden="true">🔗</span>
+          <h3 id="link-title">{t('upload.linkTitle')}</h3>
+          <span className="badge">{t('upload.linkBadge')}</span>
+        </div>
+        <p className="muted small">{t('upload.linkSub')}</p>
+        <form
+          className="row link-row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            getLink()
+          }}
+        >
+          <input
+            className="input"
+            type="url"
+            inputMode="url"
+            value={link}
+            placeholder={t('upload.linkPh')}
+            aria-label={t('upload.linkTitle')}
+            onChange={(e) => {
+              setLink(e.target.value)
+            }}
+          />
+          <button type="submit" className="btn primary" disabled={busy}>
+            {t('upload.linkGo')}
+          </button>
+        </form>
+        {linkEmpty && <p className="small err-text">{t('upload.linkEmpty')}</p>}
+        <details className="small muted">
+          <summary>{t('upload.linkHowT')}</summary>
+          <ol className="link-how">
+            <li>{t('upload.linkHow1')}</li>
+            <li>{t('upload.linkHow2')}</li>
+            <li>{t('upload.linkHow3')}</li>
+          </ol>
+        </details>
+      </section>
       {state.phase === 'working' && (
         <div className="alert info" role="status">
           <span className="ico">⏳</span>
@@ -87,7 +145,9 @@ export function UploadScreen({ openId }: { openId?: string }) {
                 ? t('upload.sending', { name: state.filename })
                 : state.step === 'opening'
                   ? t('upload.opening')
-                  : t('upload.reading', { name: state.filename })}
+                  : state.step === 'fetching'
+                    ? t('upload.fetching')
+                    : t('upload.reading', { name: state.filename || t('upload.linkData') })}
             {state.preview && (
               <>
                 <br />
@@ -104,7 +164,7 @@ export function UploadScreen({ openId }: { openId?: string }) {
         <div className="alert err" role="alert">
           <span className="ico">⛔</span>
           <div>
-            <b>{t('upload.errTitle')}</b>
+            <b>{lastLink ? t('upload.linkErrT') : t('upload.errTitle')}</b>
             <br />
             {t(`uploadErr.${state.code}`, {
               ...state.params,
@@ -119,7 +179,9 @@ export function UploadScreen({ openId }: { openId?: string }) {
           <div>{t('upload.officialReady')}</div>
         </div>
       )}
-      {state.phase === 'ready' && <ResultPanel ready={state} save={save} download={download} />}
+      {state.phase === 'ready' && (
+        <ResultPanel ready={state} save={save} download={download} refresh={refresh} />
+      )}
     </main>
   )
 }

@@ -54,6 +54,10 @@ class ObjectStorage(ABC):
         """Read an object, or None when it does not exist."""
 
     @abstractmethod
+    def write_bytes(self, key: str, data: bytes, content_type: str) -> None:
+        """Store one object (e.g. a file Django fetched from a link)."""
+
+    @abstractmethod
     def size(self, key: str) -> int | None:
         """Size in bytes, or None when the object does not exist."""
 

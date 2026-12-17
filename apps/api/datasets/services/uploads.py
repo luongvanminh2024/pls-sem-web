@@ -10,6 +10,9 @@
    R writes prepared.json (the table models use) and export.csv / export.xlsx (empty numeric
    cells filled with the column mean). The file itself is never changed, so undo, restore and
    refreshing from a link keep working.
+4. `from_link` / `refresh` (steps 1.9-1.11): Django fetches a shared Google Sheet or
+   OneDrive/SharePoint Excel file into storage (core.adapters.public_links), then R reads it
+   exactly like an uploaded file; refresh fetches again and re-applies the saved edits.
 """
 
 import hashlib
@@ -21,6 +24,7 @@ from typing import Any
 
 from django.utils import timezone
 
+from core.adapters.public_links import LinkFetchError, fetch_public_file
 from core.api.errors import ApiProblemError
 from core.container import get_compute, get_error_reporter, get_storage
 from core.ports import (
@@ -34,6 +38,7 @@ from core.ports import (
 from core.services.settings import get_settings
 from datasets.models import Upload
 from datasets.repositories.uploads import UploadRepository
+from datasets.services.links import GOOGLE, file_format_of_bytes, plan_download
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +46,11 @@ PUT_LINK_S = 600  # the browser has 10 minutes to send the file
 DATA_LINK_S = 600  # and to download the table R wrote
 MB = 1024 * 1024
 FORMATS = {'.csv': 'csv', '.xlsx': 'xlsx', '.sav': 'sav'}
+CONTENT_TYPES = {
+    'csv': 'text/csv',
+    'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+}
+LINK_NAMES = {GOOGLE: 'Google Sheets'}  # file name shown for a sheet fetched from a link
 
 
 @dataclass
@@ -143,6 +153,55 @@ class UploadService:
         out.put_url = self.storage.presign_put(upload.original_key, PUT_LINK_S, public=True)
         return out
 
+    def _fetch_link(self, url: str) -> tuple[bytes, str, str]:
+        """Bytes, format and provider of a shared sheet, or an ApiProblemError to show."""
+        try:
+            plan = plan_download(url)
+            fetched = fetch_public_file(plan.download_url, self._limit_bytes())
+            fmt = file_format_of_bytes(fetched)
+        except LinkFetchError as err:
+            logger.info('link fetch failed: %s (%s)', err.code, err)
+            status = {'link_unreachable': 502, 'file_too_large': 413}.get(err.code, 400)
+            params = {'max_mb': self._limit_bytes() // MB} if err.code == 'file_too_large' else {}
+            raise ApiProblemError(status, err.code, params=params) from err
+        return fetched.data, fmt, plan.provider
+
+    def from_link(self, url: str) -> UploadView:
+        """Fetch a shared sheet into storage; the browser then calls `complete` as for a file."""
+        data, fmt, provider = self._fetch_link(url)
+        name = f'{LINK_NAMES.get(provider, "Excel online")}.{fmt}'
+        upload = self.repo.create(filename=name, file_format=fmt, size_bytes=len(data))
+        upload.source_url = url.strip()
+        self.repo.save(upload, ['source_url'])
+        self.storage.write_bytes(upload.original_key, data, CONTENT_TYPES[fmt])
+        return self.view(upload)
+
+    def refresh(self, upload_id: uuid.UUID) -> UploadView:
+        """Fetch the sheet again (new answers), have R read it and re-apply the saved edits.
+
+        Edits point at stable row ids, so cells fixed by hand stay fixed; new answers arrive as
+        new rows at the end.
+        """
+        upload = self._get(upload_id)
+        if not upload.source_url:
+            raise ApiProblemError(409, 'no_source_link')
+        data, fmt, _ = self._fetch_link(upload.source_url)
+        if fmt != upload.file_format:
+            upload.file_format = fmt
+        upload.size_bytes = len(data)
+        self.storage.write_bytes(upload.original_key, data, CONTENT_TYPES[fmt])
+        self.repo.save(upload, ['file_format', 'size_bytes'])
+        status = self._read(upload)
+        if status.get('status') != 'done':
+            code = str((status.get('error') or {}).get('code') or 'internal')
+            raise ApiProblemError(422, code)
+        self._accept_read(upload, status)
+        if upload.status != Upload.Status.READY:
+            return self.view(upload)
+        if upload.prepared_sha256 or (upload.edits or {}).get('ops'):
+            return self.save_edits(upload.id, dict(upload.edits or {'ops': [], 'hidden': []}))
+        return self.view(upload)
+
     def get(self, upload_id: uuid.UUID) -> UploadView:
         """Current state of an upload."""
         return self.view(self._get(upload_id))
@@ -165,9 +224,15 @@ class UploadService:
         if status.get('status') != 'done':
             code = str((status.get('error') or {}).get('code') or 'internal')
             return self._fail(upload, code, str((status.get('error') or {}).get('message') or ''))
+        self._accept_read(upload, status)
+        return self.view(upload)
+
+    def _accept_read(self, upload: Upload, status: dict[str, Any]) -> None:
+        """Check R's data.json against its checksum and keep the summary."""
         text = self.storage.read_bytes(upload.data_key)
         if text is None or hashlib.sha256(text).hexdigest() != status.get('sha256'):
-            return self._fail(upload, 'result_checksum_mismatch')
+            self._fail(upload, 'result_checksum_mismatch')
+            return
         upload.status = Upload.Status.READY
         upload.error_code = ''
         upload.n_rows = int(status['n_rows'])
@@ -191,7 +256,6 @@ class UploadService:
                 'read_at',
             ],
         )
-        return self.view(upload)
 
     def save_edits(self, upload_id: uuid.UUID, edits: dict[str, Any]) -> UploadView:
         """Store the user's edits and have R apply them (edited table + CSV/XLSX exports)."""

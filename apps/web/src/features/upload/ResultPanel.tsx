@@ -21,10 +21,11 @@ interface Props {
     filename: string,
     onWaking: () => void,
   ) => Promise<void>
+  refresh: (id: string, onWaking: () => void) => Promise<Ready>
 }
 
 /** File bar, notes, preview table, editor and downloads for a ready upload. */
-export function ResultPanel({ ready, save, download }: Props) {
+export function ResultPanel({ ready, save, download, refresh }: Props) {
   const { t, i18n } = useTranslation()
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 4 })
   const [editing, setEditing] = useState(false)
@@ -41,6 +42,30 @@ export function ResultPanel({ ready, save, download }: Props) {
   const textCols = official.columns.filter((c) => c.type === 'text')
   const counts = summarize(edits.ops)
   const base = upload.filename.replace(/\.[^.]+$/, '')
+  const [re, setRe] = useState<{
+    busy: boolean
+    waking: boolean
+    code?: string
+    before?: number
+    after?: number
+  }>({ busy: false, waking: false })
+  const provider = upload.source_url.includes('docs.google.com')
+    ? t('upload.provGs')
+    : t('upload.provMs')
+
+  const onRefresh = async () => {
+    const before = official.n_rows
+    setSaved(false)
+    setRe({ busy: true, waking: false })
+    try {
+      const next = await refresh(upload.upload_id, () => {
+        setRe({ busy: true, waking: true })
+      })
+      setRe({ busy: false, waking: false, before, after: next.official.n_rows })
+    } catch (err) {
+      setRe({ busy: false, waking: false, code: errorOf(err).code })
+    }
+  }
 
   const onDownload = async (format: 'csv' | 'xlsx') => {
     setDl({ busy: true, waking: false })
@@ -60,6 +85,31 @@ export function ResultPanel({ ready, save, download }: Props) {
         <div className="alert ok" role="status">
           <span className="ico">✓</span>
           <div>{t('upload.savedNote')}</div>
+        </div>
+      )}
+      {re.busy && (
+        <div className="alert info" role="status">
+          <span className="ico">⏳</span>
+          <div>{re.waking ? t('run.waking') : t('upload.refreshing')}</div>
+        </div>
+      )}
+      {re.after !== undefined && (
+        <div className="alert ok" role="status">
+          <span className="ico">✓</span>
+          <div>
+            {t('upload.refreshed', { before: re.before ?? 0, after: re.after })}
+            {edits.ops.length > 0 && <> {t('upload.refreshedEdits')}</>}
+          </div>
+        </div>
+      )}
+      {re.code && (
+        <div className="alert err" role="alert">
+          <span className="ico">⛔</span>
+          <div>
+            <b>{t('upload.linkErrT')}</b>
+            <br />
+            {t(`uploadErr.${re.code}`, { defaultValue: t('uploadErr.unknown', { code: re.code }) })}
+          </div>
         </div>
       )}
       {textCols.length > 0 && (
@@ -120,9 +170,27 @@ export function ResultPanel({ ready, save, download }: Props) {
         table={official}
         edits={edits}
         extra={
-          edits.ops.length > 0 ? (
-            <span className="badge blue">{t('edit.summary', counts)}</span>
-          ) : undefined
+          <>
+            {edits.ops.length > 0 && (
+              <span className="badge blue">{t('edit.summary', counts)}</span>
+            )}
+            {upload.source_url && (
+              <>
+                <span className="badge blue" title={upload.source_url}>
+                  {t('upload.src', { p: provider })}
+                </span>
+                <span className="spacer" />
+                <button
+                  type="button"
+                  className="btn sm"
+                  disabled={re.busy}
+                  onClick={() => void onRefresh()}
+                >
+                  {t('upload.relink')}
+                </button>
+              </>
+            )}
+          </>
         }
       />
       <div className="row wrap">

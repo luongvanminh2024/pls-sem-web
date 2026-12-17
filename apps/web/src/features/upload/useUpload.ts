@@ -11,8 +11,10 @@ import {
   fetchDataTable,
   getUpload,
   putFile,
+  refreshUpload,
   saveEdits,
   startUpload,
+  uploadFromLink,
   wakeEngine,
   type DataTable,
   type Edits,
@@ -35,7 +37,7 @@ export type UploadState =
   | {
       phase: 'working'
       filename: string
-      step: 'sending' | 'reading' | 'opening'
+      step: 'sending' | 'reading' | 'opening' | 'fetching'
       waking: boolean
       /** Browser preview (csv/xlsx only), shown until R's reading arrives. */
       preview: DataTable | null
@@ -162,6 +164,46 @@ export function useUpload(openId?: string) {
     }
   }, [])
 
+  /** 1.9-1.10: Django fetches a shared sheet, then R reads it like an uploaded file. */
+  const fromLink = useCallback(async (url: string) => {
+    const runId = ++run.current
+    const live = () => runId === run.current
+    const patch = (step: 'fetching' | 'reading', waking = false) => {
+      if (live()) setState({ phase: 'working', filename: '', step, waking, preview: null })
+    }
+    try {
+      patch('fetching')
+      wakeEngine().catch(() => undefined)
+      const started = await uploadFromLink(url)
+      patch('reading')
+      const upload = await whileWaking(
+        () => completeUpload(started.upload_id),
+        () => {
+          patch('reading', true)
+        },
+      )
+      if (upload.status !== 'ready') {
+        if (live()) setState({ phase: 'error', code: upload.error_code || 'unknown', params: {} })
+        return
+      }
+      const ready = await loadReady(upload, false)
+      if (live()) {
+        rememberId(upload.upload_id)
+        setState(ready)
+      }
+    } catch (err) {
+      if (live()) setState({ phase: 'error', ...errorOf(err) })
+    }
+  }, [])
+
+  /** 1.11: fetch new answers from the link; throws for the panel to show. */
+  const refresh = useCallback(async (id: string, onWaking: () => void) => {
+    const upload = await whileWaking(() => refreshUpload(id), onWaking)
+    const ready = await loadReady(upload, false)
+    setState(ready)
+    return ready
+  }, [])
+
   /** Saves edits through R; throws ApiError/NetworkError for the editor to show. */
   const save = useCallback(async (id: string, edits: Edits, onWaking: () => void) => {
     const upload = await whileWaking(() => saveEdits(id, edits), onWaking)
@@ -180,5 +222,5 @@ export function useUpload(openId?: string) {
     [save],
   )
 
-  return { state, send, save, download }
+  return { state, send, fromLink, refresh, save, download }
 }

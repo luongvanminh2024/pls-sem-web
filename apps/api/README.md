@@ -46,6 +46,8 @@ Manual check: `python manage.py shell < devtools/try_job_state.py` (prints PASS/
 | `POST /api/v1/uploads/{id}/complete` | R reads the file (`/v1/read-data`), writes `uploads/{id}/data.json`; answer has rows, columns and `data_url` |
 | `GET /api/v1/uploads/{id}` | Same summary with a fresh `data_url` |
 | `PUT /api/v1/uploads/{id}/edits` `{ops, hidden}` | Stores the edits (set, delete_rows, add_row, delete_cols); R applies them to data.json, recomputes column means, writes `prepared.json`, `export.csv`, `export.xlsx`; answer has `prepared_url`, `csv_url`, `xlsx_url` |
+| `POST /api/v1/uploads/from-link` `{url}` | Django fetches a shared Google Sheet (CSV export) or OneDrive/SharePoint Excel (download=1 / shares API) into storage; then call `/complete`. Only https on Google/Microsoft hosts, every redirect checked, size capped (`core/adapters/public_links.py`) |
+| `POST /api/v1/uploads/{id}/refresh` | Fetches the link again (new answers), R reads it, saved edits are applied again (row ids keep hand-fixed cells) |
 | `POST /api/v1/engine/wake` | Pings R's `/health` so a sleeping free host starts waking; the upload screen calls it on open |
 
 Errors carry a code (`unsupported_format`, `file_too_large`, `file_empty`, `file_unreadable`,

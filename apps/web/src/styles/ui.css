@@ -479,3 +479,32 @@ table.data .pick {
     flex: 1 1 auto;
   }
 }
+
+/* ---- D1 1.9-1.11: "From a link" card ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+}
+
+.card-pad {
+  padding: 20px 22px;
+}
+
+.link-import h3 {
+  margin: 0;
+}
+
+.link-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.link-how {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.err-text {
+  color: var(--error);
+}
