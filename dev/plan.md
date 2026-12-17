@@ -22,7 +22,7 @@
 | 7 | Mẫu thiết kế | **Kiểu "cắm thêm phương pháp" dựng từ đầu** (mục 7) | IPMA, NCA, CB-SEM… thêm vào không sửa code cũ |
 | 8 | Kho code | **Một kho duy nhất (monorepo)** ngay trong thư mục dự án | Định dạng chung dùng chung, một commit sửa được cả 3 phần |
 | 9 | Ngôn ngữ comment | **Tiếng Anh** cho comment, docstring, lời commit. Tên biến/hàm tiếng Anh. Chữ trên giao diện vẫn ở `vi.json`/`en.json`; tài liệu kế hoạch viết tiếng Việt | Sẵn sàng mở mã nguồn cho quốc tế |
-| 10 | Kiểm thử | *(sửa 16-12-2026)* **Trong lúc code: chưa viết unit test**; kiểm tra bằng tay theo cột "Kiểm tra" của từng bước. GitHub Actions chỉ chạy lint, kiểm tra kiểu và dựng thử (build) mỗi lần đẩy lên `main`. **⏰ Tới bước PR (D0.18): nhắc người dùng viết unit test** cho phần đã làm và chuyển sang A2 (nhánh riêng + PR + chỉ gộp khi xanh) | Code nhanh lúc đầu, an toàn về sau |
+| 10 | Kiểm thử | *(sửa 16-12-2026)* **Trong lúc code: chưa viết unit test**; kiểm tra bằng tay theo cột "Kiểm tra" của từng bước. GitHub Actions chỉ chạy lint, kiểm tra kiểu và dựng thử (build) mỗi lần đẩy lên `main`. **Ngoại lệ (17-12-2026): số vàng R** (`apps/r-engine/tests/golden-mobi.R`, 9 hệ số mobi + R² so với seminr) chạy trong CI ngay từ bây giờ. **⏰ D0.18 dời xuống cuối kế hoạch (sau D8, ngay trước khi chạy thật): nhắc người dùng viết unit test** cho phần đã làm và chuyển sang A2 (nhánh riêng + PR + chỉ gộp khi xanh) | Code nhanh lúc đầu, an toàn về sau |
 | 10b | Commit và push | *(16-12-2026)* Claude code xong **một tính năng đủ lớn** thì dừng, **commit và push lên GitHub** (`luongvanminh2024/pls-sem-web`) với lời commit **tiếng Anh** nói rõ đã xong tính năng gì, rồi **cập nhật `memory.md`** (gốc và `dev/`). Không code hết rồi mới push. Chi tiết mục 10a | Dễ theo dõi, dễ quay lại bản cũ khi có vấn đề |
 | 11 | Môi trường | **Ba môi trường**: máy bạn (không cần Supabase), thử nghiệm trên mạng, chính thức | Chứng minh độc lập khỏi Supabase ngay từ đầu |
 | 12 | Theo dõi lỗi | **Sentry** (gói miễn phí) cho Django (và tuỳ chọn cho giao diện). **Lỗi của R**: R giữ lỗi trong trạng thái phiếu; Django hỏi R, thấy lỗi thì ghi bảng `app_errors` và trả thông báo dễ hiểu. **Trình duyệt không bao giờ được ghi lỗi vào CSDL** (dễ bị giả mạo, spam, mất khi đóng tab) | Vercel Hobby chỉ giữ nhật ký 1 giờ |
@@ -178,7 +178,7 @@ R/
    │  ├─ pls.R, bootstrap.R, mediation.R, moderation.R, hoc.R, predict.R, mga.R
    │  └─ codegen.R  # sinh code R cho người dùng (4.3, 4.4)
    └─ (sau) ipma/, nca/, ann/, fsqca/, cbsem/, bayes/, masem/, anova/
-tests/testthat/     # golden numbers for mobi (written from D0.18)
+tests/golden-mobi.R # golden numbers for mobi, base R, runs in CI (since 17-12-2026)
 ```
 - **Cấu hình qua `.env`:** `R_WORKERS` (Render = 1, Vercel = 1, host riêng = số nhân − 1), `SEMINR_CORES` (Render = 1 để không tràn 512 MB), `BOOT_MAX`, `JOB_TIMEOUT_S` (Vercel ≤ 290), `PROGRESS_EVERY_PCT`, `BENCH_ENABLED`, `HMAC_SECRET`. Không có khoá nào khác. (`R_RESULT_TTL_MIN` bỏ vì R không giữ kết quả.)
 - **Phía Django:** `R_BACKEND=vercel|render|fallback`, `R_VERCEL_URL`, `R_RENDER_URL`.
@@ -286,12 +286,12 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
   - `feat(r-engine): run PLS on mobi sample via /v1/jobs with HMAC (D0.6–D0.7)`
   - Thân commit liệt kê ngắn các thay đổi chính và mã bước D.
 - **Sau mỗi lần push:** cập nhật `dev/memory.md` (đang tới bước nào, commit nào) và dòng Dev trong `memory.md` gốc, commit cùng lần đó hoặc ngay sau đó.
-- **Cho tới D0.18:** đẩy thẳng lên `main` (A1). Sau D0.18 nếu người dùng đồng ý A2 thì mỗi tính năng là một nhánh `feat/...` + PR.
+- **Cho tới D0.18** *(dời xuống cuối kế hoạch ngày 17-12-2026, sau D8, trước khi chạy thật)*: đẩy thẳng lên `main` (A1). Bản test trên Vercel (`plsweb-api-test`, `plsweb-web-test`) theo `main` và tự cập nhật. Sau D0.18 nếu người dùng đồng ý A2 thì mỗi tính năng là một nhánh `feat/...` + PR; khi đó bản thật theo `main`, bản test theo nhánh thử.
 - Không commit `.env` hay bất kỳ khoá nào (luật 3 của `CLAUDE.md`).
 
 ## 11. Kiểm thử và CI
 
-> *(Sửa 16-12-2026 theo yêu cầu người dùng)* **Trong lúc code chưa viết unit test.** Bảng dưới là kế hoạch kiểm thử sẽ làm **từ bước D0.18 (bắt đầu dùng PR)**; tới đó Claude phải nhắc người dùng. Trước đó, mỗi bước được kiểm tra bằng tay theo cột "Kiểm tra", riêng số liệu thống kê thì so tay với seminr chạy trực tiếp trong RStudio.
+> *(Sửa 16-12-2026 theo yêu cầu người dùng)* **Trong lúc code chưa viết unit test.** Bảng dưới là kế hoạch kiểm thử sẽ làm **từ bước D0.18 (bắt đầu dùng PR; dời xuống cuối kế hoạch ngày 17-12-2026, sau D8)**; tới đó Claude phải nhắc người dùng. **Ngoại lệ làm sớm:** số vàng của R (sai số liệu là lỗi khó thấy nhất): `apps/r-engine/tests/golden-mobi.R` chạy trong CI từ 17-12-2026; mỗi phân tích R mới ở D3 thêm số vàng vào đây. Trước đó, mỗi bước được kiểm tra bằng tay theo cột "Kiểm tra", riêng số liệu thống kê thì so tay với seminr chạy trực tiếp trong RStudio.
 
 | Lớp | Công cụ | Kiểm tra gì |
 |---|---|---|
@@ -302,7 +302,8 @@ tests/testthat/     # golden numbers for mobi (written from D0.18)
 | Toàn luồng | Playwright (từ giai đoạn 2) | Tải `mobi` → vẽ → Chạy → thấy kết quả; cả cỡ điện thoại |
 
 - **Bây giờ:** `.github/workflows/ci.yml` chạy **lint + kiểm tra kiểu + dựng thử** cho 3 phần mỗi lần đẩy lên `main`, báo xanh/đỏ (chưa có unit test).
-- **⏰ Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel):** nhắc người dùng (1) viết unit test theo bảng trên cho phần đã làm, ưu tiên số vàng R và quyền "ai xem được gì"; (2) chuyển A2: làm trên nhánh `feat/...`, mở PR, bật bảo vệ nhánh `main` yêu cầu CI xanh. Từ đó mỗi PR phải kèm unit test.
+- **Ngay bây giờ (từ 17-12-2026):** CI chạy thêm số vàng R (`tests/golden-mobi.R`).
+- **⏰ Bước D0.18 (dời xuống cuối kế hoạch: sau D8, ngay trước khi chạy thật):** nhắc người dùng (1) viết unit test theo bảng trên cho phần đã làm, ưu tiên số vàng R và quyền "ai xem được gì"; (2) chuyển A2: làm trên nhánh `feat/...`, mở PR, bật bảo vệ nhánh `main` yêu cầu CI xanh. Từ đó mỗi PR phải kèm unit test.
 
 ---
 
@@ -367,7 +368,7 @@ Lỗi được bắt ở **ba lớp**, nên không lỗi nào âm thầm biến 
 
 ## 14. Thứ tự làm: các bước nhỏ, bước nào cũng kiểm tra được
 
-> Mỗi bước có cột **Kiểm tra** (bạn tự làm bằng tay). Chưa viết unit test cho tới D0.18. Điểm dừng để commit + push ghi ở cuối bảng D0 (mục 10a); sau mỗi lần push thì cập nhật `memory.md`. Mã bước bắt đầu bằng **D** để không lẫn với mã ở `docs/plan.md`.
+> Mỗi bước có cột **Kiểm tra** (bạn tự làm bằng tay). Chưa viết unit test cho tới D0.18 (dời xuống cuối kế hoạch), trừ số vàng R chạy trong CI. Điểm dừng để commit + push ghi ở cuối bảng D0 (mục 10a); sau mỗi lần push thì cập nhật `memory.md`. Mã bước bắt đầu bằng **D** để không lẫn với mã ở `docs/plan.md`.
 
 ### Giai đoạn D0: Dựng nền móng (thay cho giai đoạn 0 trong `docs/plan.md`)
 
@@ -393,7 +394,7 @@ Lỗi được bắt ở **ba lớp**, nên không lỗi nào âm thầm biến 
 | D0.15 | Môi trường **thử nghiệm**: dự án Supabase `test` (RLS chặn hết), adapter `SupabaseJwtVerifier` + Storage S3 của Supabase; R lên Render Free (và Vercel nếu D0.7b đạt); giao diện + Django lên Vercel; Sentry cho Django | Mở link Vercel trên điện thoại, bấm "Chạy mẫu mobi" ra đúng hệ số; gọi thẳng API Supabase bằng khoá công khai thì bị chặn; key chỉ nằm trong cài đặt Vercel/Render |
 | D0.16 | Vercel Cron mỗi ngày: đánh thức CSDL, quét phiếu bị bỏ rơi (đọc `progress.json` lần cuối rồi ghi nhận kết quả hoặc đánh dấu lỗi) | Hôm sau thấy dòng nhật ký cron (mức `info`) trong `app_errors`; một phiếu cố tình bỏ dở hôm trước đã được đánh dấu xong hoặc lỗi |
 | D0.17 | **Đo thật trên Render**: bootstrap 2000 và 5000 lần, n ≈ 350, ~25 biến quan sát; đo thời gian và bộ nhớ; chốt giới hạn mặc định cho Render | Bảng số đo ghi vào `dev/memory.md`; không lần nào tràn bộ nhớ |
-| D0.18 | **⏰ Nhắc người dùng: (1) viết unit test** cho phần đã làm (mục 11), **(2) chuyển sang A2** (nhánh riêng + PR + bảo vệ `main`). Đồng ý thì viết test, bật bảo vệ nhánh | Người dùng trả lời; nếu đồng ý: CI chạy cả unit test; đẩy thẳng lên `main` bị chặn, PR chỉ gộp được khi CI xanh |
+| D0.18 | *(17-12-2026: dời xuống cuối kế hoạch, làm sau D8 ngay trước khi chạy thật; xem dòng "Trước khi chạy thật" dưới bảng D1–D8)* **⏰ Nhắc người dùng: (1) viết unit test** cho phần đã làm (mục 11), **(2) chuyển sang A2** (nhánh riêng + PR + bảo vệ `main`). Đồng ý thì viết test, bật bảo vệ nhánh | Người dùng trả lời; nếu đồng ý: CI chạy cả unit test; đẩy thẳng lên `main` bị chặn, PR chỉ gộp được khi CI xanh |
 
 **Điểm push gợi ý trong D0** (mỗi điểm một commit + push + cập nhật `memory.md`):
 1. D0.1 khung monorepo · 2. D0.2–D0.3 khung giao diện + VI/EN · 3. D0.4 schema chung · 4. D0.5–D0.7 dịch vụ R (health, PLS mobi, phiếu việc không giữ trạng thái) · 4b. D0.7b số đo R trên Vercel · 5. D0.8 khung Django · 6. D0.9 docker-compose · 7. D0.10–D0.11 bảng + máy trạng thái + adapter (+ D0.11b `FallbackRClient` nếu Vercel đạt) · 8. D0.12–D0.12b nối trọn vòng + diễn tập lỗi mạng · 9. D0.13 sinh kiểu TypeScript · 10. D0.14 GitHub Actions · 11. D0.15–D0.16 lên môi trường thử nghiệm + cron · 12. D0.17 số đo Render (chỉ cập nhật tài liệu).
@@ -407,13 +408,14 @@ Thứ tự và phần "Kiểm tra" giữ nguyên như `docs/plan.md`. Dưới đ
 | Giai đoạn | Bước trong `docs/plan.md` | Ghi chú kỹ thuật |
 |---|---|---|
 | D1 Tải dữ liệu | 1.1–1.11 (1.8 sau 3.1) | Tải file qua link có hạn (2.2), R đọc xlsx/csv/sav (`/v1/read-data`); sửa dữ liệu bằng Command (hoàn tác); "Từ link" do R tải (R trước). Kiểm tra: 3 định dạng ra cùng số dòng/cột; ô trống điền trung bình đúng |
-| D2 Vẽ mô hình | 2.1–2.13, 2.8 | React Flow với node/edge tuỳ biến theo khoá sơ đồ 🔒 trong `design/design.md`; trạng thái ở Zustand; mọi thao tác là Command; tự lưu bản nháp vào trình duyệt (mục 12a); code R sinh ở **giao diện** cho thẻ "Code R" (xem trước) và ở **R** (`codegen.R`) cho file xuất, đối chiếu hai bản giống nhau (unit test từ D0.18). Playwright bắt đầu sau D0.18 |
-| D3 Phân tích | 3.1–3.9 | Mỗi phân tích là một phần trong gói cắm `pls` (R) + thẻ kết quả (giao diện) theo `result.schema.json`. Mỗi bước so tay với seminr (từ D0.18 trở đi thì thêm số vàng `testthat`). Bootstrap dùng phiếu việc + tiến độ thật |
+| D2 Vẽ mô hình | 2.1–2.13, 2.8 | React Flow với node/edge tuỳ biến theo khoá sơ đồ 🔒 trong `design/design.md`; trạng thái ở Zustand; mọi thao tác là Command; tự lưu bản nháp vào trình duyệt (mục 12a); code R sinh ở **giao diện** cho thẻ "Code R" (xem trước) và ở **R** (`codegen.R`) cho file xuất, đối chiếu hai bản giống nhau (unit test ở D0.18 cuối kế hoạch). Playwright bắt đầu sau D0.18 |
+| D3 Phân tích | 3.1–3.9 | Mỗi phân tích là một phần trong gói cắm `pls` (R) + thẻ kết quả (giao diện) theo `result.schema.json`. Mỗi bước so tay với seminr và **thêm số vàng vào `apps/r-engine/tests/`** (chạy trong CI, ngoại lệ làm sớm). Bootstrap dùng phiếu việc + tiến độ thật |
 | D4 Xuất kết quả | 4.1–4.6 | Excel/Word APA làm ở **R** (`openxlsx`, `officer`) theo luật R trước; PNG/SVG sơ đồ làm ở giao diện |
-| D5 Lưu, chia sẻ | 5.1–5.4 | Bảng do Django migrations tạo (không tạo tay trong Supabase); `share_code` ngẫu nhiên dài; quyền kiểm tra ở Service (unit test từ D0.18) |
+| D5 Lưu, chia sẻ | 5.1–5.4 | Bảng do Django migrations tạo (không tạo tay trong Supabase); `share_code` ngẫu nhiên dài; quyền kiểm tra ở Service (unit test ở D0.18 cuối kế hoạch) |
 | D6 Admin, tài khoản | 6.1–6.20 | Đăng nhập qua port `AuthClient` (giao diện) và `AuthVerifier`/`AuthAdmin` (Django); kiểm tra A không đọc được mô hình riêng tư của B qua API **và** gọi thẳng Supabase; A4 hiện thêm `app_errors` |
 | D7 Chống quá tải | 7.1–7.2 | Giới hạn ở tầng Service, đọc `app_settings`; giới hạn bootstrap theo máy R (Render: mặc định 2000, tối đa 5000 kèm cảnh báo) |
 | D8 Đưa R lên mạng chính thức | 8.1–8.3 | 8.1 đã chốt: Render (thử nghiệm) → **host riêng** (chính thức). 8.2: dựng `docker-compose.host.yml` cho R trên host riêng (Caddy HTTPS), đổi `R_BASE_URL`. 8.3: chạy lại số vàng trên host |
+| **Trước khi chạy thật** | D0.18 (dời từ D0) | **⏰ Dừng, nhắc người dùng:** (1) viết unit test theo mục 11 cho phần đã làm; (2) chuyển A2 (nhánh `feat/...`, PR, bảo vệ `main`, CI xanh mới gộp); (3) tạo bộ chạy thật riêng (`plsweb-api`, `plsweb-web`, Supabase thật, khoá riêng) theo `main`, bộ test chuyển sang nhánh thử. Kiểm tra: CI chạy cả unit test; đẩy thẳng lên `main` bị chặn |
 
 ### Sau D8
 Chức năng tương lai (`docs/plan.md` mục 7): mỗi phương pháp là một gói cắm mới ở 3 nơi; thứ tự chốt khi tới lúc.

@@ -90,7 +90,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=api
 
   r-engine:
-    name: r-engine (lintr, image, health)
+    name: r-engine (lintr, image, golden numbers, health)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -110,6 +110,12 @@ jobs:
           docker run --rm --user root --entrypoint Rscript -v "$PWD:/src" -w /src plsweb-r-engine:ci \
             scripts/lint.R 2>&1 | tee /tmp/out.log \
             || { tail -n 25 /tmp/out.log | sed 's/^/::error::/'; exit 1; }
+      - name: Golden numbers (mobi)
+        # The engine's numbers must match the reviewed values and a plain seminr run.
+        run: |
+          docker run --rm --entrypoint Rscript -v "$PWD:/repo" -w /repo/apps/r-engine plsweb-r-engine:ci \
+            tests/golden-mobi.R 2>&1 | tee /tmp/out.log \
+            || { grep -E 'FAIL|failed|Error' /tmp/out.log | tail -n 25 | sed 's/^/::error::/'; exit 1; }
       - name: Engine starts and answers /health
         run: |
           secret="$(openssl rand -hex 32)"
