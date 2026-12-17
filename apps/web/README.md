@@ -29,3 +29,10 @@ The types of every `/api` call come from Django's OpenAPI document, never writte
 
 Commit `openapi.json` and `schema.gen.ts` together with the API change; CI runs `api:check`.
 `openapi-typescript` asks for TypeScript 5 as a peer; `overrides` in `package.json` lets it use our TypeScript 6.
+
+## Deploying
+
+Vercel project `plsweb-web-test` is connected to GitHub (root directory `apps/web`, files outside
+it included so `packages/i18n` is found). Every push to `main` deploys, unless
+`scripts/vercel-ignore.sh` finds no change under `apps/web` or `packages/i18n`.
+`vercel.json` sends `/api/*` to the Django project.

@@ -63,8 +63,11 @@ settles jobs unfinished for over an hour (R's last status from progress.json, ot
 
 ## Deploying (D0.15)
 
-- Vercel detects Django from `manage.py` (root directory `apps/api`), uses `config.wsgi`,
-  installs `requirements.txt`, Python from `.python-version`. `vercel.json` sets 300 s and the cron.
+- Vercel project `plsweb-api-test` is connected to GitHub (root directory `apps/api`): every push
+  to `main` deploys, unless `scripts/vercel-ignore.sh` finds no change under `apps/api`.
+- `vercel.json` sets `"framework": "django"` and the daily cron. Vercel reads `manage.py`, uses
+  `config.wsgi`, installs `requirements.txt` and takes Python from `.python-version`.
+  `.vercelignore` leaves out `pyproject.toml`, otherwise Vercel skips `requirements.txt`.
 - After `migrate` on Supabase run `python manage.py lock_public_tables` (RLS on, no policies,
   API roles revoked), so the publishable key cannot read or write any table.
 
