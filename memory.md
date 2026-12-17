@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 18:24:49 (giờ Việt Nam, UTC+07:00) (D1 đã chốt; **D2 Vẽ mô hình đã code xong hết 2.1–2.13**, commit cuối 6bc903c; **đang chờ người dùng kiểm tra D2** trước khi sang D3).
+> Cập nhật lần cuối: 17-12-2026 19:25:33 (giờ Việt Nam, UTC+07:00) (D1 đã chốt; **D2 Vẽ mô hình code xong 2.1–2.13 và đã sửa theo góp ý đầu tiên của người dùng** (gợi ý tên biến ẩn, icon, hộp Chỉnh sửa dữ liệu, giao diện Jade + phông của prototype), commit cuối 042f4ef; **đang chờ người dùng kiểm tra lại D2** trước khi sang D3).
 
 ## Đang ở đâu
 
