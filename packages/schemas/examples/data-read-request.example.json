@@ -1,0 +1,11 @@
+{
+  "message": "read_data_request",
+  "request_id": "6f1c2a3b-4d5e-4f60-8a9b-0c1d2e3f4a5b",
+  "input": {
+    "url": "https://storage.example.com/plsweb/uploads/6f1c2a3b-4d5e-4f60-8a9b-0c1d2e3f4a5b/original.xlsx?X-Amz-Signature=abc",
+    "file_format": "xlsx"
+  },
+  "output": {
+    "data_url": "https://storage.example.com/plsweb/uploads/6f1c2a3b-4d5e-4f60-8a9b-0c1d2e3f4a5b/data.json?X-Amz-Signature=def"
+  }
+}

@@ -30,6 +30,9 @@ from core.ports import (
 
 logger = logging.getLogger(__name__)
 
+# Reading a file takes seconds; this only bounds a stuck call (Vercel allows 300 s in total).
+READ_DATA_TIMEOUT_S = 120
+
 
 def sign(secret: str, ts: str, method: str, path: str, body: bytes) -> str:
     """Hex HMAC-SHA256 signature shared with the R engine."""
@@ -165,6 +168,11 @@ class HttpRClient(ComputeClient):
         if on_attempt:
             on_attempt(self.name)
         return self.post('/v1/run', job_request, self.run_timeout_s)
+
+    def read_data(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Check the engine is up, then have it read one uploaded file (a few seconds)."""
+        self._ensure_reachable()
+        return self.post('/v1/read-data', request, READ_DATA_TIMEOUT_S)
 
 
 def _error_code(err: urllib.error.HTTPError) -> str:

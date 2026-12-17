@@ -105,6 +105,11 @@ class ComputeClient(ABC):
         so the caller can record where it runs (jobs.backend).
         """
 
+    def read_data(self, request: dict[str, Any]) -> dict[str, Any]:
+        """POST /v1/read-data (data.schema.json) and return the read_data_status."""
+        msg = f'{self.name} cannot read data files'
+        raise ComputeUnavailableError(msg)
+
     @abstractmethod
     def health(self) -> bool:
         """Return True when the engine answers /health."""

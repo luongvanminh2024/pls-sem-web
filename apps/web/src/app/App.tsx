@@ -1,21 +1,33 @@
-// Root component: a minimal top bar with the language switcher and the home greeting.
+// Root component: top bar with the language switcher, then the screen named in the address bar.
 import { useTranslation } from 'react-i18next'
 import { MobiDemo } from '../features/mobi-demo/MobiDemo'
+import { UploadScreen } from '../features/upload/UploadScreen'
 import { LanguageSwitcher } from '../shared/ui/LanguageSwitcher'
+import { useRoute } from './route'
 
-/** Application shell; routing and the full layout arrive in later steps. */
+/** Application shell. */
 export function App() {
   const { t } = useTranslation()
+  const route = useRoute()
   return (
     <>
       <header className="topbar">
-        <span className="brand">{t('app.name')}</span>
+        <a className="brand" href="#home">
+          {t('app.name')}
+        </a>
         <LanguageSwitcher />
       </header>
-      <main className="home">
-        <h1>{t('home.hello')}</h1>
-        <MobiDemo />
-      </main>
+      {route === 'upload' ? (
+        <UploadScreen />
+      ) : (
+        <main className="home">
+          <h1>{t('home.hello')}</h1>
+          <a className="btn primary lg" href="#upload">
+            {t('home.new')}
+          </a>
+          <MobiDemo />
+        </main>
+      )}
     </>
   )
 }

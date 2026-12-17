@@ -1,0 +1,36 @@
+{
+  "message": "data_table",
+  "n_rows": 3,
+  "n_cols": 3,
+  "columns": [
+    {
+      "name": "IMAG1",
+      "type": "numeric"
+    },
+    {
+      "name": "IMAG2",
+      "type": "numeric"
+    },
+    {
+      "name": "Email",
+      "type": "text"
+    }
+  ],
+  "values": [
+    [
+      7,
+      5,
+      null
+    ],
+    [
+      8,
+      6,
+      9
+    ],
+    [
+      "a@x.vn",
+      "b@x.vn",
+      null
+    ]
+  ]
+}

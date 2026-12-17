@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "ColumnOut": {
+        "description": "One column of the table R read.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "numeric",
+              "text"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "ColumnOut",
+        "type": "object"
+      },
       "HealthOut": {
         "description": "Health report.",
         "properties": {
@@ -115,6 +138,120 @@
           "url"
         ],
         "title": "ResultLinkOut",
+        "type": "object"
+      },
+      "UploadOut": {
+        "description": "An upload as the web app sees it.\n\n`put_url` (only right after starting): PUT the file there. `data_url` (only when ready):\nGET the whole table (data.schema.json, data_table).",
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "data_url": {
+            "title": "Data Url",
+            "type": "string"
+          },
+          "error_code": {
+            "title": "Error Code",
+            "type": "string"
+          },
+          "file_format": {
+            "enum": [
+              "csv",
+              "xlsx",
+              "sav"
+            ],
+            "title": "File Format",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "n_cols": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Cols"
+          },
+          "n_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Rows"
+          },
+          "put_url": {
+            "title": "Put Url",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "ready",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "upload_id": {
+            "format": "uuid",
+            "title": "Upload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "filename",
+          "file_format",
+          "size_bytes",
+          "status",
+          "error_code",
+          "n_rows",
+          "n_cols",
+          "columns",
+          "put_url",
+          "data_url"
+        ],
+        "title": "UploadOut",
+        "type": "object"
+      },
+      "UploadStartIn": {
+        "description": "The file the browser is about to send.",
+        "properties": {
+          "filename": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "size_bytes"
+        ],
+        "title": "UploadStartIn",
         "type": "object"
       }
     }
@@ -291,6 +428,107 @@
         "summary": "Run Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/uploads": {
+      "post": {
+        "description": "Check name and size, and return a short-lived link to send the file to.",
+        "operationId": "datasets_api_uploads_start_upload",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Start Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/v1/uploads/{upload_id}": {
+      "get": {
+        "description": "Current state, with a fresh link to the table once it is ready.",
+        "operationId": "datasets_api_uploads_get_upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/v1/uploads/{upload_id}/complete": {
+      "post": {
+        "description": "The file is in storage: R reads it; the answer carries the table summary.",
+        "operationId": "datasets_api_uploads_complete_upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Complete Upload",
+        "tags": [
+          "uploads"
         ]
       }
     }

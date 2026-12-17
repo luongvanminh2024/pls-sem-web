@@ -37,6 +37,19 @@ add the `runs` row and, for failures, the `app_errors` row.
 
 Manual check: `python manage.py shell < devtools/try_job_state.py` (prints PASS/FAIL).
 
+## Uploads API (D1 step 1.1, no login yet)
+
+| Call | Does |
+|---|---|
+| `POST /api/v1/uploads` `{filename, size_bytes}` | Checks .csv/.xlsx/.sav and the `max_file_mb` limit; returns `put_url` (10 min) |
+| browser `PUT put_url` | Sends the file straight to storage (Vercel takes at most 4.5 MB per request) |
+| `POST /api/v1/uploads/{id}/complete` | R reads the file (`/v1/read-data`), writes `uploads/{id}/data.json`; answer has rows, columns and `data_url` |
+| `GET /api/v1/uploads/{id}` | Same summary with a fresh `data_url` |
+
+Errors carry a code (`unsupported_format`, `file_too_large`, `file_empty`, `file_unreadable`,
+`r_not_responding`...) that the web app translates (`uploadErr.*`). Only the summary is stored
+in the `uploads` table; cell values stay in storage. Old uploads are not cleaned yet.
+
 ## Jobs API (D0.12, temporary: built-in `mobi` sample, no login)
 
 | Call | Does |

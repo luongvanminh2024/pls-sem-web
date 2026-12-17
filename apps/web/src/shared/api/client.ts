@@ -8,20 +8,25 @@ export class NetworkError extends Error {}
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  /** Values for the i18n placeholders of the error message (e.g. max_mb). */
+  readonly params: Record<string, unknown>
 
-  constructor(status: number, code: string) {
+  constructor(status: number, code: string, params: Record<string, unknown> = {}) {
     super(`HTTP ${String(status)} ${code}`)
     this.status = status
     this.code = code
+    this.params = params
   }
 }
 
-async function errorCode(res: Response): Promise<string> {
+async function apiError(res: Response): Promise<ApiError> {
   try {
-    const body = (await res.json()) as { error?: { code?: string } }
-    return body.error?.code ?? 'unknown'
+    const body = (await res.json()) as {
+      error?: { code?: string; params?: Record<string, unknown> }
+    }
+    return new ApiError(res.status, body.error?.code ?? 'unknown', body.error?.params ?? {})
   } catch {
-    return 'unknown'
+    return new ApiError(res.status, 'unknown')
   }
 }
 
@@ -36,7 +41,7 @@ export async function apiFetch<T>(
   } catch (err) {
     throw new NetworkError(err instanceof Error ? err.message : 'network error')
   }
-  if (!res.ok) throw new ApiError(res.status, await errorCode(res))
+  if (!res.ok) throw await apiError(res)
   return (await res.json()) as T
 }
 

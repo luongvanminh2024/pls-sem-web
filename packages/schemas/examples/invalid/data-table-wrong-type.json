@@ -1,0 +1,16 @@
+{
+  "message": "data_table",
+  "n_rows": 1,
+  "n_cols": 1,
+  "columns": [
+    {
+      "name": "A",
+      "type": "date"
+    }
+  ],
+  "values": [
+    [
+      1
+    ]
+  ]
+}

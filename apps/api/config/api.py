@@ -11,6 +11,7 @@ from core.api.cron import router as cron_router
 from core.api.errors import register_error_handlers
 from core.api.health import router as health_router
 from core.version import API_VERSION
+from datasets.api.uploads import router as uploads_router
 
 api = NinjaAPI(
     title='PLS-SEM (SemInR) Web API',
@@ -23,3 +24,4 @@ register_error_handlers(api)
 api.add_router('/', health_router)
 api.add_router('/v1/jobs', jobs_router)
 api.add_router('/v1/cron', cron_router)
+api.add_router('/v1/uploads', uploads_router)

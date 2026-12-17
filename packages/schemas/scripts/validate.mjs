@@ -3,7 +3,8 @@
 // Usage:
 //   node scripts/validate.mjs              -> all examples; files in examples/invalid/ must FAIL
 //   node scripts/validate.mjs a.plsweb ... -> only the given files (each must pass)
-// Schema is picked from the file name: *.plsweb -> model, result-* -> result, job-* -> job.
+// Schema is picked from the file name: *.plsweb -> model, result-* -> result, job-* -> job,
+// data-* -> data (read_data_request, read_data_status, data_table).
 import { readFileSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +16,7 @@ const i18nVi = JSON.parse(readFileSync(join(root, '..', 'i18n', 'vi.json'), 'utf
 
 const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, strictRequired: false })
 addFormats(ajv)
-for (const name of ['model', 'result', 'job']) {
+for (const name of ['model', 'result', 'job', 'data']) {
   ajv.addSchema(JSON.parse(readFileSync(join(root, `${name}.schema.json`), 'utf8')))
 }
 const BASE = 'https://github.com/luongvanminh2024/pls-sem-web/schemas/'
@@ -23,6 +24,7 @@ const validators = {
   model: ajv.getSchema(`${BASE}model.schema.json`),
   result: ajv.getSchema(`${BASE}result.schema.json`),
   job: ajv.getSchema(`${BASE}job.schema.json`),
+  data: ajv.getSchema(`${BASE}data.schema.json`),
 }
 
 /** Which schema a file follows, from its name. */
@@ -31,6 +33,7 @@ function kindOf(file) {
   if (name.endsWith('.plsweb')) return 'model'
   if (name.startsWith('result')) return 'result'
   if (name.startsWith('job')) return 'job'
+  if (name.startsWith('data')) return 'data'
   return null
 }
 
@@ -160,10 +163,21 @@ function resultProblems(doc) {
   return out
 }
 
+/** Sizes of a data_table must agree with its columns and values. */
+function dataTableProblems(doc) {
+  const out = []
+  if (doc.columns.length !== doc.n_cols) out.push(`/columns: ${doc.columns.length} columns but n_cols is ${doc.n_cols}`)
+  if (doc.values.length !== doc.n_cols) out.push(`/values: ${doc.values.length} columns but n_cols is ${doc.n_cols}`)
+  doc.values.forEach((col, j) => {
+    if (col.length !== doc.n_rows) out.push(`/values/${j}: ${col.length} values but n_rows is ${doc.n_rows}`)
+  })
+  return out
+}
+
 /** Validates one file; returns a list of problems (empty = valid). */
 function check(file) {
   const kind = kindOf(file)
-  if (!kind) return [`cannot tell which schema applies (name it *.plsweb, result-*.json or job-*.json)`]
+  if (!kind) return [`cannot tell which schema applies (name it *.plsweb, result-*.json, job-*.json or data-*.json)`]
   let doc
   try {
     doc = JSON.parse(readFileSync(file, 'utf8'))
@@ -177,9 +191,15 @@ function check(file) {
     if (!types.includes(doc?.message)) return [`/message: must be one of ${types.join(', ')}`]
     validate = ajv.getSchema(`${BASE}job.schema.json#/$defs/${doc.message}`)
   }
+  if (kind === 'data') {
+    const types = ['read_data_request', 'read_data_status', 'data_table']
+    if (!types.includes(doc?.message)) return [`/message: must be one of ${types.join(', ')}`]
+    validate = ajv.getSchema(`${BASE}data.schema.json#/$defs/${doc.message}`)
+  }
   if (!validate(doc)) return schemaErrors(validate)
   if (kind === 'model') return [...plswebProblems(doc), ...(doc.results ?? []).flatMap(resultProblems)]
   if (kind === 'result') return resultProblems(doc)
+  if (kind === 'data') return doc.message === 'data_table' ? dataTableProblems(doc) : []
   // job messages
   if (doc.message === 'job_request') return modelProblems(doc.model)
   return []

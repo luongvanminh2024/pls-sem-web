@@ -100,6 +100,38 @@ function(req, res) {
   )
 }
 
+#' Parse and minimally check a read_data_request (data.schema.json).
+parse_read_request <- function(req) {
+  body <- tryCatch(jsonlite::fromJSON(rawToChar(req$bodyRaw %||% raw(0)), simplifyVector = FALSE),
+    error = function(e) NULL
+  )
+  ok <- is.list(body) && identical(body$message, "read_data_request") &&
+    is.character(body$request_id) && grepl("^[0-9a-fA-F-]{36}$", body$request_id) &&
+    is.character(body$input$url) && is.character(body$input$file_format) &&
+    is.character(body$output$data_url)
+  if (ok) body else NULL
+}
+
+#' Read an uploaded data file (.csv, .xlsx, .sav): write the full table, answer with a summary.
+#' @post /v1/read-data
+#' @serializer unboxedJSON
+function(req, res) {
+  rd <- parse_read_request(req)
+  if (is.null(rd)) {
+    res$status <- 400L
+    return(list(error = list(code = "invalid_request")))
+  }
+  dispatch(rd$request_id, res,
+    expr_fn = function() {
+      mirai::mirai(read_data(rd, timeout_s), rd = rd, timeout_s = ENGINE_JOB_TIMEOUT_S)
+    },
+    on_failure = function(err) {
+      list(message = "read_data_status", request_id = rd$request_id, status = "error",
+        error = list(code = "internal", message = paste("Worker failed:", conditionMessage(err))))
+    }
+  )
+}
+
 #' Benchmark mobi PLS + bootstrap (only when BENCH_ENABLED=true).
 #' @post /v1/bench
 #' @serializer unboxedJSON

@@ -9,8 +9,10 @@ Encoding: UTF-8
 Imports:
     curl,
     digest,
+    haven,
     jsonlite,
     mirai,
     plumber,
     promises,
+    readxl,
     seminr

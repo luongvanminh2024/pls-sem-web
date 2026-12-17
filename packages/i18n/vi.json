@@ -632,5 +632,17 @@
   "demo.done": "Xong. Máy tính toán: {backend}",
   "demo.error": "Chạy không thành công (mã lỗi: {code}). Bấm Chạy lại.",
   "demo.failed": "Không tải được kết quả. Bấm Chạy lại.",
-  "net.offline": "Mất kết nối, đang thử lại…"
+  "net.offline": "Mất kết nối, đang thử lại…",
+  "upload.sending": "Đang gửi file {name}…",
+  "upload.reading": "Máy R đang đọc file {name}…",
+  "upload.textCols": "{n} cột không phải số",
+  "upload.previewFirst": "Đang xem {n} trên {total} dòng.",
+  "uploadErr.unsupported_format": "File này không phải .xlsx, .csv hay .sav. Hãy lưu lại ở một trong ba dạng đó rồi tải lên.",
+  "uploadErr.file_too_large": "File vượt giới hạn {max_mb} MB. Hãy bớt cột không dùng hoặc lưu sang CSV.",
+  "uploadErr.file_empty": "File không có dòng hoặc cột dữ liệu nào.",
+  "uploadErr.file_unreadable": "Không mở được file. Hãy kiểm tra file không bị hỏng và đúng định dạng.",
+  "uploadErr.r_not_responding": "Máy tính toán chưa sẵn sàng. Bạn thử lại sau ít phút.",
+  "uploadErr.network": "Mất kết nối mạng. Bạn kiểm tra mạng rồi thử lại.",
+  "uploadErr.upload_failed": "Không gửi được file lên kho lưu trữ. Bạn thử lại.",
+  "uploadErr.unknown": "Có lỗi không mong muốn (mã {code}). Bạn thử lại; nếu vẫn lỗi, hãy báo cho quản trị viên."
 }

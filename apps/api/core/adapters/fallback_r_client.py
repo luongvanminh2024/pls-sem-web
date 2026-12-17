@@ -56,6 +56,20 @@ class FallbackRClient(ComputeClient):
             )
             return self.secondary.run(job_request, on_attempt)
 
+    def read_data(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Read a file on the primary, or on the secondary when the primary cannot take it."""
+        try:
+            return self.primary.read_data(request)
+        except (ComputeUnavailableError, ComputeBusyError) as err:
+            logger.warning(
+                'read %s: %s failed (%s), sending to %s',
+                request.get('request_id'),
+                self.primary.name,
+                err,
+                self.secondary.name,
+            )
+            return self.secondary.read_data(request)
+
     def health(self) -> bool:
         """True when at least one engine answers."""
         return self.primary.health() or self.secondary.health()

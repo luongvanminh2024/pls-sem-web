@@ -47,22 +47,10 @@ read_input <- function(input) {
     }
     return(get(input$sample_name, envir = env))
   }
-  fmt <- input$file_format %||% ""
-  if (!identical(fmt, "csv")) {
-    plsweb_abort("unsupported_format", sprintf("File format '%s' is not supported yet", fmt), list(format = fmt))
-  }
-  path <- tempfile(fileext = ".csv")
+  path <- download_input(input$url, input$file_format %||% "")
   on.exit(unlink(path), add = TRUE)
-  tryCatch(
-    with_retry(function() {
-      h <- curl::new_handle(connecttimeout = IO_CONNECT_TIMEOUT_S, timeout = IO_TIMEOUT_S, failonerror = TRUE)
-      curl::curl_download(input$url, path, handle = h, quiet = TRUE)
-    }, "download"),
-    error = function(e) plsweb_abort("input_download_failed", conditionMessage(e))
-  )
   if (!is.null(input$sha256) && !identical(sha256_hex(readBin(path, "raw", file.size(path))), input$sha256)) {
     plsweb_abort("input_checksum_mismatch", "Downloaded file does not match the expected sha256")
   }
-  na <- c("", "NA", if (!is.null(input$missing_value)) as.character(input$missing_value))
-  utils::read.csv(path, check.names = FALSE, na.strings = na, encoding = "UTF-8")
+  read_table_file(path, input$file_format, input$missing_value)
 }

@@ -19,6 +19,17 @@ def error_body(code: str, message: str, params: dict[str, Any] | None = None) ->
     return {'error': {'code': code, 'message': message, 'params': params or {}}}
 
 
+class ApiProblemError(HttpError):
+    """An HTTP error with a stable `code` (and i18n params) the web app can translate."""
+
+    def __init__(
+        self, status: int, code: str, message: str = '', params: dict[str, Any] | None = None
+    ):
+        super().__init__(status, message or code)
+        self.code = code
+        self.params = params or {}
+
+
 def register_error_handlers(api: NinjaAPI) -> None:
     """Attach the shared error format to the Ninja API."""
 
@@ -34,6 +45,12 @@ def register_error_handlers(api: NinjaAPI) -> None:
     def on_auth(request: HttpRequest, exc: AuthenticationError) -> HttpResponse:
         return api.create_response(
             request, error_body('unauthorized', 'authentication required'), status=401
+        )
+
+    @api.exception_handler(ApiProblemError)
+    def on_problem(request: HttpRequest, exc: ApiProblemError) -> HttpResponse:
+        return api.create_response(
+            request, error_body(exc.code, str(exc), exc.params), status=exc.status_code
         )
 
     @api.exception_handler(HttpError)

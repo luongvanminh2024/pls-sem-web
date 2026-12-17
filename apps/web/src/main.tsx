@@ -2,6 +2,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './app/i18n'
+import './styles/ui.css'
 import './styles/global.css'
 import { App } from './app/App'
 

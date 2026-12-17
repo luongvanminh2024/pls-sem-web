@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/luongvanminh2024/pls-sem-web/schemas/data.schema.json",
+  "title": "Reading an uploaded data file, version 1",
+  "description": "Step D1 (1.1). Django sends a read_data_request to the R engine's POST /v1/read-data with a pre-signed download URL of the uploaded file and a pre-signed upload URL; R reads the file (.csv, .xlsx first sheet, .sav), writes the whole table there as a data_table and answers with a read_data_status (summary only, no cell values). The browser loads the data_table through a short-lived link from Django.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/read_data_request"
+    },
+    {
+      "$ref": "#/$defs/read_data_status"
+    },
+    {
+      "$ref": "#/$defs/data_table"
+    }
+  ],
+  "$defs": {
+    "column": {
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique column name (blank names become V1, V2…, repeats get _1, _2…)."
+        },
+        "type": {
+          "enum": [
+            "numeric",
+            "text"
+          ],
+          "description": "numeric when every filled cell is a number (a decimal comma is accepted)."
+        }
+      }
+    },
+    "read_data_request": {
+      "type": "object",
+      "required": [
+        "message",
+        "request_id",
+        "input",
+        "output"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "const": "read_data_request"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The upload id from Django."
+        },
+        "input": {
+          "type": "object",
+          "required": [
+            "url",
+            "file_format"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "description": "Pre-signed download URL of the uploaded file."
+            },
+            "file_format": {
+              "enum": [
+                "csv",
+                "xlsx",
+                "sav"
+              ]
+            },
+            "missing_value": {
+              "type": [
+                "number",
+                "string",
+                "null"
+              ],
+              "description": "Extra code that means an empty cell, e.g. -99."
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "required": [
+            "data_url"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "data_url": {
+              "type": "string",
+              "format": "uri",
+              "description": "Pre-signed upload URL (HTTP PUT, application/json) for the data_table."
+            }
+          }
+        }
+      }
+    },
+    "read_data_status": {
+      "type": "object",
+      "required": [
+        "message",
+        "request_id",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "const": "read_data_status"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": [
+            "done",
+            "error"
+          ]
+        },
+        "n_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "n_cols": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Of the data_table text R wrote."
+        },
+        "error": {
+          "$ref": "job.schema.json#/$defs/job_status/properties/error"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "done"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "n_rows",
+              "n_cols",
+              "columns",
+              "sha256"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "error"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "error"
+            ]
+          }
+        }
+      ]
+    },
+    "data_table": {
+      "type": "object",
+      "required": [
+        "message",
+        "n_rows",
+        "n_cols",
+        "columns",
+        "values"
+      ],
+      "additionalProperties": false,
+      "description": "The whole table, column by column: values[j][i] is row i of column j; null is an empty cell.",
+      "properties": {
+        "message": {
+          "const": "data_table"
+        },
+        "n_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "n_cols": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -632,5 +632,17 @@
   "demo.done": "Done. Compute server: {backend}",
   "demo.error": "The run failed (error code: {code}). Press Run again.",
   "demo.failed": "Could not load the result. Press Run again.",
-  "net.offline": "Connection lost, retrying…"
+  "net.offline": "Connection lost, retrying…",
+  "upload.sending": "Sending {name}…",
+  "upload.reading": "R is reading {name}…",
+  "upload.textCols": "{n} non-numeric columns",
+  "upload.previewFirst": "Showing {n} of {total} rows.",
+  "uploadErr.unsupported_format": "This file is not .xlsx, .csv or .sav. Save it in one of those formats and upload it again.",
+  "uploadErr.file_too_large": "The file is over the {max_mb} MB limit. Remove unused columns or save it as CSV.",
+  "uploadErr.file_empty": "The file has no data rows or columns.",
+  "uploadErr.file_unreadable": "The file could not be opened. Check that it is not damaged and has the right format.",
+  "uploadErr.r_not_responding": "The computing server is not ready. Please try again in a few minutes.",
+  "uploadErr.network": "The connection was lost. Check your network and try again.",
+  "uploadErr.upload_failed": "The file could not be sent to storage. Please try again.",
+  "uploadErr.unknown": "Something went wrong (code {code}). Please try again; if it keeps failing, tell the administrator."
 }

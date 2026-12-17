@@ -1,0 +1,22 @@
+{
+  "message": "read_data_status",
+  "request_id": "6f1c2a3b-4d5e-4f60-8a9b-0c1d2e3f4a5b",
+  "status": "done",
+  "n_rows": 3,
+  "n_cols": 3,
+  "columns": [
+    {
+      "name": "IMAG1",
+      "type": "numeric"
+    },
+    {
+      "name": "IMAG2",
+      "type": "numeric"
+    },
+    {
+      "name": "Email",
+      "type": "text"
+    }
+  ],
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

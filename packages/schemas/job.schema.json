@@ -67,9 +67,11 @@
             },
             "file_format": {
               "enum": [
-                "csv"
+                "csv",
+                "xlsx",
+                "sav"
               ],
-              "description": "csv for now; xlsx and sav arrive with step D1."
+              "description": "Format of the uploaded file (first sheet of an .xlsx)."
             },
             "sample_name": {
               "type": "string"
