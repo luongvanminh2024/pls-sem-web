@@ -1,6 +1,6 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 17-12-2026 19:25:33 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 17-12-2026 20:11:49 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
@@ -131,3 +131,7 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 - Thời gian bootstrap thật trên Render (ước 2–5 phút cho 2000 lần, n ≈ 350): đo ở D0.17 rồi ghi số vào đây.
 - Sentry cho giao diện: làm sau.
 - `infra/docker-compose.host.yml` cho host riêng: làm ở D8.
+
+## Mong muốn sau này (chưa lên kế hoạch)
+
+- **Ứng dụng cài trên máy (desktop)** *(17-12-2026, chỉ là mong muốn; chi tiết ở `docs/memory.md`)*: đóng gói thành app chạy thẳng trên máy (Tauri hoặc Electron), mang theo Django + R bên trong, dữ liệu nằm lại trên máy người dùng, app hỏi máy chủ của người dùng để kiểm tra bản quyền.

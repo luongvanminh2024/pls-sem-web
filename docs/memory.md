@@ -1,6 +1,6 @@
 # Memory: BA (phân tích yêu cầu, kế hoạch) — `docs/`
 
-> Cập nhật lần cuối: 16-12-2026 19:16:44 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 17-12-2026 20:11:49 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
@@ -26,3 +26,7 @@
 ## Còn mở
 
 - Xem `plan.md` mục 8 (tên miền, sửa mô hình đã lưu, bảng Google Sheet không mở chia sẻ…).
+
+## Mong muốn sau này (chưa lên kế hoạch)
+
+- **Ứng dụng cài trên máy (desktop)** *(17-12-2026, chỉ là mong muốn, chưa lên kế hoạch)*: đóng gói thành app chạy thẳng trên máy (Tauri hoặc Electron), mang theo Django + R bên trong, dữ liệu nằm lại trên máy người dùng, app hỏi máy chủ của người dùng để kiểm tra bản quyền.

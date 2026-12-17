@@ -102,7 +102,12 @@ export function IndicatorList({ columns }: { columns: string[] }) {
         {pickedFree.length > 1 ? t('editor.picked', { n: pickedFree.length }) : ''}
       </div>
       {pickedFree.length > 0 && (
-        <button type="button" className="btn primary sm ind-add" onClick={addPicked}>
+        <button
+          type="button"
+          className="btn primary sm ind-add"
+          onClick={addPicked}
+          title={target ? undefined : t('editor.addNewTip', { n: pickedFree.length })}
+        >
           {target
             ? t('editor.addTo', { n: pickedFree.length, c: target.name })
             : t('editor.addNew', { n: pickedFree.length })}
