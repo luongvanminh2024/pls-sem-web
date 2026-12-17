@@ -11,6 +11,7 @@ import { deleteSelection, renameColumns, type Issue } from './actions'
 import { renamedBetween } from './file'
 import { Canvas } from './Canvas'
 import { CodeTab } from './CodeTab'
+import { Hud, PanelToggle } from './Hud'
 import './editor.css'
 import { IndicatorList } from './IndicatorList'
 import { emptyDoc } from './model'
@@ -100,6 +101,9 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
   const [opened, setOpened] = useState<OpenReport | null>(null)
   const [dataOpen, setDataOpen] = useState(false)
   const [tab, setTab] = useState<'props' | 'code'>('props')
+  const [hideLeft, setHideLeft] = useState(false)
+  const [hideRight, setHideRight] = useState(false)
+  const wide = hideLeft && hideRight
   const ready = source.ready
   const shownNotice = useEditor((s) => s.notice?.text)
   const mode = useEditor((s) => s.mode)
@@ -151,10 +155,11 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
     [],
   )
 
+  const handHint = mode === 'hand' ? t('hint.hand') : null
   const step = mode === 'connect' ? (pending ? 'hint.connect2' : 'hint.connect1') : null
   const modStep = mode === 'moderate' ? (pending ? 'hint.moderate2' : 'hint.moderate1') : null
   const hintKey = step ?? modStep
-  const hint = hintKey ? t(hintKey) + (sticky ? ` · ${t('hint.sticky')}` : '') : null
+  const hint = hintKey ? t(hintKey) + (sticky ? ` · ${t('hint.sticky')}` : '') : handHint
 
   return (
     <section className="editor-screen">
@@ -203,12 +208,42 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
           }}
         />
       )}
-      <div className={`editor${tab === 'code' ? ' code-open' : ''}`}>
+      <div
+        className={[
+          'editor',
+          tab === 'code' ? 'code-open' : '',
+          hideLeft ? 'hide-left' : '',
+          hideRight ? 'hide-right' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <aside className="panel">
           <IndicatorList columns={source.columns} />
         </aside>
         <div className="canvas-wrap">
           <Canvas />
+          <PanelToggle
+            side="left"
+            hidden={hideLeft}
+            onToggle={() => {
+              setHideLeft(!hideLeft)
+            }}
+          />
+          <PanelToggle
+            side="right"
+            hidden={hideRight}
+            onToggle={() => {
+              setHideRight(!hideRight)
+            }}
+          />
+          <Hud
+            wide={wide}
+            onWide={() => {
+              setHideLeft(!wide)
+              setHideRight(!wide)
+            }}
+          />
           {(shownNotice ?? hint) && <div className="canvas-hint">{shownNotice ?? hint}</div>}
           {issues && <Issues issues={issues} />}
           {!issues && opened && (

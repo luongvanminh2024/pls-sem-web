@@ -47,7 +47,8 @@ export interface EditorState {
   setBad: (ids: string[]) => void
 }
 
-export type Mode = 'connect' | 'moderate' | null
+/** connect / moderate: link tools; hand: drag moves the view (2.11). */
+export type Mode = 'connect' | 'moderate' | 'hand' | null
 
 const push = (past: Doc[], doc: Doc) => [...past, doc].slice(-HISTORY)
 

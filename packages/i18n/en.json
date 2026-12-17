@@ -768,5 +768,7 @@
   "edit.delUsedHint": "If you delete them, these constructs lose those indicators and the model must be fixed before running.",
   "edit.delUsedYes": "Delete anyway",
   "edit.delUsedNo": "Keep them",
-  "val.noColumn": "Construct \"{c}\" uses columns no longer in the data: {cols}. Remove those yellow boxes or fix the data."
+  "val.noColumn": "Construct \"{c}\" uses columns no longer in the data: {cols}. Remove those yellow boxes or fix the data.",
+  "editor.zoomIn": "Zoom in",
+  "editor.zoomOut": "Zoom out"
 }

@@ -276,7 +276,7 @@ export function Canvas() {
 
   const onNodeClick = (id: string) => {
     const st = useEditor.getState()
-    if (!st.mode || parseSel(id).kind !== 'construct') return
+    if (!st.mode || st.mode === 'hand' || parseSel(id).kind !== 'construct') return
     if (st.mode === 'moderate' || !st.pending) {
       st.setPending(id)
       st.select([id])
@@ -390,9 +390,9 @@ export function Canvas() {
         deleteKeyCode={null}
         multiSelectionKeyCode={['Control', 'Meta', 'Shift']}
         selectionKeyCode={null}
-        selectionOnDrag
+        selectionOnDrag={mode !== 'hand'}
         selectionMode={SelectionMode.Full}
-        panOnDrag={[1, 2]}
+        panOnDrag={mode === 'hand' ? true : [1, 2]}
         zoomOnDoubleClick={false}
         minZoom={0.4}
         maxZoom={2.5}
@@ -400,7 +400,7 @@ export function Canvas() {
         fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
       >
         <Background color="#C9D9EE" gap={20} size={1.2} />
-        {mode && pending && cursor && (
+        {(mode === 'connect' || mode === 'moderate') && pending && cursor && (
           <ViewportPortal>
             <Rubber doc={doc} mode={mode} from={pending} cursor={cursor} hoverPath={hoverPath} />
           </ViewportPortal>

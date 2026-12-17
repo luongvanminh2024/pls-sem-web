@@ -483,11 +483,14 @@
   overflow: visible;
   pointer-events: none;
 }
-.pls-canvas[data-mode] .react-flow__node-construct {
+.pls-canvas[data-mode='connect'] .react-flow__node-construct,
+.pls-canvas[data-mode='moderate'] .react-flow__node-construct {
   cursor: crosshair;
 }
-.pls-canvas[data-mode] svg .construct,
-.pls-canvas[data-mode] svg .construct text.name {
+.pls-canvas[data-mode='connect'] svg .construct,
+.pls-canvas[data-mode='moderate'] svg .construct,
+.pls-canvas[data-mode='connect'] svg .construct text.name,
+.pls-canvas[data-mode='moderate'] svg .construct text.name {
   cursor: crosshair;
 }
 .editor-screen .toolbar .btn.sticky {
@@ -609,4 +612,80 @@
 }
 .r-op {
   color: #70c0b1;
+}
+
+/* ---------- canvas controls, collapsible panels (2.6d, 2.11) ---------- */
+.editor.hide-left {
+  --lw: 0px;
+}
+.editor.hide-right {
+  --rw: 0px;
+}
+.editor.hide-left > .panel:first-child,
+.editor.hide-right > .panel.right {
+  visibility: hidden;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+.canvas-hud {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  z-index: 5;
+}
+.canvas-hud .btn,
+.canvas-hud .badge {
+  border-radius: 999px;
+  background: var(--night-card);
+  color: var(--night-ink);
+  border: 1px solid var(--night-rule-2);
+}
+.canvas-hud .btn.primary {
+  background: var(--sky);
+  border-color: var(--sky);
+  color: var(--on-sky);
+}
+.canvas-hud .badge {
+  font-size: 12px;
+  padding: 4px 10px;
+  min-width: 52px;
+  text-align: center;
+}
+.panel-toggle {
+  position: absolute;
+  top: 0;
+  z-index: 5;
+  width: 18px;
+  height: 40px;
+  border: 1px solid var(--night-rule);
+  border-top: 0;
+  background: var(--night-card);
+  color: var(--night-ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.panel-toggle.left {
+  left: 0;
+  border-left: 0;
+  border-radius: 0 0 6px 0;
+}
+.panel-toggle.right {
+  right: 0;
+  border-right: 0;
+  border-radius: 0 0 0 6px;
+}
+.panel-toggle:hover {
+  border-color: var(--sky);
+}
+.pls-canvas[data-mode='hand'] .react-flow__pane {
+  cursor: grab;
+}
+.pls-canvas[data-mode='hand'] .react-flow__pane.dragging {
+  cursor: grabbing;
 }
