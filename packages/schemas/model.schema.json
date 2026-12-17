@@ -202,7 +202,7 @@
         },
         "indicators": {
           "type": "object",
-          "description": "Optional per-indicator positions when the user moved a yellow box; keyed by `<construct_id>/<column>`.",
+          "description": "Optional per-indicator positions when the user moved a yellow box: offset of the box centre from its construct centre (so it follows the circle), keyed by `<construct_id>/<column>`.",
           "additionalProperties": { "$ref": "#/$defs/point" }
         },
         "viewport": {

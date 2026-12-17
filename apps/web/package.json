@@ -16,12 +16,14 @@
     "api:check": "openapi-typescript ../../packages/schemas/api/openapi.json -o src/shared/api/schema.gen.ts --check"
   },
   "dependencies": {
+    "@xyflow/react": "13.1.0",
     "i18next": "27.2.13",
     "papaparse": "5.7.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.3",
-    "read-excel-file": "9.3.29"
+    "read-excel-file": "9.3.29",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

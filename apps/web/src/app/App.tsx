@@ -1,5 +1,6 @@
 // Root component: top bar with the language switcher, then the screen named in the address bar.
 import { useTranslation } from 'react-i18next'
+import { EditorScreen } from '../features/editor/EditorScreen'
 import { MobiDemo } from '../features/mobi-demo/MobiDemo'
 import { UploadScreen } from '../features/upload/UploadScreen'
 import { LanguageSwitcher } from '../shared/ui/LanguageSwitcher'
@@ -17,7 +18,9 @@ export function App() {
         </a>
         <LanguageSwitcher />
       </header>
-      {route.name === 'upload' ? (
+      {route.name === 'editor' && route.param ? (
+        <EditorScreen key={route.param} dataKey={route.param} />
+      ) : route.name === 'upload' ? (
         <UploadScreen key={route.param ?? 'new'} openId={route.param} />
       ) : (
         <main className="home">

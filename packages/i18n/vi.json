@@ -742,5 +742,10 @@
   "edit.codeHelp": "Mã gợi ý lấy chữ cái đầu của các từ trong tiêu đề cột (tối đa 7 chữ), bạn sửa lại được. Mã được nhớ theo tên gốc của cột (câu hỏi trong Form), nên khi bấm \"Lấy câu trả lời mới\" các cột vẫn giữ mã. Bấm \"Hoàn tác\" nếu đặt nhầm.",
   "upload.lostCodesTitle": "Có {n} mã biến không còn khớp cột nào:",
   "upload.lostCodesHelp": "Có thể câu hỏi đã được sửa chữ trong Form, nên cột mới mang tên câu hỏi mới. Bấm \"Chỉnh sửa dữ liệu\", chọn cột đó và đặt lại mã.",
-  "uploadErr.duplicate_column_name": "Hai cột sẽ trùng tên \"{col}\". Hãy đặt mã khác cho một trong hai cột."
+  "uploadErr.duplicate_column_name": "Hai cột sẽ trùng tên \"{col}\". Hãy đặt mã khác cho một trong hai cột.",
+  "editor.loading": "Đang mở dữ liệu…",
+  "editor.noColumns": "Dữ liệu chưa có cột số nào để làm biến quan sát.",
+  "editor.sampleLabel": "Dữ liệu mẫu mobi (seminr)",
+  "props.multiItems": "Đã chọn {n} mục",
+  "props.deleteSel": "Xoá các mục đã chọn"
 }

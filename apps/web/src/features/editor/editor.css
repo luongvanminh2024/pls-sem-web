@@ -1,0 +1,475 @@
+/* M3 editor, from design/prototype-creative (styles.css + creative.css): night toolbar and side
+   panels, white canvas with a blue dot grid.
+   🔒 Diagram lock (design/design.md): the `.pls-canvas svg …` rules below are the prototype's
+   `svg …` rules unchanged (colours, sizes, strokes, fonts). Do not restyle them. */
+
+.editor-screen {
+  --night: #061323;
+  --night-2: #0b1a2e;
+  --night-card: #0e2139;
+  --night-sunken: #0b1c31;
+  --night-rule: #1e3350;
+  --night-rule-2: #2c4566;
+  --night-ink: #efe7d4;
+  --night-muted: #a3b1c6;
+  --night-faint: #7c8ba1;
+  --night-danger: #ff8a80;
+  --night-danger-rule: #5a2c33;
+  --sky-ink: #6bb8ff;
+  --construct-fill: #1e90ff;
+  --construct-stroke: #0b5cc2;
+  --indicator-fill: #ffff00;
+  --path: #1a1a1a;
+  --moderator: #2f5d5d;
+  --diagram-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, consolas, monospace;
+}
+
+/* ---------- toolbar ---------- */
+.editor-screen .toolbar {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  background: var(--night-2);
+  border-bottom: 1px solid var(--night-rule);
+  color: var(--night-ink);
+  overflow-x: auto;
+}
+.editor-screen .toolbar .sep {
+  width: 1px;
+  height: 24px;
+  background: var(--night-rule);
+  margin: 0 6px;
+  flex: none;
+}
+.editor-screen .toolbar .btn {
+  background: transparent;
+  color: var(--night-ink);
+  border-color: var(--night-rule-2);
+  flex: none;
+}
+.editor-screen .toolbar .btn:hover:not([disabled]) {
+  border-color: var(--sky);
+  color: #fff;
+}
+.editor-screen .toolbar .btn.ghost {
+  border-color: transparent;
+}
+.editor-screen .toolbar .btn.primary {
+  background: var(--sky);
+  color: var(--on-sky);
+  border-color: var(--sky);
+}
+.editor-screen .btn.icon {
+  width: 36px;
+  padding: 0;
+  font-size: 18px;
+}
+.toolbar-source {
+  font-size: 13px;
+  color: var(--night-muted);
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- three columns ---------- */
+.editor {
+  --lw: 240px;
+  --rw: 290px;
+  display: grid;
+  grid-template-columns: var(--lw) 1fr var(--rw);
+  height: calc(100vh - 60px - 56px);
+  min-height: 420px;
+}
+.editor > .panel {
+  background: var(--night-card);
+  color: var(--night-ink);
+  border-right: 1px solid var(--night-rule);
+  overflow: auto;
+  padding: 14px;
+}
+.editor > .panel.right {
+  border-right: 0;
+  border-left: 1px solid var(--night-rule);
+  padding-top: 0;
+}
+.editor > .panel h4 {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--sky-ink);
+  margin: 6px 0 8px;
+}
+.editor > .panel .muted {
+  color: var(--night-muted);
+}
+.editor > .panel .input {
+  background: var(--night-sunken);
+  border-color: var(--night-rule);
+  color: var(--night-ink);
+}
+.editor > .panel .btn {
+  background: transparent;
+  color: var(--night-ink);
+  border-color: var(--night-rule-2);
+}
+.editor > .panel .btn.primary {
+  background: var(--sky);
+  border-color: var(--sky);
+  color: var(--on-sky);
+}
+.editor > .panel .btn.danger {
+  color: var(--night-danger);
+  border-color: var(--night-danger-rule);
+}
+.editor > .panel .strong {
+  font-weight: 600;
+}
+.panel-body {
+  padding-top: 14px;
+}
+
+.editor .tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--night-rule);
+  overflow-x: auto;
+}
+.editor .tab {
+  border: 0;
+  background: none;
+  padding: 10px 12px;
+  font-weight: 550;
+  color: var(--night-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.editor .tab.on {
+  color: var(--night-ink);
+  border-bottom-color: var(--sky);
+}
+
+.editor .field label {
+  display: block;
+  font-weight: 550;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.editor .field .hint {
+  font-size: 12px;
+  color: var(--night-muted);
+  margin-top: 4px;
+}
+.editor .seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--night-rule);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--night-sunken);
+}
+.editor .seg button {
+  border: 0;
+  background: transparent;
+  color: var(--night-muted);
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+}
+.editor .seg button + button {
+  border-left: 1px solid var(--night-rule);
+}
+.editor .seg button.on {
+  background: var(--sky);
+  color: var(--on-sky);
+}
+.editor .note {
+  margin-top: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  background: var(--night-sunken);
+  border-left: 3px solid var(--sky);
+  color: var(--night-muted);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.editor .prop-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.editor .prop-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--night-rule);
+  font-size: 13px;
+}
+.editor .prop-list button {
+  border: 0;
+  background: none;
+  color: var(--night-muted);
+  cursor: pointer;
+}
+.editor .prop-list button:hover {
+  color: var(--night-danger);
+}
+
+/* ---------- column list ---------- */
+.ind-picked {
+  color: var(--sky-ink);
+  font-weight: 600;
+  min-height: 18px;
+  font-size: 12px;
+  margin: 6px 0 4px;
+}
+.ind-add {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.ind-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  background: var(--indicator-fill);
+  margin-bottom: 5px;
+  cursor: grab;
+  font-size: 13px;
+  color: #000;
+  font-variant-ligatures: none;
+  user-select: none;
+}
+.ind-item.picked {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 2px rgba(30, 144, 255, 0.16);
+  font-weight: 600;
+}
+.ind-item.used {
+  background: var(--night-sunken);
+  color: var(--night-faint);
+  border-color: var(--night-rule);
+  cursor: default;
+}
+.ind-item .where {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--night-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ind-help {
+  margin-top: 10px;
+}
+.drag-ghost {
+  position: fixed;
+  top: -100px;
+  left: -100px;
+  background: var(--indicator-fill, #ff0);
+  color: #000;
+  font-weight: 600;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* ---------- canvas ---------- */
+.canvas-wrap {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+.pls-canvas {
+  position: absolute;
+  inset: 0;
+}
+.pls-markers {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.canvas-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--night);
+  color: var(--night-ink);
+  border: 1px solid var(--night-rule);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+  max-width: 80%;
+  text-align: center;
+}
+.pls-canvas .react-flow__selection {
+  background: rgba(36, 87, 197, 0.08);
+  border: 1px dashed var(--primary);
+}
+.pls-canvas .react-flow__nodesselection-rect {
+  background: transparent;
+  border: 0;
+}
+.pls-handle {
+  opacity: 0;
+  pointer-events: none;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+}
+.pls-node-construct,
+.pls-node-indicator {
+  position: relative;
+}
+.pls-svg {
+  display: block;
+  overflow: visible;
+}
+.pls-canvas .inline-edit {
+  position: absolute;
+  height: 30px;
+  font: 700 15px var(--diagram-font);
+  text-align: center;
+  border: 2px solid var(--primary);
+  border-radius: 4px;
+  background: #fff;
+  color: #000;
+  z-index: 5;
+  outline: none;
+  box-shadow: 0 4px 12px rgba(6, 19, 35, 0.18);
+}
+
+/* 🔒 Diagram rules (prototype styles.css, `svg …`). */
+.pls-canvas svg {
+  --font: var(--diagram-font);
+}
+.pls-canvas svg .construct circle.body {
+  fill: var(--construct-fill);
+  stroke: none;
+}
+.pls-canvas svg .construct.hoc circle.ring {
+  fill: none;
+  stroke: var(--construct-stroke);
+  stroke-width: 1.2;
+}
+.pls-canvas svg .construct.sel circle.body {
+  stroke: var(--construct-stroke);
+  stroke-width: 3.5;
+}
+.pls-canvas svg .construct.bad circle.body {
+  stroke: var(--error);
+  stroke-width: 3;
+  fill: #f26b6b;
+  stroke-dasharray: 5 3;
+}
+.pls-canvas svg .construct text.name {
+  font: 700 15px var(--font);
+  fill: #000;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: auto;
+  cursor: text;
+  user-select: none;
+}
+.pls-canvas svg .construct text.r2 {
+  font: 700 16px var(--font);
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.pls-canvas svg .construct {
+  cursor: grab;
+}
+.pls-canvas svg text.name.movable {
+  cursor: grab;
+}
+.pls-canvas svg text.name.movable:active {
+  cursor: grabbing;
+}
+.pls-canvas svg .indicator rect {
+  fill: var(--indicator-fill);
+  stroke: none;
+}
+.pls-canvas svg .indicator text {
+  font: 400 13px var(--font);
+  fill: #000;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  user-select: none;
+}
+.pls-canvas svg .indicator.editable {
+  cursor: move;
+}
+.pls-canvas svg .indicator.sel rect {
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+.pls-canvas svg line.meas {
+  stroke: var(--path);
+  stroke-width: 1;
+}
+.pls-canvas svg line.path {
+  stroke: var(--path);
+  stroke-width: 1.1;
+}
+.pls-canvas svg line.path.sel {
+  stroke: var(--primary);
+  stroke-width: 3;
+}
+.pls-canvas svg line.path.hover {
+  stroke: var(--primary);
+  stroke-width: 3;
+}
+.pls-canvas svg line.hit {
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: pointer;
+}
+.pls-canvas svg line.mod {
+  stroke: var(--path);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+.pls-canvas svg line.hocl {
+  stroke: var(--construct-stroke);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+.pls-canvas svg line.rubber {
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+.pls-canvas svg line.rubber.snap {
+  stroke-dasharray: none;
+  stroke-width: 2.5;
+}
+.pls-canvas svg line.rubber.mod-rubber {
+  stroke: var(--path);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+}
+.pls-canvas svg line.rubber.mod-rubber.snap {
+  stroke-dasharray: 5 4;
+  stroke-width: 2;
+}

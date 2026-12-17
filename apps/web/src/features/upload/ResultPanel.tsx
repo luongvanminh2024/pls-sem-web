@@ -257,6 +257,9 @@ export function ResultPanel({ ready, save, download, refresh }: Props) {
         }
       />
       <div className="row wrap">
+        <a className="btn primary lg" href={`#editor/${upload.upload_id}`}>
+          {t('upload.next')}
+        </a>
         <button
           type="button"
           className="btn lg"

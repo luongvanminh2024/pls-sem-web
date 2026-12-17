@@ -742,5 +742,10 @@
   "edit.codeHelp": "The suggested code is the first letter of each word of the column title (7 letters at most); you can change it. Codes are remembered by the column's original name (the question in the form), so the columns keep their codes when you press \"Get new answers\". Press \"Undo\" if you made a mistake.",
   "upload.lostCodesTitle": "{n} variable codes no longer match any column:",
   "upload.lostCodesHelp": "The question may have been reworded in the form, so the new column has the new question as its name. Press \"Edit data\", pick that column and give it its code again.",
-  "uploadErr.duplicate_column_name": "Two columns would both be named \"{col}\". Give one of them another code."
+  "uploadErr.duplicate_column_name": "Two columns would both be named \"{col}\". Give one of them another code.",
+  "editor.loading": "Opening the data…",
+  "editor.noColumns": "The data has no number columns to use as indicators.",
+  "editor.sampleLabel": "mobi sample data (seminr)",
+  "props.multiItems": "{n} items selected",
+  "props.deleteSel": "Delete selected items"
 }

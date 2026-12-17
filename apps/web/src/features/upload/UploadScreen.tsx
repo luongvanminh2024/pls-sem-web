@@ -51,6 +51,10 @@ export function UploadScreen({ openId }: { openId?: string }) {
           {t('common.back')}
         </a>
         <h2>{t('upload.title')}</h2>
+        <span className="spacer" />
+        <a className="btn" href="#editor/mobi">
+          {t('upload.sample')}
+        </a>
       </div>
       <div
         className={over ? 'dropzone over' : 'dropzone'}

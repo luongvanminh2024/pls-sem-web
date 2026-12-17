@@ -1,0 +1,183 @@
+// M3 "Draw the model" (docs/plan.md D2): toolbar, column list on the left, canvas in the middle,
+// properties on the right. Opened as #editor/<upload id> or #editor/mobi for the sample.
+import { ReactFlowProvider } from '@xyflow/react'
+import '@xyflow/react/dist/base.css'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { errorOf } from '../upload/useUpload'
+import { deleteSelection } from './actions'
+import { Canvas } from './Canvas'
+import './editor.css'
+import { IndicatorList } from './IndicatorList'
+import { emptyDoc } from './model'
+import { PropsPanel } from './PropsPanel'
+import { loadSource, readDraft, SAMPLE_ID, writeDraft, type EditorSource } from './source'
+import { useEditor } from './store'
+
+type Loading =
+  { phase: 'loading' } | { phase: 'error'; code: string } | { phase: 'ready'; source: EditorSource }
+
+const DRAFT_DELAY_MS = 400
+
+export function EditorScreen({ dataKey }: { dataKey: string }) {
+  const { t } = useTranslation()
+  const [state, setState] = useState<Loading>({ phase: 'loading' })
+
+  useEffect(() => {
+    let alive = true
+    loadSource(dataKey, t('editor.sampleLabel'))
+      .then((source) => {
+        if (!alive) return
+        useEditor.getState().load(readDraft(dataKey) ?? emptyDoc())
+        setState({ phase: 'ready', source })
+      })
+      .catch((err: unknown) => {
+        if (alive) setState({ phase: 'error', code: errorOf(err).code })
+      })
+    return () => {
+      alive = false
+    }
+  }, [dataKey, t])
+
+  // Save the drawing in the browser shortly after each change.
+  useEffect(() => {
+    if (state.phase !== 'ready') return
+    let timer = 0
+    const unsub = useEditor.subscribe((s, prev) => {
+      if (s.doc === prev.doc) return
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        writeDraft(dataKey, s.doc)
+      }, DRAFT_DELAY_MS)
+    })
+    return () => {
+      window.clearTimeout(timer)
+      writeDraft(dataKey, useEditor.getState().doc)
+      unsub()
+    }
+  }, [state.phase, dataKey])
+
+  if (state.phase === 'loading') {
+    return <main className="container muted">{t('editor.loading')}</main>
+  }
+  if (state.phase === 'error') {
+    return (
+      <main className="container stack">
+        <div className="alert err">
+          <span className="ico">⛔</span>
+          <div>
+            {t(`uploadErr.${state.code}`, {
+              defaultValue: t('uploadErr.unknown', { code: state.code }),
+            })}
+          </div>
+        </div>
+        <a className="btn" href="#upload">
+          {t('editor.data')}
+        </a>
+      </main>
+    )
+  }
+  return (
+    <ReactFlowProvider>
+      <Editor source={state.source} />
+    </ReactFlowProvider>
+  )
+}
+
+function Editor({ source }: { source: EditorSource }) {
+  const { t } = useTranslation()
+  const canUndo = useEditor((s) => s.past.length > 0)
+  const canRedo = useEditor((s) => s.future.length > 0)
+  const shownNotice = useEditor((s) => s.notice?.text)
+
+  // Keyboard: Delete removes the selection, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo,
+  // Esc clears the selection. Ignored while typing in a box.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement
+      if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return
+      const st = useEditor.getState()
+      const mod = e.ctrlKey || e.metaKey
+      if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel.length) {
+        e.preventDefault()
+        st.run((d) => {
+          deleteSelection(d, st.sel)
+        })
+        st.select([])
+        st.say(t('toast.deleted'))
+      } else if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) st.redo()
+        else st.undo()
+      } else if (mod && e.key.toLowerCase() === 'y') {
+        e.preventDefault()
+        st.redo()
+      } else if (e.key === 'Escape') {
+        st.select([])
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [t])
+
+  const back = source.key === SAMPLE_ID ? '#upload' : `#upload/${source.key}`
+  return (
+    <section className="editor-screen">
+      <div className="toolbar">
+        <a className="btn ghost sm" href={back}>
+          {t('editor.data')}
+        </a>
+        <span className="toolbar-source" title={source.label}>
+          {source.label}
+        </span>
+        <div className="sep" />
+        <button
+          type="button"
+          className="btn icon ghost"
+          title={t('editor.undo')}
+          aria-label={t('editor.undo')}
+          disabled={!canUndo}
+          onClick={() => {
+            useEditor.getState().undo()
+          }}
+        >
+          ↶
+        </button>
+        <button
+          type="button"
+          className="btn icon ghost"
+          title={t('editor.redo')}
+          aria-label={t('editor.redo')}
+          disabled={!canRedo}
+          onClick={() => {
+            useEditor.getState().redo()
+          }}
+        >
+          ↷
+        </button>
+        <span className="spacer" />
+      </div>
+      <div className="editor">
+        <aside className="panel">
+          <IndicatorList columns={source.columns} />
+        </aside>
+        <div className="canvas-wrap">
+          <Canvas />
+          {shownNotice && <div className="canvas-hint">{shownNotice}</div>}
+        </div>
+        <aside className="panel right">
+          <div className="tabs">
+            <button type="button" className="tab on">
+              {t('editor.props')}
+            </button>
+          </div>
+          <div className="panel-body">
+            <PropsPanel />
+          </div>
+        </aside>
+      </div>
+    </section>
+  )
+}

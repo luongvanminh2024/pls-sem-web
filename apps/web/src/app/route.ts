@@ -2,7 +2,7 @@
 // later if screens need more than one parameter.
 import { useEffect, useState } from 'react'
 
-export const ROUTES = ['home', 'upload'] as const
+export const ROUTES = ['home', 'upload', 'editor'] as const
 export type RouteName = (typeof ROUTES)[number]
 export interface Route {
   name: RouteName
