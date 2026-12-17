@@ -763,5 +763,10 @@
   "file.waking": "Đang khởi động máy tính toán…",
   "file.codesApplied": "Đã đổi tên {n} cột theo mô hình",
   "file.missingTitle": "Dữ liệu này thiếu {n} cột mà mô hình cần",
-  "file.dismiss": "Đóng"
+  "file.dismiss": "Đóng",
+  "edit.delUsedTitle": "{n} cột đang được dùng trong mô hình đã vẽ",
+  "edit.delUsedHint": "Nếu xoá, các biến ẩn này sẽ mất biến quan sát tương ứng và mô hình phải sửa lại trước khi chạy.",
+  "edit.delUsedYes": "Vẫn xoá",
+  "edit.delUsedNo": "Không xoá",
+  "val.noColumn": "Biến ẩn \"{c}\" dùng cột không còn trong dữ liệu: {cols}. Bỏ các ô vàng đó hoặc sửa lại dữ liệu."
 }

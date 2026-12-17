@@ -171,7 +171,8 @@ export interface Issue {
 }
 
 /** Model check before running (2.6): what is missing or wrong, and which circles to mark red. */
-export function validate(doc: Doc): { issues: Issue[]; bad: string[] } {
+/** `columns`: the data's columns; an indicator not among them (deleted or renamed) is an error. */
+export function validate(doc: Doc, columns?: string[]): { issues: Issue[]; bad: string[] } {
   const m = doc.model
   const issues: Issue[] = []
   const bad = new Set<string>()
@@ -181,6 +182,11 @@ export function validate(doc: Doc): { issues: Issue[]; bad: string[] } {
   for (const c of m.constructs) {
     if (c.type === 'first_order' && !c.indicators?.length) {
       issues.push({ id: c.id, key: 'val.noInd', params: { c: c.name } })
+      bad.add(c.id)
+    }
+    const gone = columns ? (c.indicators ?? []).filter((x) => !columns.includes(x)) : []
+    if (gone.length) {
+      issues.push({ id: c.id, key: 'val.noColumn', params: { c: c.name, cols: gone.join(', ') } })
       bad.add(c.id)
     }
     if (c.type === 'higher_order' && (c.dimensions?.length ?? 0) < 2) {

@@ -533,6 +533,3 @@
   background: var(--night-sunken);
   outline: none;
 }
-.stack-tight > * + * {
-  margin-top: 8px;
-}

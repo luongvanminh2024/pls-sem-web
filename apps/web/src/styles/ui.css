@@ -537,3 +537,7 @@ table.desc th[scope='row'] {
 .naming .input.num {
   width: 80px;
 }
+
+.stack-tight > * + * {
+  margin-top: 8px;
+}

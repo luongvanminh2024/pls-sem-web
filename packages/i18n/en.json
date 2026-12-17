@@ -763,5 +763,10 @@
   "file.waking": "Starting the computing engine…",
   "file.codesApplied": "Renamed {n} columns as in the model",
   "file.missingTitle": "This data lacks {n} columns the model needs",
-  "file.dismiss": "Close"
+  "file.dismiss": "Close",
+  "edit.delUsedTitle": "{n} columns are used in the drawn model",
+  "edit.delUsedHint": "If you delete them, these constructs lose those indicators and the model must be fixed before running.",
+  "edit.delUsedYes": "Delete anyway",
+  "edit.delUsedNo": "Keep them",
+  "val.noColumn": "Construct \"{c}\" uses columns no longer in the data: {cols}. Remove those yellow boxes or fix the data."
 }

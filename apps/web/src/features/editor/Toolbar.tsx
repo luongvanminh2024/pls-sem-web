@@ -86,7 +86,7 @@ export function Toolbar({
   /** Checks the model; returns true when it can run. */
   const check = () => {
     const st = useEditor.getState()
-    const v = validate(st.doc)
+    const v = validate(st.doc, source.columns)
     st.setBad(v.bad)
     onIssues(v.issues)
     if (!v.issues.length) {

@@ -20,6 +20,8 @@ import {
   parseNumber,
   summarize,
 } from './edits'
+import { readDraft } from '../editor/source'
+import { usedColumns } from '../editor/model'
 import { errorOf, type Ready } from './useUpload'
 
 const PAGE_ROWS = 50
@@ -61,6 +63,12 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
     bad: { key: string; params: Record<string, string> } | null
   } | null>(null)
 
+  // Columns the model drawn for this data uses (column -> construct name): deleting one asks first.
+  const used = useMemo(() => {
+    const draft = readDraft(ready.upload.upload_id)
+    return draft ? usedColumns(draft) : new Map<string, string>()
+  }, [ready.upload.upload_id])
+  const [confirmDel, setConfirmDel] = useState<string[] | null>(null)
   const source = useMemo(() => gridOf(ready.source), [ready.source])
   const grid = useMemo(() => applyEdits(source, ops), [source, ops])
   const means = useMemo(() => meansOf(ready.official), [ready.official])
@@ -115,8 +123,14 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
     push({ op: 'add_row', row: nextRowId(ops), values: {} })
     setPage(Math.floor(grid.rowIds.length / PAGE_ROWS))
   }
-  const deleteCols = () => {
+  const deleteCols = (sure = false) => {
     const cols = grid.columns.map((c) => c.name).filter((n) => colSel.has(n))
+    const inModel = cols.filter((c) => used.has(c))
+    if (inModel.length && !sure) {
+      setConfirmDel(inModel)
+      return
+    }
+    setConfirmDel(null)
     push({ op: 'delete_cols', cols })
     setHidden(hidden.filter((h) => !colSel.has(h)))
     setColSel(new Set())
@@ -248,7 +262,9 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
             <button
               type="button"
               className="btn sm danger"
-              onClick={deleteCols}
+              onClick={() => {
+                deleteCols()
+              }}
               disabled={busy || colSel.size === 0}
             >
               {t('edit.delCol')}
@@ -326,6 +342,38 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
               {t('edit.reset')}
             </button>
           </div>
+          {confirmDel && (
+            <div className="alert warn" role="alert">
+              <span className="ico">⚠</span>
+              <div className="stack-tight">
+                <b>{t('edit.delUsedTitle', { n: confirmDel.length })}</b>
+                <div className="small">
+                  {confirmDel.map((c) => `${c} (${used.get(c) ?? ''})`).join(', ')}
+                </div>
+                <div className="small">{t('edit.delUsedHint')}</div>
+                <div className="row">
+                  <button
+                    type="button"
+                    className="btn sm danger"
+                    onClick={() => {
+                      deleteCols(true)
+                    }}
+                  >
+                    {t('edit.delUsedYes')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    onClick={() => {
+                      setConfirmDel(null)
+                    }}
+                  >
+                    {t('edit.delUsedNo')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           {naming && (
             <form
               className="card card-pad stack naming"
