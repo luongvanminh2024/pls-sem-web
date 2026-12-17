@@ -45,10 +45,13 @@ Manual check: `python manage.py shell < devtools/try_job_state.py` (prints PASS/
 | browser `PUT put_url` | Sends the file straight to storage (Vercel takes at most 4.5 MB per request) |
 | `POST /api/v1/uploads/{id}/complete` | R reads the file (`/v1/read-data`), writes `uploads/{id}/data.json`; answer has rows, columns and `data_url` |
 | `GET /api/v1/uploads/{id}` | Same summary with a fresh `data_url` |
+| `POST /api/v1/engine/wake` | Pings R's `/health` so a sleeping free host starts waking; the upload screen calls it on open |
 
 Errors carry a code (`unsupported_format`, `file_too_large`, `file_empty`, `file_unreadable`,
 `r_not_responding`...) that the web app translates (`uploadErr.*`). Only the summary is stored
-in the `uploads` table; cell values stay in storage. Old uploads are not cleaned yet.
+in the `uploads` table; cell values stay in storage. The web app also shows an instant,
+clearly labelled browser preview of .csv/.xlsx files (papaparse, read-excel-file) until R's
+reading, the official one, replaces it. Old uploads are not cleaned yet.
 
 ## Jobs API (D0.12, temporary: built-in `mobi` sample, no login)
 

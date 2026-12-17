@@ -253,6 +253,20 @@
         ],
         "title": "UploadStartIn",
         "type": "object"
+      },
+      "WakeOut": {
+        "description": "Whether an R engine answered /health.",
+        "properties": {
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready"
+        ],
+        "title": "WakeOut",
+        "type": "object"
       }
     }
   },
@@ -293,6 +307,29 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/engine/wake": {
+      "post": {
+        "description": "Ping the engine's /health (a sleeping host starts waking up on this request).",
+        "operationId": "core_api_engine_wake",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WakeOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Wake",
+        "tags": [
+          "engine"
         ]
       }
     },

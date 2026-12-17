@@ -37,3 +37,7 @@ export async function putFile(url: string, file: File): Promise<void> {
 }
 
 export const fetchDataTable = (url: string) => fetchJson<DataTable>(url)
+
+/** Starts waking the R engine (free hosts sleep); the answer is not needed. */
+export const wakeEngine = () =>
+  apiFetch<components['schemas']['WakeOut']>('/api/v1/engine/wake', { method: 'POST' })

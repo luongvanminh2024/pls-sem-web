@@ -644,5 +644,10 @@
   "uploadErr.r_not_responding": "Máy tính toán chưa sẵn sàng. Bạn thử lại sau ít phút.",
   "uploadErr.network": "Mất kết nối mạng. Bạn kiểm tra mạng rồi thử lại.",
   "uploadErr.upload_failed": "Không gửi được file lên kho lưu trữ. Bạn thử lại.",
-  "uploadErr.unknown": "Có lỗi không mong muốn (mã {code}). Bạn thử lại; nếu vẫn lỗi, hãy báo cho quản trị viên."
+  "uploadErr.unknown": "Có lỗi không mong muốn (mã {code}). Bạn thử lại; nếu vẫn lỗi, hãy báo cho quản trị viên.",
+  "upload.browserPreviewBadge": "Bản xem trước tại trình duyệt",
+  "upload.browserPreviewTitle": "Đây chỉ là bản xem trước.",
+  "upload.browserPreviewNote": "Trình duyệt của bạn đọc nhanh file (chỉ áp dụng cho file CSV và XLSX) để bạn xem trước. Máy chủ đang đọc file để có bản chính thức dùng khi tính toán; vui lòng chờ, bảng sẽ tự cập nhật khi máy chủ xử lý xong.",
+  "upload.officialBadge": "Bản chính thức (máy chủ đã đọc)",
+  "upload.officialReady": "Máy chủ đã đọc xong file. Bảng dưới đây là bản chính thức, thay cho bản xem trước."
 }

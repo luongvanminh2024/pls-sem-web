@@ -8,6 +8,7 @@ from ninja import NinjaAPI
 
 from analysis.api.jobs import router as jobs_router
 from core.api.cron import router as cron_router
+from core.api.engine import router as engine_router
 from core.api.errors import register_error_handlers
 from core.api.health import router as health_router
 from core.version import API_VERSION
@@ -25,3 +26,4 @@ api.add_router('/', health_router)
 api.add_router('/v1/jobs', jobs_router)
 api.add_router('/v1/cron', cron_router)
 api.add_router('/v1/uploads', uploads_router)
+api.add_router('/v1/engine', engine_router)

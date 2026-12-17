@@ -269,3 +269,15 @@ table.data .txt {
     width: 100%;
   }
 }
+
+.alert.ok {
+  background: var(--success-soft);
+  border-color: #bfe3cd;
+  color: #0f4d2e;
+}
+
+/* Browser preview of a file: readable, but visibly not the official table yet. */
+.draft .table-wrap {
+  opacity: 0.75;
+  border-style: dashed;
+}

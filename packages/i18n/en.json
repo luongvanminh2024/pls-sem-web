@@ -644,5 +644,10 @@
   "uploadErr.r_not_responding": "The computing server is not ready. Please try again in a few minutes.",
   "uploadErr.network": "The connection was lost. Check your network and try again.",
   "uploadErr.upload_failed": "The file could not be sent to storage. Please try again.",
-  "uploadErr.unknown": "Something went wrong (code {code}). Please try again; if it keeps failing, tell the administrator."
+  "uploadErr.unknown": "Something went wrong (code {code}). Please try again; if it keeps failing, tell the administrator.",
+  "upload.browserPreviewBadge": "Browser preview",
+  "upload.browserPreviewTitle": "This is only a preview.",
+  "upload.browserPreviewNote": "Your browser read the file quickly (CSV and XLSX files only) so you can look at it now. The server is reading the file to make the official copy used for calculations; please wait, the table will update by itself when the server is done.",
+  "upload.officialBadge": "Official (read by the server)",
+  "upload.officialReady": "The server has finished reading the file. The table below is the official one and replaces the preview."
 }

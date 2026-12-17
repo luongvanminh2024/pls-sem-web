@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engine/wake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wake
+         * @description Ping the engine's /health (a sleeping host starts waking up on this request).
+         */
+        post: operations["core_api_engine_wake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -298,6 +318,14 @@ export interface components {
             /** Size Bytes */
             size_bytes: number;
         };
+        /**
+         * WakeOut
+         * @description Whether an R engine answered /health.
+         */
+        WakeOut: {
+            /** Ready */
+            ready: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -332,6 +360,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    core_api_engine_wake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WakeOut"];
                 };
             };
         };
