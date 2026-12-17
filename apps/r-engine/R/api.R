@@ -132,6 +132,37 @@ function(req, res) {
   )
 }
 
+parse_prepare_request <- function(req) {
+  body <- tryCatch(jsonlite::fromJSON(rawToChar(req$bodyRaw %||% raw(0)), simplifyVector = FALSE),
+    error = function(e) NULL
+  )
+  ok <- is.list(body) && identical(body$message, "prepare_data_request") &&
+    is.character(body$request_id) && grepl("^[0-9a-fA-F-]{36}$", body$request_id) &&
+    is.character(body$input$data_url) && is.character(body$output$data_url) &&
+    (is.null(body$edits$ops) || is.list(body$edits$ops))
+  if (ok) body else NULL
+}
+
+#' Apply the user's edits to a table R read before: write the edited table and its CSV/XLSX.
+#' @post /v1/prepare-data
+#' @serializer unboxedJSON
+function(req, res) {
+  pd <- parse_prepare_request(req)
+  if (is.null(pd)) {
+    res$status <- 400L
+    return(list(error = list(code = "invalid_request")))
+  }
+  dispatch(pd$request_id, res,
+    expr_fn = function() {
+      mirai::mirai(prepare_data(pd, timeout_s), pd = pd, timeout_s = ENGINE_JOB_TIMEOUT_S)
+    },
+    on_failure = function(err) {
+      list(message = "prepare_data_status", request_id = pd$request_id, status = "error",
+        error = list(code = "internal", message = paste("Worker failed:", conditionMessage(err))))
+    }
+  )
+}
+
 #' Benchmark mobi PLS + bootstrap (only when BENCH_ENABLED=true).
 #' @post /v1/bench
 #' @serializer unboxedJSON

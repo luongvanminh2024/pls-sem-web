@@ -1,20 +1,19 @@
-// M2 "Upload data" (docs/plan.md step 1.1): choose or drop a .xlsx/.csv/.sav file, R reads it,
-// and a preview shows the file name, row and column counts and the first rows.
-// .csv/.xlsx also get an instant browser preview, clearly labelled as such, until the server's
-// (R's) official reading replaces it. Filling empty cells (1.2), clear errors for text columns and large files (1.3) and editing
-// (1.4-1.7) come in the next steps.
+// M2 "Upload data" (docs/plan.md D1): choose or drop a .xlsx/.csv/.sav file, R reads it, and a
+// preview shows the file name, row and column counts and the first rows. .csv/.xlsx also get an
+// instant browser preview, clearly labelled, until R's official reading replaces it (1.1).
+// The result panel (ResultPanel) shows empty cells, text columns, editing and downloads.
 import { useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DataTable } from '../../shared/api/uploads'
+import { Preview } from './Preview'
+import { ResultPanel } from './ResultPanel'
 import { useUpload } from './useUpload'
 
-const PREVIEW_ROWS = 40
 const ACCEPT = '.xlsx,.csv,.sav'
 
 /** Upload screen with the drop zone and the preview table. */
-export function UploadScreen() {
+export function UploadScreen({ openId }: { openId?: string }) {
   const { t } = useTranslation()
-  const { state, send } = useUpload()
+  const { state, send, save, download } = useUpload(openId)
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const busy = state.phase === 'working'
@@ -86,7 +85,9 @@ export function UploadScreen() {
               ? t('run.waking')
               : state.step === 'sending'
                 ? t('upload.sending', { name: state.filename })
-                : t('upload.reading', { name: state.filename })}
+                : state.step === 'opening'
+                  ? t('upload.opening')
+                  : t('upload.reading', { name: state.filename })}
             {state.preview && (
               <>
                 <br />
@@ -118,73 +119,7 @@ export function UploadScreen() {
           <div>{t('upload.officialReady')}</div>
         </div>
       )}
-      {state.phase === 'ready' && <Preview filename={state.upload.filename} table={state.table} />}
+      {state.phase === 'ready' && <ResultPanel ready={state} save={save} download={download} />}
     </main>
-  )
-}
-
-/** File name, counts and the first rows of the table. */
-function Preview({
-  filename,
-  table,
-  draft = false,
-}: {
-  filename: string
-  table: DataTable
-  /** True for the browser preview: labelled, and shown faded until R's reading arrives. */
-  draft?: boolean
-}) {
-  const { t, i18n } = useTranslation()
-  const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 4 })
-  const textCols = table.columns.filter((c) => c.type === 'text').length
-  const shown = Math.min(PREVIEW_ROWS, table.n_rows)
-  const cell = (v: number | string | null | undefined) =>
-    v === null || v === undefined ? '' : typeof v === 'number' ? fmt.format(v) : v
-
-  return (
-    <section className={draft ? 'stack draft' : 'stack'} aria-label={filename} aria-busy={draft}>
-      <div className="filebar">
-        <b>{filename}</b>
-        {draft ? (
-          <span className="badge amber">{t('upload.browserPreviewBadge')}</span>
-        ) : (
-          <span className="badge blue">{t('upload.officialBadge')}</span>
-        )}
-        <span className="badge">{t('upload.rows', { n: table.n_rows })}</span>
-        <span className="badge">{t('upload.cols', { n: table.n_cols })}</span>
-        {textCols === 0 ? (
-          <span className="badge green">{t('upload.allNumeric')}</span>
-        ) : (
-          <span className="badge amber">{t('upload.textCols', { n: textCols })}</span>
-        )}
-      </div>
-      <div className="table-wrap">
-        <table className="data">
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              {table.columns.map((c) => (
-                <th key={c.name} scope="col" className={c.type === 'text' ? 'txt' : undefined}>
-                  {c.name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: shown }, (_, i) => (
-              <tr key={i}>
-                <td>{i + 1}</td>
-                {table.columns.map((c, j) => (
-                  <td key={c.name} className={c.type === 'text' ? 'txt' : undefined}>
-                    {cell(table.values[j]?.[i])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted small">{t('upload.previewFirst', { n: shown, total: table.n_rows })}</p>
-    </section>
   )
 }

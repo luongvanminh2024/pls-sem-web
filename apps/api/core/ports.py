@@ -110,6 +110,11 @@ class ComputeClient(ABC):
         msg = f'{self.name} cannot read data files'
         raise ComputeUnavailableError(msg)
 
+    def prepare_data(self, request: dict[str, Any]) -> dict[str, Any]:
+        """POST /v1/prepare-data (data.schema.json) and return the prepare_data_status."""
+        msg = f'{self.name} cannot prepare data'
+        raise ComputeUnavailableError(msg)
+
     @abstractmethod
     def health(self) -> bool:
         """Return True when the engine answers /health."""

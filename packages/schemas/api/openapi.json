@@ -1,6 +1,47 @@
 {
   "components": {
     "schemas": {
+      "AddRowOp": {
+        "description": "Add a row at the end (ids n1, n2... never clash with rows of the file).",
+        "properties": {
+          "op": {
+            "const": "add_row",
+            "title": "Op",
+            "type": "string"
+          },
+          "row": {
+            "maxLength": 12,
+            "pattern": "^n[1-9][0-9]*$",
+            "title": "Row",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "op",
+          "row",
+          "values"
+        ],
+        "title": "AddRowOp",
+        "type": "object"
+      },
       "ColumnOut": {
         "description": "One column of the table R read.",
         "properties": {
@@ -22,6 +63,110 @@
           "type"
         ],
         "title": "ColumnOut",
+        "type": "object"
+      },
+      "DeleteColsOp": {
+        "description": "Delete columns by name.",
+        "properties": {
+          "cols": {
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Cols",
+            "type": "array"
+          },
+          "op": {
+            "const": "delete_cols",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "cols"
+        ],
+        "title": "DeleteColsOp",
+        "type": "object"
+      },
+      "DeleteRowsOp": {
+        "description": "Delete rows by id.",
+        "properties": {
+          "op": {
+            "const": "delete_rows",
+            "title": "Op",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "maxLength": 12,
+              "pattern": "^n?[1-9][0-9]*$",
+              "type": "string"
+            },
+            "maxItems": 100000,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "op",
+          "rows"
+        ],
+        "title": "DeleteRowsOp",
+        "type": "object"
+      },
+      "EditsIn": {
+        "description": "The user's edits (data.schema.json `edits`), applied by R in order.",
+        "properties": {
+          "hidden": {
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "title": "Hidden",
+            "type": "array"
+          },
+          "ops": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "add_row": "#/components/schemas/AddRowOp",
+                  "delete_cols": "#/components/schemas/DeleteColsOp",
+                  "delete_rows": "#/components/schemas/DeleteRowsOp",
+                  "set": "#/components/schemas/SetOp"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SetOp"
+                },
+                {
+                  "$ref": "#/components/schemas/DeleteRowsOp"
+                },
+                {
+                  "$ref": "#/components/schemas/AddRowOp"
+                },
+                {
+                  "$ref": "#/components/schemas/DeleteColsOp"
+                }
+              ]
+            },
+            "maxItems": 20000,
+            "title": "Ops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ops"
+        ],
+        "title": "EditsIn",
         "type": "object"
       },
       "HealthOut": {
@@ -140,8 +285,49 @@
         "title": "ResultLinkOut",
         "type": "object"
       },
+      "SetOp": {
+        "description": "Put a number (or empty) into one cell.",
+        "properties": {
+          "col": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Col",
+            "type": "string"
+          },
+          "op": {
+            "const": "set",
+            "title": "Op",
+            "type": "string"
+          },
+          "row": {
+            "maxLength": 12,
+            "pattern": "^n?[1-9][0-9]*$",
+            "title": "Row",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "op",
+          "row",
+          "col",
+          "value"
+        ],
+        "title": "SetOp",
+        "type": "object"
+      },
       "UploadOut": {
-        "description": "An upload as the web app sees it.\n\n`put_url` (only right after starting): PUT the file there. `data_url` (only when ready):\nGET the whole table (data.schema.json, data_table).",
+        "description": "An upload as the web app sees it.\n\n`put_url` (only right after starting): PUT the file there. `data_url` (only when ready):\nGET the whole table as read from the file (data.schema.json, data_table). After edits are\nsaved: `prepared_url` (the edited table), `csv_url` / `xlsx_url` (exports).",
         "properties": {
           "columns": {
             "items": {
@@ -150,9 +336,18 @@
             "title": "Columns",
             "type": "array"
           },
+          "csv_url": {
+            "title": "Csv Url",
+            "type": "string"
+          },
           "data_url": {
             "title": "Data Url",
             "type": "string"
+          },
+          "edits": {
+            "additionalProperties": true,
+            "title": "Edits",
+            "type": "object"
           },
           "error_code": {
             "title": "Error Code",
@@ -182,6 +377,17 @@
             ],
             "title": "N Cols"
           },
+          "n_imputed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Imputed"
+          },
           "n_rows": {
             "anyOf": [
               {
@@ -193,6 +399,15 @@
             ],
             "title": "N Rows"
           },
+          "prepared": {
+            "additionalProperties": true,
+            "title": "Prepared",
+            "type": "object"
+          },
+          "prepared_url": {
+            "title": "Prepared Url",
+            "type": "string"
+          },
           "put_url": {
             "title": "Put Url",
             "type": "string"
@@ -200,6 +415,10 @@
           "size_bytes": {
             "title": "Size Bytes",
             "type": "integer"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
           },
           "status": {
             "enum": [
@@ -214,6 +433,10 @@
             "format": "uuid",
             "title": "Upload Id",
             "type": "string"
+          },
+          "xlsx_url": {
+            "title": "Xlsx Url",
+            "type": "string"
           }
         },
         "required": [
@@ -227,7 +450,14 @@
           "n_cols",
           "columns",
           "put_url",
-          "data_url"
+          "data_url",
+          "n_imputed",
+          "source_url",
+          "edits",
+          "prepared",
+          "prepared_url",
+          "csv_url",
+          "xlsx_url"
         ],
         "title": "UploadOut",
         "type": "object"
@@ -564,6 +794,50 @@
           }
         },
         "summary": "Complete Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/v1/uploads/{upload_id}/edits": {
+      "put": {
+        "description": "Store the edits; R applies them and writes the edited table and its CSV/XLSX.",
+        "operationId": "datasets_api_uploads_save_edits",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save Edits",
         "tags": [
           "uploads"
         ]

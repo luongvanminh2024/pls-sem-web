@@ -281,3 +281,201 @@ table.data .txt {
   opacity: 0.75;
   border-style: dashed;
 }
+
+/* ---- D1 1.2-1.7: notes, data editor (prototype styles.css "M2 Upload", "Modal") ---- */
+:root {
+  --imputed: #ffe2bf;
+  --shadow-pop: 0 8px 24px rgb(16 24 40 / 14%), 0 2px 6px rgb(16 24 40 / 8%);
+}
+
+.row.wrap {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn.sm {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.btn.danger {
+  color: var(--error);
+  border-color: #f0c4c4;
+}
+
+.btn.danger:hover:not([disabled]) {
+  background: var(--error-soft);
+}
+
+.input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.input.sm {
+  height: 30px;
+  font-size: 13px;
+}
+
+.alert.warn {
+  background: var(--warning-soft);
+  border-color: #f3d49a;
+  color: #5c3a00;
+}
+
+.alert button.linklike {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.imputed-list {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+
+table.data td.rowid {
+  color: var(--text-muted);
+}
+
+table.data td.imputed {
+  background: var(--imputed);
+  font-weight: 600;
+}
+
+table.data td.imputed::before {
+  content: '⚠ ';
+  color: var(--warning);
+}
+
+table.data td.edited {
+  background: var(--primary-soft);
+  color: var(--sky-deep);
+  font-weight: 650;
+}
+
+table.data td.flag-red {
+  background: var(--error-soft);
+  color: var(--error);
+  font-weight: 650;
+}
+
+table.data th.col-picked {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+table.data .pick {
+  width: 28px;
+  text-align: center;
+}
+
+.colpick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.data-edit {
+  max-height: 52vh;
+}
+
+.data-edit td:not(.pick, .rowid) {
+  cursor: text;
+}
+
+.cell-input {
+  width: 7em;
+  font: inherit;
+  text-align: right;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.cell-input[aria-invalid='true'] {
+  border-color: var(--error);
+  background: var(--error-soft);
+}
+
+.pager {
+  gap: 6px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  padding: 20px;
+  background: rgb(16 24 40 / 45%);
+}
+
+.modal {
+  width: min(560px, 100%);
+  min-width: 0;
+  max-height: 92vh;
+  overflow: auto;
+  background: var(--surface);
+  border-radius: 22px;
+  box-shadow: var(--shadow-pop);
+}
+
+.modal.wide {
+  width: min(1100px, 100%);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  padding: 18px 22px 0;
+}
+
+.modal-head h2 {
+  margin: 0;
+}
+
+.modal-body {
+  padding: 16px 22px;
+}
+
+.modal-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+}
+
+@media (width <= 720px) {
+  .overlay {
+    padding: 0;
+    align-items: end;
+  }
+
+  .modal,
+  .modal.wide {
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .modal-foot .btn {
+    flex: 1 1 auto;
+  }
+}

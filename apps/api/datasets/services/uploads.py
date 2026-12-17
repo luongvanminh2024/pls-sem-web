@@ -6,6 +6,10 @@
 2. `complete`: confirm the file is there and not larger than allowed, then ask the R engine to
    read it. R writes the whole table to uploads/<id>/data.json; Django keeps only a summary
    (rows, columns, column names) and gives the browser a short-lived link to data.json.
+3. `save_edits` (steps 1.4-1.7): store the user's edits and ask R to apply them to data.json.
+   R writes prepared.json (the table models use) and export.csv / export.xlsx (empty numeric
+   cells filled with the column mean). The file itself is never changed, so undo, restore and
+   refreshing from a link keep working.
 """
 
 import hashlib
@@ -54,6 +58,13 @@ class UploadView:
     columns: list[dict[str, str]] = field(default_factory=list)
     put_url: str = ''
     data_url: str = ''
+    n_imputed: int | None = None
+    source_url: str = ''
+    edits: dict[str, Any] = field(default_factory=dict)
+    prepared: dict[str, Any] = field(default_factory=dict)
+    prepared_url: str = ''
+    csv_url: str = ''
+    xlsx_url: str = ''
 
 
 def file_format_of(filename: str) -> str | None:
@@ -88,9 +99,14 @@ class UploadService:
 
     def view(self, upload: Upload) -> UploadView:
         """Summary of an upload, with a fresh link to data.json once it is ready."""
-        data_url = ''
+        data_url = prepared_url = csv_url = xlsx_url = ''
+        get = self.storage.presign_get
         if upload.status == Upload.Status.READY:
-            data_url = self.storage.presign_get(upload.data_key, DATA_LINK_S, public=True)
+            data_url = get(upload.data_key, DATA_LINK_S, public=True)
+        if upload.status == Upload.Status.READY and upload.prepared_sha256:
+            prepared_url = get(upload.prepared_key, DATA_LINK_S, public=True)
+            csv_url = get(upload.export_key('csv'), DATA_LINK_S, public=True)
+            xlsx_url = get(upload.export_key('xlsx'), DATA_LINK_S, public=True)
         return UploadView(
             upload_id=upload.id,
             filename=upload.filename,
@@ -102,6 +118,13 @@ class UploadService:
             n_cols=upload.n_cols,
             columns=list(upload.columns),
             data_url=data_url,
+            n_imputed=upload.n_imputed,
+            source_url=upload.source_url,
+            edits=dict(upload.edits or {}),
+            prepared=dict(upload.prepared or {}),
+            prepared_url=prepared_url,
+            csv_url=csv_url,
+            xlsx_url=xlsx_url,
         )
 
     def start(self, filename: str, size_bytes: int) -> UploadView:
@@ -153,15 +176,72 @@ class UploadService:
             {'name': str(c['name']), 'type': str(c['type'])} for c in status['columns']
         ]
         upload.data_sha256 = str(status['sha256'])
+        upload.n_imputed = int(status.get('n_imputed') or 0)
         upload.read_at = timezone.now()
         self.repo.save(
             upload,
-            ['status', 'error_code', 'n_rows', 'n_cols', 'columns', 'data_sha256', 'read_at'],
+            [
+                'status',
+                'error_code',
+                'n_rows',
+                'n_cols',
+                'columns',
+                'data_sha256',
+                'n_imputed',
+                'read_at',
+            ],
         )
         return self.view(upload)
 
+    def save_edits(self, upload_id: uuid.UUID, edits: dict[str, Any]) -> UploadView:
+        """Store the user's edits and have R apply them (edited table + CSV/XLSX exports)."""
+        upload = self._get(upload_id)
+        if upload.status != Upload.Status.READY:
+            raise ApiProblemError(409, 'upload_not_ready')
+        status = self._call_r(upload, 'prepare_data', self._prepare_request(upload, edits))
+        if status.get('status') != 'done':
+            error = status.get('error') or {}
+            code = str(error.get('code') or 'internal')
+            if code in {'internal', 'result_upload_failed', 'input_checksum_mismatch'}:
+                self._report(upload, code, str(error.get('message') or ''))
+            raise ApiProblemError(422, code, params=dict(error.get('params') or {}))
+        text = self.storage.read_bytes(upload.prepared_key)
+        if text is None or hashlib.sha256(text).hexdigest() != status.get('sha256'):
+            self._report(upload, 'result_checksum_mismatch', 'prepared.json')
+            raise ApiProblemError(502, 'result_checksum_mismatch')
+        upload.edits = edits
+        upload.prepared = {
+            'n_rows': int(status['n_rows']),
+            'n_cols': int(status['n_cols']),
+            'columns': [
+                {'name': str(c['name']), 'type': str(c['type'])} for c in status['columns']
+            ],
+            'n_imputed': int(status.get('n_imputed') or 0),
+        }
+        upload.prepared_sha256 = str(status['sha256'])
+        upload.prepared_at = timezone.now()
+        self.repo.save(upload, ['edits', 'prepared', 'prepared_sha256', 'prepared_at'])
+        return self.view(upload)
+
+    def _prepare_request(self, upload: Upload, edits: dict[str, Any]) -> dict[str, Any]:
+        put = self.storage.presign_put
+        return {
+            'message': 'prepare_data_request',
+            'request_id': str(uuid.uuid4()),
+            'input': {
+                'data_url': self.storage.presign_get(upload.data_key, DATA_LINK_S),
+                'sha256': upload.data_sha256,
+            },
+            'edits': edits,
+            'output': {
+                'data_url': put(upload.prepared_key, DATA_LINK_S),
+                'csv_url': put(upload.export_key('csv'), DATA_LINK_S),
+                'xlsx_url': put(upload.export_key('xlsx'), DATA_LINK_S),
+            },
+        }
+
     def _read(self, upload: Upload) -> dict[str, Any]:
-        """Ask R to read the file; R unreachable becomes a 503 the browser may retry."""
+        """Ask R to read the file."""
         request = {
             'message': 'read_data_request',
             'request_id': str(upload.id),
@@ -171,8 +251,14 @@ class UploadService:
             },
             'output': {'data_url': self.storage.presign_put(upload.data_key, DATA_LINK_S)},
         }
+        return self._call_r(upload, 'read_data', request)
+
+    def _call_r(self, upload: Upload, what: str, request: dict[str, Any]) -> dict[str, Any]:
+        """Call R; R unreachable becomes a 503 the browser may retry."""
+        compute = get_compute()
+        call = compute.read_data if what == 'read_data' else compute.prepare_data
         try:
-            return get_compute().read_data(request)
+            return call(request)
         except (ComputeUnavailableError, ComputeBusyError, ComputeTimeoutError) as err:
             logger.warning('upload %s: R not available (%s)', upload.id, err)
             raise ApiProblemError(503, 'r_not_responding') from err

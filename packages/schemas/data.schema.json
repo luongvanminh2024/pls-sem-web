@@ -1,14 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/luongvanminh2024/pls-sem-web/schemas/data.schema.json",
-  "title": "Reading an uploaded data file, version 1",
-  "description": "Step D1 (1.1). Django sends a read_data_request to the R engine's POST /v1/read-data with a pre-signed download URL of the uploaded file and a pre-signed upload URL; R reads the file (.csv, .xlsx first sheet, .sav), writes the whole table there as a data_table and answers with a read_data_status (summary only, no cell values). The browser loads the data_table through a short-lived link from Django.",
+  "title": "Data of an uploaded file: reading, edits, preparing, version 1",
+  "description": "Step D1. read (1.1): Django sends a read_data_request to R's POST /v1/read-data with a pre-signed download URL of the uploaded file and a pre-signed upload URL; R reads the file (.csv, .xlsx first sheet, .sav), writes the whole table there as a data_table and answers with a read_data_status (summary only, no cell values). prepare (1.2-1.7): Django sends a prepare_data_request to POST /v1/prepare-data with that data_table and the user's edits (edit_op list); R applies them, writes the edited data_table plus CSV/XLSX exports (empty numeric cells filled with the column mean) and answers with a prepare_data_status. The browser loads data_tables through short-lived links from Django.",
   "oneOf": [
     {
       "$ref": "#/$defs/read_data_request"
     },
     {
       "$ref": "#/$defs/read_data_status"
+    },
+    {
+      "$ref": "#/$defs/prepare_data_request"
+    },
+    {
+      "$ref": "#/$defs/prepare_data_status"
     },
     {
       "$ref": "#/$defs/data_table"
@@ -34,6 +40,145 @@
             "text"
           ],
           "description": "numeric when every filled cell is a number (a decimal comma is accepted)."
+        },
+        "first_text_row": {
+          "type": "string",
+          "description": "Text column only: id of the first row whose cell is not a number (message 1.3)."
+        },
+        "first_text_value": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Text column only: that cell, cut to 40 characters."
+        }
+      }
+    },
+    "row_id": {
+      "type": "string",
+      "pattern": "^(n?[1-9][0-9]*)$",
+      "description": "Stable row id: source rows \"1\"..\"n\" in file order; rows the user added \"n1\", \"n2\"... (never clash with new source rows after a refresh)."
+    },
+    "cell_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "A number, or null for an empty cell (filled with the column mean when used)."
+    },
+    "edit_op": {
+      "description": "One user edit, applied in order. Edits pointing at a row or column that no longer exists are skipped.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "row",
+            "col",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "set"
+            },
+            "row": {
+              "$ref": "#/$defs/row_id"
+            },
+            "col": {
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {
+              "$ref": "#/$defs/cell_value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "rows"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "delete_rows"
+            },
+            "rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/row_id"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "row",
+            "values"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "add_row"
+            },
+            "row": {
+              "type": "string",
+              "pattern": "^n[1-9][0-9]*$"
+            },
+            "values": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/cell_value"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "cols"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "delete_cols"
+            },
+            "cols": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "edits": {
+      "type": "object",
+      "required": [
+        "ops"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ops": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/edit_op"
+          }
+        },
+        "hidden": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Columns hidden on screen only (not applied by R)."
         }
       }
     },
@@ -144,6 +289,162 @@
         },
         "error": {
           "$ref": "job.schema.json#/$defs/job_status/properties/error"
+        },
+        "n_imputed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Empty cells of numeric columns that the column mean fills."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "done"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "n_rows",
+              "n_cols",
+              "columns",
+              "sha256"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "error"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "error"
+            ]
+          }
+        }
+      ]
+    },
+    "prepare_data_request": {
+      "type": "object",
+      "required": [
+        "message",
+        "request_id",
+        "input",
+        "edits",
+        "output"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "const": "prepare_data_request"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "New for every request."
+        },
+        "input": {
+          "type": "object",
+          "required": [
+            "data_url",
+            "sha256"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "data_url": {
+              "type": "string",
+              "format": "uri",
+              "description": "Pre-signed download URL of the source data_table."
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "edits": {
+          "$ref": "#/$defs/edits"
+        },
+        "output": {
+          "type": "object",
+          "required": [
+            "data_url"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "data_url": {
+              "type": "string",
+              "format": "uri",
+              "description": "PUT the edited data_table here."
+            },
+            "csv_url": {
+              "type": "string",
+              "format": "uri",
+              "description": "PUT the CSV export (UTF-8 with BOM, empty numeric cells = column mean)."
+            },
+            "xlsx_url": {
+              "type": "string",
+              "format": "uri",
+              "description": "PUT the XLSX export (same values)."
+            }
+          }
+        }
+      }
+    },
+    "prepare_data_status": {
+      "type": "object",
+      "required": [
+        "message",
+        "request_id",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "const": "prepare_data_status"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": [
+            "done",
+            "error"
+          ]
+        },
+        "n_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "n_cols": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Of the data_table text R wrote."
+        },
+        "error": {
+          "$ref": "job.schema.json#/$defs/job_status/properties/error"
+        },
+        "n_imputed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Empty cells of numeric columns that the column mean fills."
         }
       },
       "allOf": [
@@ -187,7 +488,9 @@
         "n_rows",
         "n_cols",
         "columns",
-        "values"
+        "values",
+        "row_ids",
+        "means"
       ],
       "additionalProperties": false,
       "description": "The whole table, column by column: values[j][i] is row i of column j; null is an empty cell.",
@@ -222,6 +525,23 @@
               ]
             }
           }
+        },
+        "row_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row_id"
+          },
+          "description": "One id per row, in order."
+        },
+        "means": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "description": "Per column: mean of the filled cells of a numeric column (R computes it), null for text or empty columns."
         }
       }
     }

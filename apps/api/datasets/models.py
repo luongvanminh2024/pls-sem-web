@@ -37,6 +37,16 @@ class Upload(models.Model):
     n_cols = models.PositiveIntegerField(null=True, blank=True)
     columns = models.JSONField(default=list, blank=True)  # [{name, type}], no cell values
     data_sha256 = models.CharField(max_length=64, blank=True)
+    n_imputed = models.PositiveIntegerField(null=True, blank=True)  # empty numeric cells
+    # Where the data came from when it was not a file (Google Sheet, OneDrive/SharePoint link).
+    source_url = models.TextField(blank=True)
+    # The user's edits (data.schema.json `edits`): ops applied by R in order, hidden columns.
+    # Kept apart from the file so undo, restore and refresh from a link keep working.
+    edits = models.JSONField(default=dict, blank=True)
+    # Summary of the last table R prepared from file + edits: {n_rows, n_cols, columns, n_imputed}.
+    prepared = models.JSONField(default=dict, blank=True)
+    prepared_sha256 = models.CharField(max_length=64, blank=True)
+    prepared_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     read_at = models.DateTimeField(null=True, blank=True)
 
@@ -55,3 +65,12 @@ class Upload(models.Model):
     def data_key(self) -> str:
         """Storage key of the data_table R wrote (data.schema.json)."""
         return f'uploads/{self.id}/data.json'
+
+    @property
+    def prepared_key(self) -> str:
+        """Storage key of the edited data_table (what models use)."""
+        return f'uploads/{self.id}/prepared.json'
+
+    def export_key(self, fmt: str) -> str:
+        """Storage key of the edited table exported as csv or xlsx (step 1.7)."""
+        return f'uploads/{self.id}/export.{fmt}'

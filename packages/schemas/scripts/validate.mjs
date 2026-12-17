@@ -4,7 +4,7 @@
 //   node scripts/validate.mjs              -> all examples; files in examples/invalid/ must FAIL
 //   node scripts/validate.mjs a.plsweb ... -> only the given files (each must pass)
 // Schema is picked from the file name: *.plsweb -> model, result-* -> result, job-* -> job,
-// data-* -> data (read_data_request, read_data_status, data_table).
+// data-* -> data (read/prepare requests and statuses, data_table).
 import { readFileSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -171,6 +171,9 @@ function dataTableProblems(doc) {
   doc.values.forEach((col, j) => {
     if (col.length !== doc.n_rows) out.push(`/values/${j}: ${col.length} values but n_rows is ${doc.n_rows}`)
   })
+  if (doc.row_ids.length !== doc.n_rows) out.push(`/row_ids: ${doc.row_ids.length} ids but n_rows is ${doc.n_rows}`)
+  if (new Set(doc.row_ids).size !== doc.row_ids.length) out.push('/row_ids: ids must be unique')
+  if (doc.means.length !== doc.n_cols) out.push(`/means: ${doc.means.length} means but n_cols is ${doc.n_cols}`)
   return out
 }
 
@@ -192,7 +195,13 @@ function check(file) {
     validate = ajv.getSchema(`${BASE}job.schema.json#/$defs/${doc.message}`)
   }
   if (kind === 'data') {
-    const types = ['read_data_request', 'read_data_status', 'data_table']
+    const types = [
+      'read_data_request',
+      'read_data_status',
+      'prepare_data_request',
+      'prepare_data_status',
+      'data_table',
+    ]
     if (!types.includes(doc?.message)) return [`/message: must be one of ${types.join(', ')}`]
     validate = ajv.getSchema(`${BASE}data.schema.json#/$defs/${doc.message}`)
   }

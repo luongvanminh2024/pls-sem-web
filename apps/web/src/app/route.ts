@@ -1,13 +1,20 @@
-// Minimal hash routing (#upload ...), like the prototype; a router library can come later if
-// screens need parameters.
+// Minimal hash routing (#upload, #upload/<id> ...), like the prototype; a router library can come
+// later if screens need more than one parameter.
 import { useEffect, useState } from 'react'
 
 export const ROUTES = ['home', 'upload'] as const
-export type Route = (typeof ROUTES)[number]
+export type RouteName = (typeof ROUTES)[number]
+export interface Route {
+  name: RouteName
+  /** The part after the screen name, e.g. the upload id in #upload/<id>. */
+  param?: string
+}
 
 function current(): Route {
-  const name = window.location.hash.replace(/^#\/?/, '')
-  return (ROUTES as readonly string[]).includes(name) ? (name as Route) : 'home'
+  const [name = '', param] = window.location.hash.replace(/^#\/?/, '').split('/')
+  return (ROUTES as readonly string[]).includes(name)
+    ? { name: name as RouteName, param: param || undefined }
+    : { name: 'home' }
 }
 
 /** The screen named in the address bar; follows back/forward and links. */

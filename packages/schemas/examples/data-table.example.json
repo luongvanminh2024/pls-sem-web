@@ -13,8 +13,20 @@
     },
     {
       "name": "Email",
-      "type": "text"
+      "type": "text",
+      "first_text_row": "1",
+      "first_text_value": "a@x.vn"
     }
+  ],
+  "row_ids": [
+    "1",
+    "2",
+    "3"
+  ],
+  "means": [
+    6,
+    7.666666666666667,
+    null
   ],
   "values": [
     [

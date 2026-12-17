@@ -15,4 +15,5 @@ Imports:
     plumber,
     promises,
     readxl,
-    seminr
+    seminr,
+    writexl

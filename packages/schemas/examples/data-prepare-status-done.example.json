@@ -1,0 +1,19 @@
+{
+  "message": "prepare_data_status",
+  "request_id": "7f1c3c1e-2a51-4f0e-9f4e-1d2b3c4d5e6f",
+  "status": "done",
+  "n_rows": 3,
+  "n_cols": 2,
+  "columns": [
+    {
+      "name": "IMAG1",
+      "type": "numeric"
+    },
+    {
+      "name": "IMAG2",
+      "type": "numeric"
+    }
+  ],
+  "n_imputed": 1,
+  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

@@ -184,10 +184,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads/{upload_id}/edits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Edits
+         * @description Store the edits; R applies them and writes the edited table and its CSV/XLSX.
+         */
+        put: operations["datasets_api_uploads_save_edits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AddRowOp
+         * @description Add a row at the end (ids n1, n2... never clash with rows of the file).
+         */
+        AddRowOp: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_row";
+            /** Row */
+            row: string;
+            /** Values */
+            values: {
+                [key: string]: number | null;
+            };
+        };
         /**
          * ColumnOut
          * @description One column of the table R read.
@@ -200,6 +237,42 @@ export interface components {
              * @enum {string}
              */
             type: "numeric" | "text";
+        };
+        /**
+         * DeleteColsOp
+         * @description Delete columns by name.
+         */
+        DeleteColsOp: {
+            /** Cols */
+            cols: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "delete_cols";
+        };
+        /**
+         * DeleteRowsOp
+         * @description Delete rows by id.
+         */
+        DeleteRowsOp: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "delete_rows";
+            /** Rows */
+            rows: string[];
+        };
+        /**
+         * EditsIn
+         * @description The user's edits (data.schema.json `edits`), applied by R in order.
+         */
+        EditsIn: {
+            /** Hidden */
+            hidden?: string[];
+            /** Ops */
+            ops: (components["schemas"]["SetOp"] | components["schemas"]["DeleteRowsOp"] | components["schemas"]["AddRowOp"] | components["schemas"]["DeleteColsOp"])[];
         };
         /**
          * HealthOut
@@ -269,17 +342,41 @@ export interface components {
             url: string;
         };
         /**
+         * SetOp
+         * @description Put a number (or empty) into one cell.
+         */
+        SetOp: {
+            /** Col */
+            col: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set";
+            /** Row */
+            row: string;
+            /** Value */
+            value: number | null;
+        };
+        /**
          * UploadOut
          * @description An upload as the web app sees it.
          *
          *     `put_url` (only right after starting): PUT the file there. `data_url` (only when ready):
-         *     GET the whole table (data.schema.json, data_table).
+         *     GET the whole table as read from the file (data.schema.json, data_table). After edits are
+         *     saved: `prepared_url` (the edited table), `csv_url` / `xlsx_url` (exports).
          */
         UploadOut: {
             /** Columns */
             columns: components["schemas"]["ColumnOut"][];
+            /** Csv Url */
+            csv_url: string;
             /** Data Url */
             data_url: string;
+            /** Edits */
+            edits: {
+                [key: string]: unknown;
+            };
             /** Error Code */
             error_code: string;
             /**
@@ -291,12 +388,22 @@ export interface components {
             filename: string;
             /** N Cols */
             n_cols: number | null;
+            /** N Imputed */
+            n_imputed: number | null;
             /** N Rows */
             n_rows: number | null;
+            /** Prepared */
+            prepared: {
+                [key: string]: unknown;
+            };
+            /** Prepared Url */
+            prepared_url: string;
             /** Put Url */
             put_url: string;
             /** Size Bytes */
             size_bytes: number;
+            /** Source Url */
+            source_url: string;
             /**
              * Status
              * @enum {string}
@@ -307,6 +414,8 @@ export interface components {
              * Format: uuid
              */
             upload_id: string;
+            /** Xlsx Url */
+            xlsx_url: string;
         };
         /**
          * UploadStartIn
@@ -530,6 +639,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+        };
+    };
+    datasets_api_uploads_save_edits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditsIn"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

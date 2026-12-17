@@ -160,6 +160,11 @@ jobs:
           docker run --rm --entrypoint Rscript -v "$PWD:/repo" -w /repo/apps/r-engine plsweb-r-engine:ci \
             tests/golden-mobi.R 2>&1 | tee /tmp/out.log \
             || { grep -E 'FAIL|failed|Error' /tmp/out.log | tail -n 25 | sed 's/^/::error::/'; exit 1; }
+      - name: Golden checks (data reading, means, edits, exports)
+        run: |
+          docker run --rm --entrypoint Rscript -v "$PWD:/repo" -w /repo/apps/r-engine plsweb-r-engine:ci \
+            tests/golden-data.R 2>&1 | tee /tmp/out.log \
+            || { grep -E 'FAIL|failed|Error' /tmp/out.log | tail -n 25 | sed 's/^/::error::/'; exit 1; }
       - name: Engine starts and answers /health
         run: |
           secret="$(openssl rand -hex 32)"

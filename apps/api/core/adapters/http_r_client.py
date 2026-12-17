@@ -174,6 +174,11 @@ class HttpRClient(ComputeClient):
         self._ensure_reachable()
         return self.post('/v1/read-data', request, READ_DATA_TIMEOUT_S)
 
+    def prepare_data(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Check the engine is up, then have it apply the user's edits to a table."""
+        self._ensure_reachable()
+        return self.post('/v1/prepare-data', request, READ_DATA_TIMEOUT_S)
+
 
 def _error_code(err: urllib.error.HTTPError) -> str:
     try:

@@ -1,0 +1,46 @@
+{
+  "message": "prepare_data_request",
+  "request_id": "7f1c3c1e-2a51-4f0e-9f4e-1d2b3c4d5e6f",
+  "input": {
+    "data_url": "https://storage.example/plsweb/uploads/7f1c/data.json?X-Amz-Signature=abc",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "edits": {
+    "ops": [
+      {
+        "op": "set",
+        "row": "3",
+        "col": "IMAG1",
+        "value": 6
+      },
+      {
+        "op": "delete_rows",
+        "rows": [
+          "2"
+        ]
+      },
+      {
+        "op": "add_row",
+        "row": "n1",
+        "values": {
+          "IMAG1": 4,
+          "IMAG2": null
+        }
+      },
+      {
+        "op": "delete_cols",
+        "cols": [
+          "Email"
+        ]
+      }
+    ],
+    "hidden": [
+      "IMAG2"
+    ]
+  },
+  "output": {
+    "data_url": "https://storage.example/plsweb/uploads/7f1c/prepared.json?X-Amz-Signature=def",
+    "csv_url": "https://storage.example/plsweb/uploads/7f1c/export.csv?X-Amz-Signature=ghi",
+    "xlsx_url": "https://storage.example/plsweb/uploads/7f1c/export.xlsx?X-Amz-Signature=jkl"
+  }
+}

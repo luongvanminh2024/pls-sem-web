@@ -17,8 +17,8 @@ export function App() {
         </a>
         <LanguageSwitcher />
       </header>
-      {route === 'upload' ? (
-        <UploadScreen />
+      {route.name === 'upload' ? (
+        <UploadScreen key={route.param ?? 'new'} openId={route.param} />
       ) : (
         <main className="home">
           <h1>{t('home.hello')}</h1>

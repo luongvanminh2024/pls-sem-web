@@ -70,6 +70,20 @@ class FallbackRClient(ComputeClient):
             )
             return self.secondary.read_data(request)
 
+    def prepare_data(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Apply edits on the primary, or on the secondary when the primary cannot take it."""
+        try:
+            return self.primary.prepare_data(request)
+        except (ComputeUnavailableError, ComputeBusyError) as err:
+            logger.warning(
+                'prepare %s: %s failed (%s), sending to %s',
+                request.get('request_id'),
+                self.primary.name,
+                err,
+                self.secondary.name,
+            )
+            return self.secondary.prepare_data(request)
+
     def health(self) -> bool:
         """True when at least one engine answers."""
         return self.primary.health() or self.secondary.health()

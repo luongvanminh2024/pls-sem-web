@@ -19,13 +19,17 @@ with_retry <- function(f, what) {
 
 #' HTTP PUT of a UTF-8 JSON string to a pre-signed URL.
 put_json <- function(url, json_text) {
-  body <- charToRaw(enc2utf8(json_text))
+  put_bytes(url, charToRaw(enc2utf8(json_text)), "application/json")
+}
+
+#' PUT raw bytes to a pre-signed URL (JSON results, exported CSV/XLSX files).
+put_bytes <- function(url, body, content_type) {
   with_retry(function() {
     h <- curl::new_handle(
       customrequest = "PUT", postfields = body, postfieldsize = length(body),
       connecttimeout = IO_CONNECT_TIMEOUT_S, timeout = IO_TIMEOUT_S
     )
-    curl::handle_setheaders(h, "Content-Type" = "application/json")
+    curl::handle_setheaders(h, "Content-Type" = content_type)
     res <- curl::curl_fetch_memory(url, handle = h)
     if (res$status_code >= 300) stop(sprintf("HTTP %d", res$status_code), call. = FALSE)
     invisible(TRUE)
