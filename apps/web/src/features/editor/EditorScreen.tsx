@@ -4,8 +4,11 @@ import { ReactFlowProvider } from '@xyflow/react'
 import '@xyflow/react/dist/base.css'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { errorOf } from '../upload/useUpload'
-import { deleteSelection, type Issue } from './actions'
+import { saveEdits } from '../../shared/api/uploads'
+import { DataEditor } from '../upload/DataEditor'
+import { errorOf, shownEdits, whileWaking } from '../upload/useUpload'
+import { deleteSelection, renameColumns, type Issue } from './actions'
+import { renamedBetween } from './file'
 import { Canvas } from './Canvas'
 import './editor.css'
 import { IndicatorList } from './IndicatorList'
@@ -94,6 +97,8 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
   const { t } = useTranslation()
   const [name, setName] = useState(() => readName(source.key))
   const [opened, setOpened] = useState<OpenReport | null>(null)
+  const [dataOpen, setDataOpen] = useState(false)
+  const ready = source.ready
   const shownNotice = useEditor((s) => s.notice?.text)
   const mode = useEditor((s) => s.mode)
   const pending = useEditor((s) => s.pending)
@@ -167,7 +172,35 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
           setIssues(null)
           setOpened(report)
         }}
+        onEditData={
+          ready
+            ? () => {
+                setDataOpen(true)
+              }
+            : undefined
+        }
       />
+      {ready && dataOpen && (
+        <DataEditor
+          ready={ready}
+          initial={shownEdits(ready.upload, ready.official)}
+          onClose={() => {
+            setDataOpen(false)
+          }}
+          onSave={async (next, onWaking) => {
+            await whileWaking(() => saveEdits(source.key, next), onWaking)
+            // Columns renamed in the data are renamed in the drawing too.
+            const renames = renamedBetween(source.headers, source.edits.ops, next.ops)
+            if (renames.size) {
+              useEditor.getState().run((d) => {
+                renameColumns(d, renames)
+              })
+            }
+            await reload()
+            setDataOpen(false)
+          }}
+        />
+      )}
       <div className="editor">
         <aside className="panel">
           <IndicatorList columns={source.columns} />

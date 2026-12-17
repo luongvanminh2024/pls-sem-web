@@ -18,12 +18,15 @@ export function Toolbar({
   name,
   onName,
   onOpened,
+  onEditData,
 }: {
   source: EditorSource
   onIssues: (issues: Issue[] | null) => void
   name: string
   onName: (name: string) => void
   onOpened: (name: string, report: OpenReport) => void
+  /** Opens the data editor; absent for the sample data. */
+  onEditData?: () => void
 }) {
   const { t } = useTranslation()
   const canUndo = useEditor((s) => s.past.length > 0)
@@ -113,6 +116,11 @@ export function Toolbar({
           onName(e.target.value)
         }}
       />
+      {onEditData && (
+        <button type="button" className="btn sm" onClick={onEditData}>
+          {t('editor.editData')}
+        </button>
+      )}
       <div className="sep" />
       <button
         type="button"

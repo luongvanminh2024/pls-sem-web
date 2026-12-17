@@ -243,3 +243,18 @@ function findCycle(doc: Doc): string[] | null {
   }
   return null
 }
+
+/** Follows renamed data columns (old -> new) in the indicators and their saved box spots. */
+export function renameColumns(doc: Doc, renames: Map<string, string>) {
+  for (const c of doc.model.constructs) {
+    if (c.indicators) c.indicators = c.indicators.map((x) => renames.get(x) ?? x)
+  }
+  const own = doc.layout.indicators
+  if (!own) return
+  const next: typeof own = {}
+  for (const [key, spot] of Object.entries(own)) {
+    const [cid = '', col = ''] = key.split('/')
+    next[indKey(cid, renames.get(col) ?? col)] = spot
+  }
+  doc.layout.indicators = next
+}

@@ -75,7 +75,7 @@ export async function whileWaking<T>(call: () => Promise<T>, onWaking: () => voi
 }
 
 /** The ready state of an upload: R's source table, and R's edited table when there is one. */
-async function loadReady(upload: Upload, replacedPreview: boolean): Promise<Ready> {
+export async function loadReady(upload: Upload, replacedPreview: boolean): Promise<Ready> {
   const source = await fetchDataTable(upload.data_url)
   const official = upload.prepared_url ? await fetchDataTable(upload.prepared_url) : source
   return { phase: 'ready', upload, source, official, replacedPreview }

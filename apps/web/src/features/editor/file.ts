@@ -11,16 +11,39 @@ export interface ColumnCode {
   to: string
 }
 
-/** Original header -> current name, for every column renamed by the saved edits. */
-export function columnCodes(sourceColumns: string[], ops: EditOp[]): ColumnCode[] {
-  const now = new Map(sourceColumns.map((c) => [c, c])) // original -> current
+/** Original header -> current name after the renames in `ops`. */
+export function currentNames(sourceColumns: string[], ops: EditOp[]): Map<string, string> {
+  const now = new Map(sourceColumns.map((c) => [c, c]))
   for (const op of ops) {
     if (op.op !== 'rename') continue
     for (const r of op.renames) {
       for (const [orig, cur] of now) if (cur === r.from) now.set(orig, r.to)
     }
   }
-  return [...now].filter(([orig, cur]) => orig !== cur).map(([from, to]) => ({ from, to }))
+  return now
+}
+
+/** Original header -> current name, for every column renamed by the saved edits. */
+export function columnCodes(sourceColumns: string[], ops: EditOp[]): ColumnCode[] {
+  return [...currentNames(sourceColumns, ops)]
+    .filter(([orig, cur]) => orig !== cur)
+    .map(([from, to]) => ({ from, to }))
+}
+
+/** Old name -> new name for columns renamed between two edit lists (to follow in the model). */
+export function renamedBetween(
+  sourceColumns: string[],
+  before: EditOp[],
+  after: EditOp[],
+): Map<string, string> {
+  const a = currentNames(sourceColumns, before)
+  const b = currentNames(sourceColumns, after)
+  const out = new Map<string, string>()
+  for (const [orig, old] of a) {
+    const now = b.get(orig)
+    if (now && now !== old) out.set(old, now)
+  }
+  return out
 }
 
 const DEFAULT_RUN = {

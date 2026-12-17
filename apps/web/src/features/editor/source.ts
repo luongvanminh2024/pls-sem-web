@@ -1,8 +1,8 @@
 // Where the editor's columns come from (an upload, or the mobi sample), and the draft that is
 // saved in the browser after every change (dev/plan.md section 12a), so a reload or a lost
 // connection does not lose the drawing.
-import { getUpload, fetchDataTable, type Edits } from '../../shared/api/uploads'
-import { editsOf, shownEdits } from '../upload/useUpload'
+import { getUpload, type Edits } from '../../shared/api/uploads'
+import { editsOf, loadReady, shownEdits, type Ready } from '../upload/useUpload'
 import { columnCodes, type ColumnCode } from './file'
 import type { Doc } from './model'
 
@@ -59,6 +59,8 @@ export interface EditorSource {
   codes: ColumnCode[]
   /** Saved edits of the upload (empty for the sample). */
   edits: Edits
+  /** The upload's tables, for the data editor (not for the sample). */
+  ready?: Ready
 }
 
 export async function loadSource(key: string, sampleLabel: string): Promise<EditorSource> {
@@ -74,9 +76,8 @@ export async function loadSource(key: string, sampleLabel: string): Promise<Edit
       edits: { ops: [], hidden: [] },
     }
   }
-  const upload = await getUpload(key)
-  const original = await fetchDataTable(upload.data_url)
-  const table = upload.prepared_url ? await fetchDataTable(upload.prepared_url) : original
+  const ready = await loadReady(await getUpload(key), false)
+  const { upload, source: original, official: table } = ready
   const hidden = new Set(shownEdits(upload, table).hidden)
   const columns = table.columns
     .filter((c) => c.type === 'numeric' && !hidden.has(c.name))
@@ -94,6 +95,7 @@ export async function loadSource(key: string, sampleLabel: string): Promise<Edit
     headers,
     codes: columnCodes(headers, edits.ops),
     edits,
+    ready,
   }
 }
 
