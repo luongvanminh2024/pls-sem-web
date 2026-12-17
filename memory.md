@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 17:52:55 (giờ Việt Nam, UTC+07:00) (D1 đã chốt; **đang làm D2 Vẽ mô hình**: xong 2.1–2.7, commit ddb30f2).
+> Cập nhật lần cuối: 17-12-2026 18:04:15 (giờ Việt Nam, UTC+07:00) (D1 đã chốt; **đang làm D2 Vẽ mô hình**: xong 2.1–2.7, 2.6b, 2.6c, 2.6d, 2.11 và cảnh báo xoá cột của D1, commit bac7076).
 
 ## Đang ở đâu
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | BA (phân tích, kế hoạch) | `docs/` | ✅ Xong bản kế hoạch, vẫn sửa nhỏ khi có quyết định mới | `docs/memory.md` |
 | Design (giao diện) | `design/` | 🟡 Gần xong: prototype Creative gần hoàn chỉnh | `design/memory.md` |
-| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 **Xong D0** (D0.1–D0.17): web, Django, R nối trọn vòng; bản thử nghiệm chạy trên Vercel + Render + Supabase, tự cập nhật khi đẩy code lên `main`; CI chỉ chạy phần có đổi, số vàng R chạy trong CI. **D1 đã chốt. Đang làm D2 Vẽ mô hình (xong 2.1–2.7).** ⏰ Sau D6: nhắc kiểm D0.16 trên Vercel. ⏰ D0.18 (unit test + A2 + bộ chạy thật) ở cuối kế hoạch, sau D8 | `dev/memory.md` |
+| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 **Xong D0** (D0.1–D0.17): web, Django, R nối trọn vòng; bản thử nghiệm chạy trên Vercel + Render + Supabase, tự cập nhật khi đẩy code lên `main`; CI chỉ chạy phần có đổi, số vàng R chạy trong CI. **D1 đã chốt. Đang làm D2 Vẽ mô hình (xong 2.1–2.7, 2.6b–2.6d, 2.11; còn 2.10, 2.12, 2.13, 2.8, 2.9).** ⏰ Sau D6: nhắc kiểm D0.16 trên Vercel. ⏰ D0.18 (unit test + A2 + bộ chạy thật) ở cuối kế hoạch, sau D8 | `dev/memory.md` |
 | Test (kiểm thử) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 | Deploy (đưa lên mạng) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 
