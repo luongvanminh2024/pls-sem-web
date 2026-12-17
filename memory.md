@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 07:41:48 (giờ Việt Nam, UTC+07:00) (xong D0.17: đo R trên Render, chốt giới hạn).
+> Cập nhật lần cuối: 17-12-2026 08:08:19 (giờ Việt Nam, UTC+07:00) (nối GitHub cho 2 dự án Vercel thử nghiệm, bỏ qua lần dựng không đụng code).
 
 ## Đang ở đâu
 
@@ -28,7 +28,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: kiểm **D0.16** sau 03:00 ngày 18-12-2026 (dòng `cron_daily`), rồi **D0.18**: dừng, nhắc viết unit test và chuyển A2. Bản thử nghiệm: https://plsweb-web-test.vercel.app.
+2. Dev: kiểm **D0.16** sau 03:00 ngày 18-12-2026 (dòng `cron_daily`), rồi **D0.18**: dừng, nhắc viết unit test và chuyển A2. Bản thử nghiệm: https://plsweb-web-test.vercel.app (tự cập nhật khi đẩy code lên `main`).
 3. ⏰ **Bước D0.18 (sau khi bản thử nghiệm chạy ổn trên Vercel): nhắc người dùng viết unit test và chuyển từ A1 sang A2** (nhánh riêng + PR).
 
 ## Cách ghi memory (cho AI)
