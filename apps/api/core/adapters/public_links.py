@@ -4,8 +4,12 @@ The only place in the platform that downloads from an address a user typed, so i
 https only, a short list of Google and Microsoft hosts (also for every redirect), a size cap,
 short timeouts. A redirect to a sign-in page means the sheet is not shared with "anyone with
 the link". The R engine never fetches user links: it reads the stored copy like an upload.
+SharePoint / OneDrive for work answers an "anyone" link with a redirect that sets a guest
+cookie (FedAuth) the next request must carry, so each fetch keeps its own cookie jar (thrown
+away afterwards; cookies only go back to the host that set them).
 """
 
+import http.cookiejar
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -85,7 +89,10 @@ class _GuardedRedirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-_opener = urllib.request.build_opener(_GuardedRedirects())
+def _opener() -> urllib.request.OpenerDirector:
+    """A fresh opener per fetch: guarded redirects plus a cookie jar for this fetch only."""
+    jar = http.cookiejar.CookieJar()
+    return urllib.request.build_opener(_GuardedRedirects(), urllib.request.HTTPCookieProcessor(jar))
 
 
 def fetch_public_file(url: str, max_bytes: int) -> Fetched:
@@ -94,7 +101,7 @@ def fetch_public_file(url: str, max_bytes: int) -> Fetched:
         raise LinkFetchError('link_bad', 'host not allowed')
     req = urllib.request.Request(url, headers={'User-Agent': 'PLS-SEM-Web/1.0'})  # noqa: S310
     try:
-        with _opener.open(req, timeout=TIMEOUT_S) as res:
+        with _opener().open(req, timeout=TIMEOUT_S) as res:
             data: bytes = res.read(max_bytes + 1)
             headers: Any = res.headers
             content_type = str(headers.get('Content-Type', '')).lower()
