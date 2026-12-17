@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "django",
+  "ignoreCommand": "bash ../../scripts/vercel-ignore.sh .",
   "crons": [
     {
       "path": "/api/v1/cron/daily",
