@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import type { Edits } from '../../shared/api/uploads'
 import { DataEditor } from './DataEditor'
 import { DescriptiveStats } from './DescriptiveStats'
-import { gridOf, imputedCells, meansOf, mostlyNumeric, summarize } from './edits'
+import { gridOf, imputedCells, meansOf, mostlyNumeric, summarize, unmatchedRenames } from './edits'
 import { Preview } from './Preview'
 import { errorOf, shownEdits, type Ready } from './useUpload'
 
@@ -56,6 +56,7 @@ export function ResultPanel({ ready, save, download, refresh }: Props) {
     ? []
     : official.columns.filter((c) => c.hint).map((c) => c.name)
   const counts = summarize(edits.ops)
+  const lostCodes = unmatchedRenames(gridOf(ready.source), edits.ops)
   const base = upload.filename.replace(/\.[^.]+$/, '')
   const [re, setRe] = useState<{
     busy: boolean
@@ -147,6 +148,23 @@ export function ResultPanel({ ready, save, download, refresh }: Props) {
               {textCols.length > 8 && <li>{t('upload.andMore', { n: textCols.length - 8 })}</li>}
             </ul>
             {t('upload.textColsHelp')}
+          </div>
+        </div>
+      )}
+      {lostCodes.length > 0 && (
+        <div className="alert warn">
+          <span className="ico">⚠</span>
+          <div>
+            <b>{t('upload.lostCodesTitle', { n: lostCodes.length })}</b>
+            <ul className="imputed-list">
+              {lostCodes.slice(0, 8).map((r) => (
+                <li key={`${r.from}:${r.to}`}>
+                  {t('edit.renameLine', { from: r.from, to: r.to })}
+                </li>
+              ))}
+              {lostCodes.length > 8 && <li>{t('upload.andMore', { n: lostCodes.length - 8 })}</li>}
+            </ul>
+            {t('upload.lostCodesHelp')}
           </div>
         </div>
       )}

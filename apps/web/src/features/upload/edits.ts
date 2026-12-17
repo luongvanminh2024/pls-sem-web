@@ -54,6 +54,14 @@ export function applyEdits(source: Grid, ops: EditOp[]): Grid {
           col.push(op.values[name] ?? null)
         })
       }
+    } else if (op.op === 'rename') {
+      // 1.13: `from` is the name at this point of the list; a missing one is skipped.
+      const names = columns.map((c) => c.name)
+      for (const r of op.renames) {
+        const j = names.indexOf(r.from)
+        if (j >= 0) names[j] = r.to
+      }
+      columns = columns.map((c, j) => ({ ...c, name: names[j] ?? c.name }))
     } else {
       const gone = new Set(op.cols)
       const keep = columns.map((c) => !gone.has(c.name))
@@ -65,7 +73,7 @@ export function applyEdits(source: Grid, ops: EditOp[]): Grid {
   columns = columns.map((c, j) =>
     c.type === 'text' &&
     (values[j] ?? []).every((v) => v === null || typeof v === 'number' || parseNumber(v) !== null)
-      ? { name: c.name, type: 'numeric' as const }
+      ? { name: c.name, type: 'numeric' as const, ...(c.hint ? { hint: c.hint } : {}) }
       : c,
   )
   return { columns, rowIds, values }
@@ -89,9 +97,16 @@ export function editedCells(ops: EditOp[]): Set<string> {
 export const isEdited = (edited: Set<string>, row: string, col: string) =>
   edited.has(cellKey(row, col))
 
-/** Counts for the summary line: cells edited, rows deleted, rows added, columns deleted. */
-export function summarize(ops: EditOp[]): { e: number; d: number; a: number; c: number } {
+/** Counts for the summary line: cells edited, rows deleted / added, columns deleted / renamed. */
+export function summarize(ops: EditOp[]): {
+  e: number
+  d: number
+  a: number
+  c: number
+  r: number
+} {
   const cells = new Set<string>()
+  const renamed = new Set<string>()
   let d = 0
   let a = 0
   let c = 0
@@ -99,9 +114,54 @@ export function summarize(ops: EditOp[]): { e: number; d: number; a: number; c: 
     if (op.op === 'set') cells.add(cellKey(op.row, op.col))
     else if (op.op === 'delete_rows') d += op.rows.length
     else if (op.op === 'add_row') a += 1
+    else if (op.op === 'rename') op.renames.forEach((x) => renamed.add(x.to))
     else c += op.cols.length
   }
-  return { e: cells.size, d, a, c }
+  return { e: cells.size, d, a, c, r: renamed.size }
+}
+
+/**
+ * 1.13: codes whose column is gone from the source (the question was reworded in the form, or
+ * the column was removed), so the user can give the new column its code again.
+ */
+export function unmatchedRenames(source: Grid, ops: EditOp[]): { from: string; to: string }[] {
+  let names = source.columns.map((c) => c.name)
+  const out: { from: string; to: string }[] = []
+  for (const op of ops) {
+    if (op.op === 'rename') {
+      for (const r of op.renames) {
+        const j = names.indexOf(r.from)
+        if (j >= 0) names[j] = r.to
+        else if (!names.includes(r.to)) out.push(r)
+      }
+    } else if (op.op === 'delete_cols') {
+      names = names.filter((n) => !op.cols.includes(n))
+    }
+  }
+  return out
+}
+
+/** A variable code: a letter, then letters, digits or _ (30 at most), as R model formulas need. */
+export const CODE_RE = /^[A-Za-z][A-Za-z0-9_]{0,29}$/
+
+/**
+ * Checks new names against the pattern and the other columns (case is ignored, as R would
+ * clash on e.g. cusa1 / CUSA1 in some exports). Returns an error key or null.
+ */
+export function checkRenames(
+  columns: string[],
+  renames: { from: string; to: string }[],
+): { key: string; params: Record<string, string> } | null {
+  for (const r of renames)
+    if (!CODE_RE.test(r.to)) return { key: 'edit.codeBad', params: { v: r.to } }
+  const after = columns.map((n) => renames.find((r) => r.from === n)?.to ?? n)
+  const seen = new Set<string>()
+  for (const n of after) {
+    const k = n.toLowerCase()
+    if (seen.has(k)) return { key: 'edit.codeTaken', params: { v: n } }
+    seen.add(k)
+  }
+  return null
 }
 
 /** Id for a new row: n1, n2… (never clashes with rows of the file, even after a refresh). */

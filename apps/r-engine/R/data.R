@@ -262,6 +262,22 @@ set_cell <- function(df, i, col, value) {
 
 #' Apply the user's edits in order (data.schema.json edit_op). Edits that point at a row or a
 #' column that no longer exists (e.g. after fetching new data from a link) are skipped.
+#' Step 1.13: new names for columns (variable codes). A `from` that is not a column (the question
+#' was reworded in the form) is skipped; two columns ending with one name is refused.
+rename_columns <- function(df, renames) {
+  nm <- names(df)
+  for (r in renames) {
+    j <- match(r$from, nm)
+    if (!is.na(j)) nm[[j]] <- as.character(r$to)
+  }
+  if (anyDuplicated(tolower(nm))) {
+    dup <- nm[duplicated(tolower(nm))][[1]]
+    plsweb_abort("duplicate_column_name", sprintf("Two columns would be named '%s'", dup), list(col = dup))
+  }
+  names(df) <- nm
+  df
+}
+
 apply_edits <- function(df, row_ids, ops) {
   for (op in ops) {
     kind <- op$op %||% ""
@@ -280,6 +296,8 @@ apply_edits <- function(df, row_ids, ops) {
       }
     } else if (kind == "delete_cols") {
       df <- df[, setdiff(names(df), vapply(op$cols, as.character, character(1))), drop = FALSE]
+    } else if (kind == "rename") {
+      df <- rename_columns(df, op$renames)
     } else {
       plsweb_abort("invalid_edit", sprintf("Unknown edit '%s'", kind), list(op = kind))
     }

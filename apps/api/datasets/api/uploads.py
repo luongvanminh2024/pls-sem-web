@@ -63,7 +63,23 @@ class DeleteColsOp(Schema):
     cols: list[ColName] = Field(min_length=1, max_length=5000)
 
 
-EditOp = Annotated[SetOp | DeleteRowsOp | AddRowOp | DeleteColsOp, Field(discriminator='op')]
+class Rename(Schema):
+    """One column's new name (a variable code such as CUSA1)."""
+
+    from_: ColName = Field(alias='from')
+    to: Annotated[str, Field(pattern=r'^[A-Za-z][A-Za-z0-9_]{0,29}$')]
+
+
+class RenameOp(Schema):
+    """Rename columns by their current name (step 1.13)."""
+
+    op: Literal['rename']
+    renames: list[Rename] = Field(min_length=1, max_length=5000)
+
+
+EditOp = Annotated[
+    SetOp | DeleteRowsOp | AddRowOp | DeleteColsOp | RenameOp, Field(discriminator='op')
+]
 
 
 class EditsIn(Schema):
@@ -145,4 +161,4 @@ def get_upload(request: HttpRequest, upload_id: uuid.UUID) -> UploadOut:
 @router.put('/{upload_id}/edits', response=UploadOut)
 def save_edits(request: HttpRequest, upload_id: uuid.UUID, payload: EditsIn) -> UploadOut:
     """Store the edits; R applies them and writes the edited table and its CSV/XLSX."""
-    return _out(UploadService().save_edits(upload_id, payload.dict(exclude_none=False)))
+    return _out(UploadService().save_edits(upload_id, payload.model_dump(by_alias=True)))

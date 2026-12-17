@@ -312,7 +312,7 @@ export interface components {
             /** Hidden */
             hidden?: string[];
             /** Ops */
-            ops: (components["schemas"]["SetOp"] | components["schemas"]["DeleteRowsOp"] | components["schemas"]["AddRowOp"] | components["schemas"]["DeleteColsOp"])[];
+            ops: (components["schemas"]["SetOp"] | components["schemas"]["DeleteRowsOp"] | components["schemas"]["AddRowOp"] | components["schemas"]["DeleteColsOp"] | components["schemas"]["RenameOp"])[];
         };
         /**
          * HealthOut
@@ -380,6 +380,29 @@ export interface components {
         LinkIn: {
             /** Url */
             url: string;
+        };
+        /**
+         * Rename
+         * @description One column's new name (a variable code such as CUSA1).
+         */
+        Rename: {
+            /** From */
+            from: string;
+            /** To */
+            to: string;
+        };
+        /**
+         * RenameOp
+         * @description Rename columns by their current name (step 1.13).
+         */
+        RenameOp: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "rename";
+            /** Renames */
+            renames: components["schemas"]["Rename"][];
         };
         /**
          * ResultLinkOut

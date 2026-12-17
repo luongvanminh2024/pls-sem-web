@@ -164,6 +164,43 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "renames"
+          ],
+          "additionalProperties": false,
+          "description": "Step 1.13: give columns new names (variable codes such as CUSA1). `from` is the column's name at that point of the list (the question text for a sheet from a form), so after 'Get new answers' the codes are applied again; a `from` that no longer exists is skipped and the web app lists it.",
+          "properties": {
+            "op": {
+              "const": "rename"
+            },
+            "renames": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5000,
+              "items": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,29}$"
+                  }
+                }
+              }
+            }
+          }
         }
       ]
     },

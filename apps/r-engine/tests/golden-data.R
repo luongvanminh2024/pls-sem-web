@@ -1,4 +1,4 @@
-# Golden checks for reading and preparing data (docs/plan.md D1, steps 1.1-1.7 and 1.12). Base R + the
+# Golden checks for reading and preparing data (docs/plan.md D1, steps 1.1-1.7, 1.12 and 1.13). Base R + the
 # engine's own packages. Uses tests/data/mobi.{csv,xlsx,sav} (seminr's mobi, 250 x 24).
 # Run from apps/r-engine with the repo mounted, e.g.
 #   docker run --rm -v "<repo>:/repo" -w /repo/apps/r-engine --entrypoint Rscript plsweb-r-engine tests/golden-data.R
@@ -107,6 +107,22 @@ q <- describe_table(demo)[[4]]
 check(q$n == 2 && q$missing == 1 && near(q$mean, 2), "1.12: empty cells left out of the statistics")
 hints <- vapply(table_columns(demo), function(c) c$hint %||% "", character(1))
 check(identical(hints, c("email", "time", "", "")), "1.12: e-mail and timestamp columns are marked")
+
+# 1.13: renaming keeps the values, survives new rows, skips a reworded question, refuses clashes.
+src <- data.frame(`Tôi hài lòng` = c(1, 2), `Tôi sẽ quay lại` = c(3, 4), check.names = FALSE)
+ops <- list(list(op = "rename", renames = list(list(from = "Tôi hài lòng", to = "CUSA1"),
+  list(from = "Tôi sẽ quay lại", to = "CUSL1"))), list(op = "set", row = "2", col = "CUSA1", value = 5))
+out <- apply_edits(src, c("1", "2"), ops)$df
+check(identical(names(out), c("CUSA1", "CUSL1")) && out$CUSA1[[2]] == 5, "1.13: columns renamed, later edits use the code")
+more <- rbind(src, data.frame(`Tôi hài lòng` = 6, `Tôi sẽ quay lại` = 7, check.names = FALSE))
+out <- apply_edits(more, c("1", "2", "3"), ops)$df
+check(identical(names(out), c("CUSA1", "CUSL1")) && identical(out$CUSA1, c(1, 5, 6)), "1.13: codes and edits kept after new answers")
+reworded <- stats::setNames(src, c("Tôi rất hài lòng", "Tôi sẽ quay lại"))
+out <- apply_edits(reworded, c("1", "2"), ops)$df
+check(identical(names(out), c("Tôi rất hài lòng", "CUSL1")), "1.13: a reworded question is left with its own name")
+clash <- tryCatch(apply_edits(src, c("1", "2"), list(list(op = "rename", renames = list(list(from = "Tôi hài lòng",
+  to = "Tôi sẽ quay lại"))))), plsweb_error = function(e) e$code)
+check(identical(clash, "duplicate_column_name"), "1.13: two columns with one name is refused")
 
 if (length(failures)) {
   cat(length(failures), "check(s) failed\n")

@@ -139,6 +139,7 @@
                   "add_row": "#/components/schemas/AddRowOp",
                   "delete_cols": "#/components/schemas/DeleteColsOp",
                   "delete_rows": "#/components/schemas/DeleteRowsOp",
+                  "rename": "#/components/schemas/RenameOp",
                   "set": "#/components/schemas/SetOp"
                 },
                 "propertyName": "op"
@@ -155,6 +156,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/DeleteColsOp"
+                },
+                {
+                  "$ref": "#/components/schemas/RenameOp"
                 }
               ]
             },
@@ -285,6 +289,53 @@
           "url"
         ],
         "title": "LinkIn",
+        "type": "object"
+      },
+      "Rename": {
+        "description": "One column's new name (a variable code such as CUSA1).",
+        "properties": {
+          "from": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,29}$",
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "Rename",
+        "type": "object"
+      },
+      "RenameOp": {
+        "description": "Rename columns by their current name (step 1.13).",
+        "properties": {
+          "op": {
+            "const": "rename",
+            "title": "Op",
+            "type": "string"
+          },
+          "renames": {
+            "items": {
+              "$ref": "#/components/schemas/Rename"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Renames",
+            "type": "array"
+          }
+        },
+        "required": [
+          "op",
+          "renames"
+        ],
+        "title": "RenameOp",
         "type": "object"
       },
       "ResultLinkOut": {

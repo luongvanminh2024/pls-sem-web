@@ -532,3 +532,8 @@ table.desc th[scope='row'] {
   white-space: normal;
   text-align: left;
 }
+
+/* ---- D1 1.13: naming columns ---- */
+.naming .input.num {
+  width: 80px;
+}

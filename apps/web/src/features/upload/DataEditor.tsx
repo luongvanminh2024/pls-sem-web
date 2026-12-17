@@ -1,5 +1,6 @@
 // "Edit data" window (docs/plan.md 1.4-1.6, prototype openDataEditor): type numbers into cells,
-// delete or add rows, delete or hide columns, undo / redo / restore the original. Edits are a
+// delete or add rows, delete or hide columns, undo / redo / restore the original; 1.13 give a
+// column a variable code, or code several at once ("CUSA" -> CUSA1, CUSA2…). Edits are a
 // list of operations shown at once in the browser; "Save changes" sends them to R, which applies
 // them and recomputes the column means used for empty cells.
 import { useMemo, useState } from 'react'
@@ -7,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import type { EditOp, Edits } from '../../shared/api/uploads'
 import {
   applyEdits,
+  checkRenames,
   mostlyNumeric,
   editedCells,
   gridOf,
@@ -49,6 +51,13 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [saving, setSaving] = useState<'no' | 'yes' | 'waking'>('no')
   const [error, setError] = useState<{ code: string; params: Record<string, unknown> } | null>(null)
+  // 1.13 renaming panel: one column (code) or several (prefix + first number).
+  const [naming, setNaming] = useState<{
+    mode: 'one' | 'many'
+    text: string
+    start: string
+    bad: { key: string; params: Record<string, string> } | null
+  } | null>(null)
 
   const source = useMemo(() => gridOf(ready.source), [ready.source])
   const grid = useMemo(() => applyEdits(source, ops), [source, ops])
@@ -109,6 +118,35 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
     push({ op: 'delete_cols', cols })
     setHidden(hidden.filter((h) => !colSel.has(h)))
     setColSel(new Set())
+  }
+  const picked = grid.columns.map((c) => c.name).filter((n) => colSel.has(n))
+  const planned = (): { from: string; to: string }[] => {
+    if (!naming) return []
+    const text = naming.text.trim()
+    if (naming.mode === 'one') return picked.slice(0, 1).map((from) => ({ from, to: text }))
+    const start = Number.parseInt(naming.start, 10)
+    const first = Number.isFinite(start) && start >= 0 ? start : 1
+    return picked.map((from, k) => ({ from, to: `${text}${String(first + k)}` }))
+  }
+  const applyNames = () => {
+    if (!naming) return
+    const renames = planned().filter((r) => r.from !== r.to)
+    if (renames.length === 0) {
+      setNaming(null)
+      return
+    }
+    const bad = checkRenames(
+      grid.columns.map((c) => c.name),
+      renames,
+    )
+    if (bad) {
+      setNaming({ ...naming, bad })
+      return
+    }
+    push({ op: 'rename', renames })
+    setHidden(hidden.map((h) => renames.find((r) => r.from === h)?.to ?? h))
+    setColSel(new Set())
+    setNaming(null)
   }
   const hideCols = () => {
     setHidden([...hidden, ...[...colSel].filter((n) => !hidden.includes(n))])
@@ -209,6 +247,28 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
             >
               {t('edit.hideCol')}
             </button>
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                setNaming({ mode: 'one', text: '', start: '1', bad: null })
+              }}
+              disabled={busy || colSel.size !== 1}
+              title={t('edit.renameTip')}
+            >
+              {t('edit.rename')}
+            </button>
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                setNaming({ mode: 'many', text: '', start: '1', bad: null })
+              }}
+              disabled={busy || colSel.size === 0}
+              title={t('edit.quickTip')}
+            >
+              {t('edit.quick')}
+            </button>
             <select
               className="input sm"
               value=""
@@ -252,6 +312,77 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
               {t('edit.reset')}
             </button>
           </div>
+          {naming && (
+            <form
+              className="card card-pad stack naming"
+              onSubmit={(e) => {
+                e.preventDefault()
+                applyNames()
+              }}
+            >
+              <b>
+                {naming.mode === 'one'
+                  ? t('edit.renameTitle', { col: picked[0] ?? '' })
+                  : t('edit.quickTitle', { n: picked.length })}
+              </b>
+              <div className="row wrap">
+                <input
+                  className={naming.bad ? 'input sm flag-red' : 'input sm'}
+                  autoFocus
+                  value={naming.text}
+                  placeholder={naming.mode === 'one' ? t('edit.codePh') : t('edit.prefixPh')}
+                  aria-label={naming.mode === 'one' ? t('edit.codePh') : t('edit.prefixPh')}
+                  onChange={(e) => {
+                    setNaming({ ...naming, text: e.target.value, bad: null })
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setNaming(null)
+                  }}
+                />
+                {naming.mode === 'many' && (
+                  <label className="row small">
+                    {t('edit.startAt')}
+                    <input
+                      className="input sm num"
+                      type="number"
+                      min={0}
+                      value={naming.start}
+                      onChange={(e) => {
+                        setNaming({ ...naming, start: e.target.value, bad: null })
+                      }}
+                    />
+                  </label>
+                )}
+                <button type="submit" className="btn sm primary" disabled={!naming.text.trim()}>
+                  {t('edit.applyNames')}
+                </button>
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => {
+                    setNaming(null)
+                  }}
+                >
+                  {t('common.cancel')}
+                </button>
+              </div>
+              {naming.mode === 'many' && naming.text.trim() && (
+                <p className="small muted">
+                  {planned()
+                    .slice(0, 6)
+                    .map((r) => t('edit.renameLine', { from: r.from, to: r.to }))
+                    .join(' · ')}
+                  {picked.length > 6 && ` ${t('upload.andMore', { n: picked.length - 6 })}`}
+                </p>
+              )}
+              {naming.bad && (
+                <p className="small err-text" role="alert">
+                  {t(naming.bad.key, naming.bad.params)}
+                </p>
+              )}
+              <p className="small muted">{t('edit.codeHelp')}</p>
+            </form>
+          )}
           {editing?.bad && (
             <div className="alert err" role="alert">
               <span className="ico">⛔</span>
