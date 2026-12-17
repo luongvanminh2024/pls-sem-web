@@ -1,6 +1,6 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 17-12-2026 15:56:25 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 17-12-2026 16:02:34 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
@@ -16,7 +16,7 @@
 
 **Xong D1 bước 1.1** (17-12-2026, chờ người dùng xác nhận): màn hình M2 "Tải dữ liệu" (`apps/web/src/features/upload/`, đường dẫn `#upload`; định tuyến bằng hash tự viết `app/route.ts`, chưa dùng thư viện router; style lấy từ prototype vào `styles/ui.css`). Luồng: `POST /api/v1/uploads` {filename, size_bytes} → kiểm đuôi .csv/.xlsx/.sav và `max_file_mb` → `put_url` (10 phút) → trình duyệt PUT thẳng vào kho (CORS Supabase cho PUT đã thử: được) → `POST /api/v1/uploads/{id}/complete` → Django gọi R `POST /v1/read-data` (HMAC; `data.schema.json`: read_data_request/read_data_status/data_table) → R ghi `uploads/{id}/data.json` (bảng theo cột, ô trống = null) → Django kiểm sha256, lưu tóm tắt vào bảng mới `uploads` (app `datasets`; không lưu giá trị ô) → trả `data_url`. Lỗi có mã (`unsupported_format`, `file_too_large`, `file_empty`, `file_unreadable`, `r_not_responding`…) dịch ở `uploadErr.*` (12 khoá mới trong i18n). R: `R/data.R` đọc csv (tự nhận dấu , ; tab, BOM, dấu phẩy thập phân), xlsx (trang đầu, `readxl`), sav (`haven`, bỏ nhãn); cột số hay chữ; `read_input` của phiếu việc cũng đọc được xlsx/sav. `renv.lock` thêm readxl, haven (+ cellranger, rematch, forcats, S7). File thử `apps/r-engine/tests/data/mobi.{csv,xlsx,sav}`. Đã thử: trên máy và trên bản test Vercel, cả 3 file ra 250 dòng × 24 cột, giá trị dòng đầu giống nhau; file hỏng, file rỗng, file .txt, file > 10 MB đều báo mã lỗi đúng; giao diện trên Vercel hiện bảng xem trước. Supabase đã `migrate` + `lock_public_tables` (14 bảng). **Xong D1 bước 1.12** (17-12-2026, commit 074b548; bước mới người dùng duyệt sau khi thử link Google Form có cột nhân khẩu học): cột chữ không gần-toàn-số = "cột phân loại" (thông báo dạng thông tin, giữ cho thống kê mô tả và MGA 3.9); R gắn `hint` email/time/id cho cột, web tự ẩn các cột đó cho tới khi người dùng lưu lựa chọn của mình (`shownEdits`). Thống kê mô tả **R tính** cùng lúc đọc/chuẩn bị dữ liệu (`data_table.stats`, `describe_table`, `shape_stats`: skewness/kurtosis kiểu SPSS/Excel + sai số chuẩn; tần suất, % cho cột phân loại, tối đa 50 giá trị); thẻ `DescriptiveStats.tsx`. Người dùng từng hỏi tính ở front-end cho nhẹ; mình giữ ở R theo quy tắc 5 vì không thêm lần gọi nào (đi kèm lần đọc). Số vàng: ví dụ SKEW/KURT của Excel, 1..5 của SPSS. Xuất Excel/Word ở D4.
 
-**Tiếp theo: bước 1.13** (người dùng duyệt 17-12-2026): đổi tên cột (bấm tiêu đề đặt mã), "Gán mã nhanh" (chọn nhiều cột + tiền tố → CUSA1, CUSA2…), lưu như một thao tác `rename` theo tên gốc nên "Lấy câu trả lời mới" vẫn giữ tên; báo cột không còn khớp. **Để làm cùng 2.7 (.plsweb) và D5:** lưu ánh xạ "tiêu đề gốc → mã biến" trong mô hình; mở mô hình cũ + nạp dữ liệu mới (file hoặc link) thì tự đổi tên theo ánh xạ, chỉ cột mới mới gợi ý đặt tên, cột mô hình cần mà dữ liệu thiếu thì báo.
+**Xong bước 1.13** (commit d374c2d; người dùng duyệt 17-12-2026, chờ góp ý): thao tác `rename {renames:[{from,to}]}` (mã dạng `^[A-Za-z][A-Za-z0-9_]{0,29}$`, R báo `duplicate_column_name` khi trùng); nút "✎ Đặt mã cột" và "⚡ Gán mã nhanh" trong cửa sổ sửa; `unmatchedRenames` báo mã không còn khớp. Thiết kế ban đầu: đổi tên cột (bấm tiêu đề đặt mã), "Gán mã nhanh" (chọn nhiều cột + tiền tố → CUSA1, CUSA2…), lưu như một thao tác `rename` theo tên gốc nên "Lấy câu trả lời mới" vẫn giữ tên; báo cột không còn khớp. **Để làm cùng 2.7 (.plsweb) và D5:** lưu ánh xạ "tiêu đề gốc → mã biến" trong mô hình; mở mô hình cũ + nạp dữ liệu mới (file hoặc link) thì tự đổi tên theo ánh xạ, chỉ cột mới mới gợi ý đặt tên, cột mô hình cần mà dữ liệu thiếu thì báo.
 
 **Hướng dẫn chạy localhost cho người dùng:** `docs/chay-localhost.md` (17-12-2026; bản trên máy dùng `infra/.env` riêng, không dính Supabase/Vercel).
 
@@ -99,7 +99,7 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- **D1 bước 1.13** (đổi tên cột, gán mã nhanh, giữ tên khi lấy dữ liệu mới). Người dùng vẫn cần thử 1.9–1.11 bằng Google Form / Microsoft Form thật (link Microsoft chưa thử được). Xong D1 thì sang **D2** (1.8 làm sau D3 bước 3.1).
+- **Chờ người dùng góp ý 1.12–1.13** (người dùng dặn: làm xong thì dừng, họ góp ý rồi tính tiếp; chưa sang D2). Người dùng vẫn cần thử 1.9–1.11 bằng Form thật (link Microsoft chưa thử được). 1.8 làm sau D3 bước 3.1.
 
 ## Nhắc người dùng (đừng quên)
 
