@@ -1,5 +1,7 @@
 # CI (dev/plan.md step D0.14): lint, type checks and test builds of web, api and r-engine on every
-# push to main and every pull request. No unit tests yet (they come at D0.18).
+# push to main and every pull request, plus the R golden numbers. Unit tests come at D0.18.
+# Each part runs only when its own files change (job "changes"); a push of documents only
+# (memory.md, docs/, design/, dev/...) runs nothing but that quick check.
 name: CI
 
 on:
@@ -16,8 +18,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: what changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.diff.outputs.web }}
+      api: ${{ steps.diff.outputs.api }}
+      r: ${{ steps.diff.outputs.r }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        name: Compare with the previous commit
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base="$BEFORE"
+          [ "$EVENT" = pull_request ] && base="$(git merge-base "$PR_BASE" HEAD)"
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            echo "Manual run or no earlier commit: run everything."
+            files="ALL"
+          else
+            files="$(git diff --name-only "$base" HEAD)"
+          fi
+          echo "Changed files:"; echo "$files"
+          # Each part: its own folder, the shared files it uses, and this workflow file.
+          match() { [ "$files" = ALL ] || echo "$files" | grep -Eq "$1"; }
+          ci='^\.github/workflows/ci\.yml$'
+          match "^apps/web/|^packages/(i18n|schemas)/|$ci" && echo web=true >> "$GITHUB_OUTPUT" || echo web=false >> "$GITHUB_OUTPUT"
+          match "^apps/api/|^packages/schemas/api/|$ci" && echo api=true >> "$GITHUB_OUTPUT" || echo api=false >> "$GITHUB_OUTPUT"
+          match "^apps/r-engine/|^packages/schemas/examples/|$ci" && echo r=true >> "$GITHUB_OUTPUT" || echo r=false >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   web:
     name: web (lint, types, build)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -51,6 +91,8 @@ jobs:
 
   api:
     name: api (ruff, mypy, Django checks, image)
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -91,6 +133,8 @@ jobs:
 
   r-engine:
     name: r-engine (lintr, image, golden numbers, health)
+    needs: changes
+    if: needs.changes.outputs.r == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
