@@ -95,14 +95,18 @@ export function EditorScreen({ dataKey }: { dataKey: string }) {
   )
 }
 
+const NARROW = '(max-width: 1024px)'
+const narrowScreen = () => window.matchMedia(NARROW).matches
+
 function Editor({ source, reload }: { source: EditorSource; reload: () => Promise<void> }) {
   const { t } = useTranslation()
   const [name, setName] = useState(() => readName(source.key))
   const [opened, setOpened] = useState<OpenReport | null>(null)
   const [dataOpen, setDataOpen] = useState(false)
   const [tab, setTab] = useState<'props' | 'code'>('props')
-  const [hideLeft, setHideLeft] = useState(false)
-  const [hideRight, setHideRight] = useState(false)
+  // On tablets and phones the side panels are drawers, closed at first.
+  const [hideLeft, setHideLeft] = useState(narrowScreen)
+  const [hideRight, setHideRight] = useState(narrowScreen)
   const wide = hideLeft && hideRight
   const ready = source.ready
   const shownNotice = useEditor((s) => s.notice?.text)

@@ -46,7 +46,7 @@ export function UploadScreen({ openId }: { openId?: string }) {
 
   return (
     <main className="container stack">
-      <div className="row">
+      <div className="row wrap">
         <a className="btn ghost" href="#home">
           {t('common.back')}
         </a>

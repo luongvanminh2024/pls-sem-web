@@ -838,3 +838,122 @@ td.edited .cell-in {
   stroke-dasharray: 4 4;
   vector-effect: non-scaling-stroke;
 }
+
+/* =====================================================================
+   Tablet (≤1024px) and phone (≤640px) — 2.9, prototype creative.css
+   ===================================================================== */
+.editor-screen .toolbar {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.editor-screen .toolbar::-webkit-scrollbar {
+  display: none;
+}
+.editor-screen .toolbar > * {
+  flex: none;
+}
+
+@media (max-width: 1024px) {
+  /* side panels become drawers over the canvas */
+  .editor,
+  .editor.code-open {
+    grid-template-columns: 0 1fr 0;
+    position: relative;
+    overflow: hidden; /* closed drawers sit outside, off screen */
+  }
+  .editor > .canvas-wrap {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .editor > .panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 6;
+    width: min(300px, 86vw);
+    box-shadow: 0 20px 60px -10px rgb(6 19 35 / 45%);
+    transition: transform 0.25s var(--ease);
+  }
+  .editor > .panel:first-child {
+    left: 0;
+  }
+  .editor > .panel.right {
+    right: 0;
+  }
+  .editor.code-open > .panel.right {
+    width: min(420px, 92vw);
+  }
+  .editor.hide-left > .panel:first-child,
+  .editor.hide-right > .panel.right {
+    padding: 14px;
+    overflow: auto;
+  }
+  .editor.hide-right > .panel.right {
+    padding-top: 0;
+  }
+  .editor.hide-left > .panel:first-child {
+    transform: translateX(-105%);
+  }
+  .editor.hide-right > .panel.right {
+    transform: translateX(105%);
+  }
+  .editor:not(.hide-left) .panel-toggle.left {
+    left: min(300px, 86vw);
+  }
+  .editor:not(.hide-right) .panel-toggle.right {
+    right: min(300px, 86vw);
+  }
+  .editor.code-open:not(.hide-right) .panel-toggle.right {
+    right: min(420px, 92vw);
+  }
+  .panel-toggle {
+    z-index: 7;
+    width: 26px;
+    height: 64px;
+    font-size: 20px;
+  }
+  .editor-screen .toolbar .model-name {
+    width: 150px;
+  }
+}
+
+@media (max-width: 640px) {
+  .editor-screen .toolbar {
+    height: 52px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .editor-screen .toolbar .btn {
+    height: 34px;
+    padding: 0 10px;
+  }
+  .editor-screen .toolbar .model-name {
+    width: 120px;
+    font-size: 13px;
+  }
+  .editor {
+    height: calc(100vh - 56px - 52px);
+    height: calc(100dvh - 56px - 52px);
+  }
+  .canvas-hud {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .canvas-hint {
+    max-width: calc(100% - 24px);
+    text-align: center;
+  }
+  .issues {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    bottom: 60px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor > .panel {
+    transition: none;
+  }
+}

@@ -170,3 +170,20 @@ html.light {
   --border: #d5e1f0;
   --border-strong: #b9cce4;
 }
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .brand {
+    font-size: 14px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lang-switch button {
+    padding: 2px 8px;
+  }
+}
