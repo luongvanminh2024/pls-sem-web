@@ -1,6 +1,7 @@
 # infra
 
 Run the whole PLS-SEM (SemInR) Web stack on one machine with Docker (step D0.9).
+Step-by-step guide in Vietnamese for the project owner: `docs/chay-localhost.md`.
 `docker-compose.host.yml` for the self-hosted server comes in phase D8.
 
 ## Start
