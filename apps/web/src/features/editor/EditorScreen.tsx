@@ -10,6 +10,7 @@ import { errorOf, shownEdits, whileWaking } from '../upload/useUpload'
 import { deleteSelection, renameColumns, type Issue } from './actions'
 import { renamedBetween } from './file'
 import { Canvas } from './Canvas'
+import { CodeTab } from './CodeTab'
 import './editor.css'
 import { IndicatorList } from './IndicatorList'
 import { emptyDoc } from './model'
@@ -98,6 +99,7 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
   const [name, setName] = useState(() => readName(source.key))
   const [opened, setOpened] = useState<OpenReport | null>(null)
   const [dataOpen, setDataOpen] = useState(false)
+  const [tab, setTab] = useState<'props' | 'code'>('props')
   const ready = source.ready
   const shownNotice = useEditor((s) => s.notice?.text)
   const mode = useEditor((s) => s.mode)
@@ -201,7 +203,7 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
           }}
         />
       )}
-      <div className="editor">
+      <div className={`editor${tab === 'code' ? ' code-open' : ''}`}>
         <aside className="panel">
           <IndicatorList columns={source.columns} />
         </aside>
@@ -221,13 +223,24 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
           )}
         </div>
         <aside className="panel right">
-          <div className="tabs">
-            <button type="button" className="tab on">
-              {t('editor.props')}
-            </button>
+          <div className="tabs" role="tablist">
+            {(['props', 'code'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                className={`tab${tab === k ? ' on' : ''}`}
+                onClick={() => {
+                  setTab(k)
+                }}
+              >
+                {t(k === 'props' ? 'editor.props' : 'editor.code')}
+              </button>
+            ))}
           </div>
           <div className="panel-body">
-            <PropsPanel />
+            {tab === 'props' ? <PropsPanel /> : <CodeTab source={source} />}
           </div>
         </aside>
       </div>

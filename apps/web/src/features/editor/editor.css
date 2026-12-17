@@ -533,3 +533,80 @@
   background: var(--night-sunken);
   outline: none;
 }
+
+/* ---------- Code R tab ---------- */
+.editor.code-open {
+  --rw: 420px;
+}
+.code-tab > * + * {
+  margin-top: 8px;
+}
+.code-head {
+  gap: 4px;
+}
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--night-rule-2);
+  background: transparent;
+  color: var(--night-ink);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+.icon-btn:hover {
+  border-color: var(--sky);
+}
+.code-pane {
+  margin: 0;
+  background: #0d1117;
+  color: #e6edf3;
+  font: 12px/1.55 var(--mono);
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--night-rule);
+  overflow: auto;
+  max-height: calc(100vh - 290px);
+  white-space: pre;
+  font-variant-ligatures: none;
+}
+.code-pane.flash {
+  animation: code-flash 0.6s;
+}
+@keyframes code-flash {
+  from {
+    box-shadow: 0 0 0 3px var(--sky);
+  }
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-pane.flash {
+    animation: none;
+  }
+}
+.r-com {
+  color: #9aa5b1;
+  font-style: italic;
+}
+.r-str {
+  color: #b5bd68;
+}
+.r-num {
+  color: #f0a46c;
+}
+.r-kw {
+  color: #c397d8;
+  font-weight: 600;
+}
+.r-fn {
+  color: #7fb2e5;
+}
+.r-arg {
+  color: #f0c674;
+}
+.r-op {
+  color: #70c0b1;
+}
