@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 09:55:37 (giờ Việt Nam, UTC+07:00) (xong D1 bước 1.1 (tải file .csv/.xlsx/.sav, xem trước), chờ xác nhận).
+> Cập nhật lần cuối: 17-12-2026 11:50:34 (giờ Việt Nam, UTC+07:00) (xong D1 bước 1.1 (tải file .csv/.xlsx/.sav, xem trước tức thì ở trình duyệt + bản chính thức của R), chờ xác nhận).
 
 ## Đang ở đâu
 
