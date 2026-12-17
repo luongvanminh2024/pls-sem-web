@@ -12,6 +12,7 @@ export function Hud(props: { wide: boolean; onWide: () => void }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow()
   const { zoom } = useViewport()
   const hand = useEditor((s) => s.mode === 'hand')
+  const grid = useEditor((s) => s.grid)
   return (
     <div className="canvas-hud">
       <button
@@ -38,6 +39,17 @@ export function Hud(props: { wide: boolean; onWide: () => void }) {
       </button>
       <button type="button" className="btn sm" onClick={props.onWide}>
         {t(props.wide ? 'editor.exitWide' : 'editor.wide')}
+      </button>
+      <button
+        type="button"
+        className={`btn sm${grid ? ' on' : ''}`}
+        aria-pressed={grid}
+        title={t('editor.gridTip')}
+        onClick={() => {
+          useEditor.getState().setGrid(!grid)
+        }}
+      >
+        {t('editor.grid')}
       </button>
       <button
         type="button"

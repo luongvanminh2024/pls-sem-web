@@ -174,6 +174,10 @@ function nextSelection(sel: string[], changes: { id: string; selected: boolean }
   return [...set]
 }
 
+/** Screen distance at which a dragged circle snaps to another circle's row or column. */
+const ALIGN_PX = 8
+const GUIDE_LEN = 100000
+
 export function Canvas() {
   const { t } = useTranslation()
   const doc = useEditor((s) => s.doc)
@@ -187,6 +191,9 @@ export function Canvas() {
   // Shift/Ctrl held on the last press: a click then adds to the selection instead of replacing it
   // (read from the pointer event too, not only from React Flow's own key tracking).
   const adding = useRef(false)
+  // Alignment guides while one circle is dragged near another's row or column (2.8).
+  const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null })
+  const grid = useEditor((s) => s.grid)
   const selSet = useMemo(() => new Set(sel), [sel])
   const badSet = useMemo(() => new Set(bad), [bad])
   const nodes = useMemo(() => buildNodes(doc, selSet, badSet), [doc, selSet, badSet])
@@ -199,6 +206,23 @@ export function Canvas() {
       const movedConstructs = new Set(
         moves.filter((m) => parseSel(m.id).kind === 'construct').map((m) => m.id),
       )
+      // One circle dragged on its own: snap to the row / column of another circle when close.
+      const only = moves.length === 1 ? moves[0] : undefined
+      // The last change (dragging false) carries the raw spot again, so it is snapped too.
+      if (only?.position && movedConstructs.has(only.id)) {
+        const limit = ALIGN_PX / getZoom()
+        let gx: number | null = null
+        let gy: number | null = null
+        for (const c of st.doc.model.constructs) {
+          if (c.id === only.id) continue
+          const p = placeOf(st.doc, c.id)
+          if (gx === null && Math.abs(p.x - only.position.x) < limit) gx = p.x
+          if (gy === null && Math.abs(p.y - only.position.y) < limit) gy = p.y
+        }
+        only.position = { x: gx ?? only.position.x, y: gy ?? only.position.y }
+        const show = only.dragging ? { x: gx, y: gy } : { x: null, y: null }
+        if (show.x !== guides.x || show.y !== guides.y) setGuides(show)
+      }
       const apply = (d: Doc) => {
         for (const m of moves) {
           const pos = m.position
@@ -339,6 +363,7 @@ export function Canvas() {
   }
   const end = () => {
     useEditor.getState().end()
+    setGuides({ x: null, y: null })
   }
 
   return (
@@ -405,7 +430,19 @@ export function Canvas() {
         fitView
         fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
       >
-        <Background color="#C9D9EE" gap={20} size={1.2} />
+        {grid && <Background color="#C9D9EE" gap={20} size={1.2} />}
+        {(guides.x !== null || guides.y !== null) && (
+          <ViewportPortal>
+            <svg className="pls-guides" aria-hidden="true">
+              {guides.x !== null && (
+                <line x1={guides.x} y1={-GUIDE_LEN} x2={guides.x} y2={GUIDE_LEN} />
+              )}
+              {guides.y !== null && (
+                <line x1={-GUIDE_LEN} y1={guides.y} x2={GUIDE_LEN} y2={guides.y} />
+              )}
+            </svg>
+          </ViewportPortal>
+        )}
         {(mode === 'connect' || mode === 'moderate') && pending && cursor && (
           <ViewportPortal>
             <Rubber doc={doc} mode={mode} from={pending} cursor={cursor} hoverPath={hoverPath} />

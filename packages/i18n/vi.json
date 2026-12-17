@@ -773,5 +773,7 @@
   "editor.zoomOut": "Thu nhỏ",
   "props.cellsSaved": "Đã lưu {n} ô của cột {c}.",
   "props.codeSaved": "Đã đổi tên cột {from} thành {to}.",
-  "props.codeSample": "Dữ liệu mẫu không đổi tên cột được. Hãy tải file của bạn lên."
+  "props.codeSample": "Dữ liệu mẫu không đổi tên cột được. Hãy tải file của bạn lên.",
+  "editor.grid": "Lưới",
+  "editor.gridTip": "Bật / tắt lưới chấm trên khung vẽ. Kéo vòng tròn gần hàng hoặc cột của vòng khác thì tự căn thẳng."
 }

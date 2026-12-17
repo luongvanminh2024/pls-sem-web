@@ -773,5 +773,7 @@
   "editor.zoomOut": "Zoom out",
   "props.cellsSaved": "Saved {n} cells of column {c}.",
   "props.codeSaved": "Renamed column {from} to {to}.",
-  "props.codeSample": "Columns of the sample data cannot be renamed. Upload your own file."
+  "props.codeSample": "Columns of the sample data cannot be renamed. Upload your own file.",
+  "editor.grid": "Grid",
+  "editor.gridTip": "Show / hide the dotted grid. A circle dragged near another circle's row or column lines up with it."
 }

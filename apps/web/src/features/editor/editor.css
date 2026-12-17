@@ -818,3 +818,23 @@ td.edited .cell-in {
 .code-form .err-text {
   flex-basis: 100%;
 }
+
+/* ---------- grid toggle and alignment guides (2.8) ---------- */
+.canvas-hud .btn.on {
+  border-color: var(--sky);
+}
+.pls-guides {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.pls-guides line {
+  stroke: var(--sky);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}

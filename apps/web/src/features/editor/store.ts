@@ -18,6 +18,8 @@ export interface EditorState {
   renaming: string | null
   /** Data column whose code is asked for (a yellow box was double-clicked). */
   renamingCol: string | null
+  /** Dotted grid on the canvas (kept in the browser, "plsweb.grid"). */
+  grid: boolean
   /** Snapshot taken by `begin`, while a drag is under way. */
   gesture: Doc | null
   /** Short message shown over the canvas for a few seconds. */
@@ -43,6 +45,7 @@ export interface EditorState {
   select: (sel: string[]) => void
   setRenaming: (id: string | null) => void
   setRenamingCol: (col: string | null) => void
+  setGrid: (on: boolean) => void
   say: (text: string) => void
   setMode: (mode: Mode, sticky?: boolean) => void
   setPending: (id: string | null) => void
@@ -55,6 +58,15 @@ export type Mode = 'connect' | 'moderate' | 'hand' | null
 
 const push = (past: Doc[], doc: Doc) => [...past, doc].slice(-HISTORY)
 
+const GRID_KEY = 'plsweb.grid'
+function readGrid(): boolean {
+  try {
+    return localStorage.getItem(GRID_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
 export const useEditor = create<EditorState>()((set, get) => ({
   doc: emptyDoc(),
   past: [],
@@ -62,6 +74,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   sel: [],
   renaming: null,
   renamingCol: null,
+  grid: readGrid(),
   gesture: null,
   notice: null,
   mode: null,
@@ -113,6 +126,14 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   setRenamingCol: (col) => {
     set({ renamingCol: col })
+  },
+  setGrid: (on) => {
+    set({ grid: on })
+    try {
+      localStorage.setItem(GRID_KEY, on ? '1' : '0')
+    } catch {
+      // Not kept after a reload.
+    }
   },
   say: (text) => {
     const notice = { text, at: Date.now() }
