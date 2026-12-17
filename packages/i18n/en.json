@@ -663,7 +663,7 @@
   "upload.dlCsv": "⬇ CSV",
   "upload.dlXlsx": "⬇ Excel (.xlsx)",
   "upload.preparingFile": "The R server is preparing the file (empty cells filled with the column mean, as in the data the model uses)…",
-  "upload.exportName": "{name}-edited",
+  "upload.exportName": "{name}-edited_{date}",
   "edit.redo": "↷ Redo",
   "edit.resetConfirm": "Drop every change and go back to the data exactly as uploaded? You can still undo this before you press Save.",
   "edit.badHint": "Type a number only, for example 4 or 3.5. Leave it empty to fill the cell with the column mean. Press Esc to cancel.",

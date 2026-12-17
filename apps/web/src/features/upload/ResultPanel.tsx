@@ -85,10 +85,19 @@ export function ResultPanel({ ready, save, download, refresh }: Props) {
 
   const onDownload = async (format: 'csv' | 'xlsx') => {
     setDl({ busy: true, waking: false })
+    // File name ends with today's date, dd_mm_yyyy (user request 17-12-2026).
+    const now = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const date = `${pad(now.getDate())}_${pad(now.getMonth() + 1)}_${String(now.getFullYear())}`
     try {
-      await download(ready, format, `${t('upload.exportName', { name: base })}.${format}`, () => {
-        setDl({ busy: true, waking: true })
-      })
+      await download(
+        ready,
+        format,
+        `${t('upload.exportName', { name: base, date })}.${format}`,
+        () => {
+          setDl({ busy: true, waking: true })
+        },
+      )
       setDl({ busy: false, waking: false })
     } catch (err) {
       setDl({ busy: false, waking: false, code: errorOf(err).code })

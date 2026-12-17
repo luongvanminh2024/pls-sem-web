@@ -663,7 +663,7 @@
   "upload.dlCsv": "⬇ CSV",
   "upload.dlXlsx": "⬇ Excel (.xlsx)",
   "upload.preparingFile": "Máy chủ R đang chuẩn bị file tải về (ô trống được điền trung bình cột, giống dữ liệu chạy mô hình)…",
-  "upload.exportName": "{name}-da-sua",
+  "upload.exportName": "{name}-da-sua_{date}",
   "edit.redo": "↷ Làm lại",
   "edit.resetConfirm": "Bỏ hết mọi thay đổi và quay về đúng dữ liệu lúc mới tải file? Bạn vẫn hoàn tác được trước khi bấm Lưu.",
   "edit.badHint": "Chỉ nhập số, ví dụ 4 hoặc 3,5. Để trống thì ô được điền trung bình cột. Bấm Esc để huỷ.",
