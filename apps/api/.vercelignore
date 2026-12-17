@@ -8,3 +8,6 @@ devtools
 .mypy_cache
 .ruff_cache
 **/__pycache__
+# Tool settings only (ruff, mypy); without it Vercel installs requirements.txt.
+pyproject.toml
+requirements-dev.txt

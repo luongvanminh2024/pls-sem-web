@@ -1,11 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "config/wsgi.py": {
-      "maxDuration": 300,
-      "excludeFiles": "{.venv/**,devtools/**,**/__pycache__/**,db.sqlite3,staticfiles/**}"
-    }
-  },
+  "framework": "django",
   "crons": [
     {
       "path": "/api/v1/cron/daily",
