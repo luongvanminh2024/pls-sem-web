@@ -591,29 +591,6 @@
     animation: none;
   }
 }
-.r-com {
-  color: #9aa5b1;
-  font-style: italic;
-}
-.r-str {
-  color: #b5bd68;
-}
-.r-num {
-  color: #f0a46c;
-}
-.r-kw {
-  color: #c397d8;
-  font-weight: 600;
-}
-.r-fn {
-  color: #7fb2e5;
-}
-.r-arg {
-  color: #f0c674;
-}
-.r-op {
-  color: #70c0b1;
-}
 
 /* ---------- canvas controls, collapsible panels (2.6d, 2.11) ---------- */
 .editor.hide-left {

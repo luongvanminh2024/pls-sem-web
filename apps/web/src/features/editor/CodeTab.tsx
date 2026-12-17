@@ -2,7 +2,8 @@
 // RStudio, rebuilt on every change; download, refresh and copy buttons.
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { dataLine, highlightR, rCode } from './rcode'
+import { CodeZoom } from '../../shared/ui/CodeZoom'
+import { dataLine, highlightR, rCode, type Token } from './rcode'
 import type { EditorSource } from './source'
 import { SAMPLE_ID } from './source'
 import { useEditor } from './store'
@@ -18,6 +19,8 @@ export function CodeTab({ source }: { source: EditorSource }) {
   const doc = useEditor((s) => s.doc)
   const [flash, setFlash] = useState(0)
   const [copied, setCopied] = useState(false)
+  // The ⤢ button that opened the zoom window, or null when it is closed.
+  const [zoomFrom, setZoomFrom] = useState<HTMLElement | null>(null)
   const read = dataLine(source.key === SAMPLE_ID, source.label)
   const code = useMemo(() => rCode(doc, read, t), [doc, read, t])
   // The time of the last rebuild (a new code or the refresh button).
@@ -59,6 +62,17 @@ export function CodeTab({ source }: { source: EditorSource }) {
         <button
           type="button"
           className="icon-btn"
+          title={t('code.enlarge')}
+          aria-label={t('code.enlarge')}
+          onClick={(e) => {
+            setZoomFrom(e.currentTarget)
+          }}
+        >
+          ⤢
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
           title={t('code.refresh')}
           aria-label={t('code.refresh')}
           onClick={() => {
@@ -80,16 +94,32 @@ export function CodeTab({ source }: { source: EditorSource }) {
       </div>
       <p className="small muted">{t('code.hint')}</p>
       <pre key={flash} className={`code-pane${flash ? ' flash' : ''}`}>
-        {tokens.map((tok, i) =>
-          tok.cls ? (
-            <span key={i} className={tok.cls}>
-              {tok.text}
-            </span>
-          ) : (
-            tok.text
-          ),
-        )}
+        <Coloured tokens={tokens} />
       </pre>
+      {zoomFrom && (
+        <CodeZoom
+          title="mo-hinh.R"
+          text={code}
+          from={zoomFrom}
+          onClose={() => {
+            setZoomFrom(null)
+          }}
+        >
+          <Coloured tokens={tokens} />
+        </CodeZoom>
+      )}
     </div>
+  )
+}
+
+function Coloured({ tokens }: { tokens: Token[] }) {
+  return tokens.map((tok, i) =>
+    tok.cls ? (
+      <span key={i} className={tok.cls}>
+        {tok.text}
+      </span>
+    ) : (
+      tok.text
+    ),
   )
 }

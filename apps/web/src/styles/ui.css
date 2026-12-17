@@ -541,3 +541,131 @@ table.desc th[scope='row'] {
 .stack-tight > * + * {
   margin-top: 8px;
 }
+
+/* ⤢ code zoom window (2.13), from the prototype's .czoom */
+.czoom {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 4vh 4vw;
+  background: rgb(6 12 20 / 0%);
+  transition: background 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.czoom.open {
+  background: rgb(6 12 20 / 62%);
+}
+.czoom.closing {
+  transition: background 0.24s ease-in;
+}
+.czoom-win {
+  width: min(1100px, 92vw);
+  height: min(80vh, 900px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0d1117;
+  border: 1px solid #0b0f14;
+  box-shadow: 0 40px 120px -30px rgb(0 0 0 / 70%);
+  opacity: 0;
+  transition:
+    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.czoom.open .czoom-win {
+  opacity: 1;
+}
+.czoom.closing .czoom-win {
+  transition:
+    transform 0.24s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.24s ease-in;
+  opacity: 0;
+}
+.czoom-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #1f2731;
+  color: #c7d1dc;
+  font:
+    600 13px 'JetBrains Mono',
+    ui-monospace,
+    consolas,
+    monospace;
+}
+.czoom-pre {
+  flex: 1;
+  margin: 0;
+  overflow: auto;
+  padding: 18px 22px;
+  color: #e6edf3;
+  font:
+    14.5px/1.65 'JetBrains Mono',
+    ui-monospace,
+    consolas,
+    monospace;
+  tab-size: 2;
+  font-variant-ligatures: none;
+}
+.icon-btn.dark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid #3a4654;
+  background: transparent;
+  color: #c7d1dc;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+.icon-btn.dark:hover {
+  border-color: var(--sky);
+}
+@media (prefers-reduced-motion: reduce) {
+  .czoom,
+  .czoom-win {
+    transition: none !important;
+  }
+}
+@media (max-width: 640px) {
+  .czoom {
+    padding: 0;
+  }
+  .czoom-win {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+  }
+  .czoom-pre {
+    font-size: 13px;
+    padding: 14px;
+  }
+}
+
+/* RStudio-like colours for R code (Code R tab, code zoom, R output) */
+.r-com {
+  color: #9aa5b1;
+  font-style: italic;
+}
+.r-str {
+  color: #b5bd68;
+}
+.r-num {
+  color: #f0a46c;
+}
+.r-kw {
+  color: #c397d8;
+  font-weight: 600;
+}
+.r-fn {
+  color: #7fb2e5;
+}
+.r-arg {
+  color: #f0c674;
+}
+.r-op {
+  color: #70c0b1;
+}
