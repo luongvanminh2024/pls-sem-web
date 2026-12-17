@@ -8,7 +8,7 @@ import { renameConstruct } from './actions'
 import { IH, IW, R, nameOffset } from './model'
 import { useEditor } from './store'
 
-export type ConstructNode = Node<{ selected: boolean }, 'construct'>
+export type ConstructNode = Node<{ selected: boolean; bad: boolean }, 'construct'>
 export type IndicatorNode = Node<{ cid: string; col: string; selected: boolean }, 'indicator'>
 
 /** Edges need a handle on each node; it is never shown or used for connecting. */
@@ -32,7 +32,8 @@ export function ConstructNodeView({ id, data }: NodeProps<ConstructNode>) {
   const hoc = construct.type === 'higher_order'
 
   const onNameDown = (e: ReactPointerEvent<SVGTextElement>) => {
-    if (e.button !== 0) return
+    // With a tool on, a click on the name counts as a click on the circle.
+    if (e.button !== 0 || useEditor.getState().mode) return
     e.stopPropagation()
     const st = useEditor.getState()
     const start = { x: e.clientX, y: e.clientY }
@@ -71,7 +72,9 @@ export function ConstructNodeView({ id, data }: NodeProps<ConstructNode>) {
         height={2 * R}
         viewBox={`${String(-R)} ${String(-R)} ${String(2 * R)} ${String(2 * R)}`}
       >
-        <g className={`construct${hoc ? ' hoc' : ''}${data.selected ? ' sel' : ''}`}>
+        <g
+          className={`construct${hoc ? ' hoc' : ''}${data.selected ? ' sel' : ''}${data.bad ? ' bad' : ''}`}
+        >
           {hoc && <circle r={R + 5} className="ring" />}
           <circle r={R} className="body" />
           {!renaming && (

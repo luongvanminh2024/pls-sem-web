@@ -473,3 +473,42 @@
   stroke-dasharray: 5 4;
   stroke-width: 2;
 }
+
+.pls-rubber {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.pls-canvas[data-mode] .react-flow__node-construct {
+  cursor: crosshair;
+}
+.pls-canvas[data-mode] svg .construct,
+.pls-canvas[data-mode] svg .construct text.name {
+  cursor: crosshair;
+}
+.editor-screen .toolbar .btn.sticky {
+  box-shadow: 0 0 0 2px var(--night-ink);
+}
+.issues {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  max-width: min(420px, 70%);
+  z-index: 6;
+}
+.issues li.issue {
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.issues .imputed-list {
+  text-align: left;
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.issues .linklike {
+  text-align: left;
+}

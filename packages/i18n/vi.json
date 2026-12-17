@@ -747,5 +747,9 @@
   "editor.noColumns": "Dữ liệu chưa có cột số nào để làm biến quan sát.",
   "editor.sampleLabel": "Dữ liệu mẫu mobi (seminr)",
   "props.multiItems": "Đã chọn {n} mục",
-  "props.deleteSel": "Xoá các mục đã chọn"
+  "props.deleteSel": "Xoá các mục đã chọn",
+  "val.empty": "Chưa có biến ẩn nào: kéo cột từ danh sách bên trái vào khung vẽ.",
+  "val.noPath": "Chưa có đường dẫn nào giữa các biến ẩn: bấm \"↗ Nối đường dẫn\".",
+  "val.hocDims": "Biến bậc cao \"{c}\" cần ít nhất 2 biến ẩn con.",
+  "editor.runLater": "Mô hình hợp lệ. Phần chạy phân tích đang được làm, sẽ có ở giai đoạn sau."
 }

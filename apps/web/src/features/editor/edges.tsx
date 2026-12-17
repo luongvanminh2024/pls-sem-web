@@ -17,6 +17,7 @@ import { useEditor } from './store'
 export type MeasureEdge = Edge<{ cid: string; col: string }, 'measure'>
 export type PathEdge = Edge<{ pid: string; selected: boolean }, 'path'>
 export type ModEdge = Edge<{ mid: string }, 'mod'>
+export type HocEdge = Edge<{ hoc: string; dim: string }, 'hoc'>
 
 const line = (a: Point, b: Point) => ({ x1: a.x, y1: a.y, x2: b.x, y2: b.y })
 
@@ -67,6 +68,7 @@ export function MeasureEdgeView({ data }: EdgeProps<MeasureEdge>) {
 
 export function PathEdgeView({ data }: EdgeProps<PathEdge>) {
   const doc = useEditor((s) => s.doc)
+  const hover = useEditor((s) => data !== undefined && s.hoverPath === data.pid)
   if (!data) return null
   const p = doc.model.paths.find((x) => x.id === data.pid)
   if (!p) return null
@@ -75,7 +77,7 @@ export function PathEdgeView({ data }: EdgeProps<PathEdge>) {
     <>
       <line
         {...line(a, b)}
-        className={`path${data.selected ? ' sel' : ''}`}
+        className={`path${data.selected ? ' sel' : ''}${hover ? ' hover' : ''}`}
         markerEnd={`url(#pls-${data.selected ? 'sel' : 'path'})`}
       />
       <line {...line(a, b)} className="hit" />
@@ -95,5 +97,16 @@ export function ModEdgeView({ data }: EdgeProps<ModEdge>) {
       <line {...line(a, tip)} className="mod" markerEnd="url(#pls-mod)" />
       <line {...line(a, tip)} className="hit" />
     </>
+  )
+}
+
+/** Higher-order construct to each of its dimensions (prototype: dashed blue, "sel" head). */
+export function HocEdgeView({ data }: EdgeProps<HocEdge>) {
+  const doc = useEditor((s) => s.doc)
+  if (!data) return null
+  const h = placeOf(doc, data.hoc)
+  const d = placeOf(doc, data.dim)
+  return (
+    <line {...line(circEdge(h, d), circEdge(d, h))} className="hocl" markerEnd="url(#pls-sel)" />
   )
 }

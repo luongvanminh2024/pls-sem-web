@@ -1,6 +1,6 @@
 // Changes to the drawn model, written as plain functions on a copy of the document (the store's
 // `run` keeps the state before each one, so every change can be undone).
-import { indKey, nextId, sameName, type Doc, type Point, type Side } from './model'
+import { indKey, nextId, placeOf, sameName, type Doc, type Point, type Side } from './model'
 
 /** Copy of a record without the keys that match. */
 function omit<T>(rec: Record<string, T>, drop: (key: string) => boolean): Record<string, T> {
@@ -107,4 +107,133 @@ export function deleteSelection(doc: Doc, sel: string[]) {
     }
   }
   m.moderations = m.moderations.filter((x) => m.paths.some((p) => p.id === x.path))
+}
+
+/** Adds a path from one circle to another; false when it is a loop or already there. */
+export function addPath(doc: Doc, from: string, to: string): boolean {
+  const m = doc.model
+  if (from === to || m.paths.some((p) => p.from === from && p.to === to)) return false
+  m.paths.push({
+    id: nextId(
+      'p',
+      m.paths.map((p) => p.id),
+    ),
+    from,
+    to,
+  })
+  return true
+}
+
+/** Attaches a moderator to a path; returns why not when it cannot. */
+export function addModeration(doc: Doc, moderator: string, pid: string): 'self' | 'dup' | null {
+  const m = doc.model
+  const p = m.paths.find((x) => x.id === pid)
+  if (!p) return 'dup'
+  if (p.from === moderator || p.to === moderator) return 'self'
+  if (m.moderations.some((x) => x.moderator === moderator && x.path === pid)) return 'dup'
+  m.moderations.push({
+    id: nextId(
+      'm',
+      m.moderations.map((x) => x.id),
+    ),
+    moderator,
+    path: pid,
+  })
+  return null
+}
+
+/** Builds a higher-order construct from two or more constructs, placed to their left. */
+export function addHigherOrder(doc: Doc, name: string, dims: string[]): string {
+  const places = dims.map((d) => placeOf(doc, d))
+  const x = places.reduce((a, p) => a + p.x, 0) / places.length - 180
+  const y = places.reduce((a, p) => a + p.y, 0) / places.length
+  const id = nextId(
+    'c',
+    doc.model.constructs.map((c) => c.id),
+  )
+  doc.model.constructs.push({
+    id,
+    name,
+    type: 'higher_order',
+    measurement: 'reflective',
+    dimensions: dims,
+    hoc_method: 'two_stage',
+  })
+  doc.layout.constructs[id] = { x: Math.round(x), y: Math.round(y), indicator_side: 'left' }
+  return id
+}
+
+export interface Issue {
+  /** Construct to select when the issue is clicked. */
+  id: string
+  key: string
+  params: Record<string, string>
+}
+
+/** Model check before running (2.6): what is missing or wrong, and which circles to mark red. */
+export function validate(doc: Doc): { issues: Issue[]; bad: string[] } {
+  const m = doc.model
+  const issues: Issue[] = []
+  const bad = new Set<string>()
+  const nameOf = (id: string) => m.constructs.find((c) => c.id === id)?.name ?? id
+  const inHoc = new Set(m.constructs.flatMap((c) => c.dimensions ?? []))
+  if (!m.constructs.length) issues.push({ id: '', key: 'val.empty', params: {} })
+  for (const c of m.constructs) {
+    if (c.type === 'first_order' && !c.indicators?.length) {
+      issues.push({ id: c.id, key: 'val.noInd', params: { c: c.name } })
+      bad.add(c.id)
+    }
+    if (c.type === 'higher_order' && (c.dimensions?.length ?? 0) < 2) {
+      issues.push({ id: c.id, key: 'val.hocDims', params: { c: c.name } })
+      bad.add(c.id)
+    }
+    const linked =
+      m.paths.some((p) => p.from === c.id || p.to === c.id) ||
+      m.moderations.some((x) => x.moderator === c.id) ||
+      c.type === 'higher_order' ||
+      inHoc.has(c.id)
+    if (!linked && m.constructs.length > 1) {
+      issues.push({ id: c.id, key: 'val.isolated', params: { c: c.name } })
+      bad.add(c.id)
+    }
+  }
+  if (m.constructs.length && !m.paths.length) {
+    issues.push({ id: '', key: 'val.noPath', params: {} })
+  }
+  const loop = findCycle(doc)
+  if (loop) {
+    loop.forEach((id) => bad.add(id))
+    issues.push({
+      id: loop[0] ?? '',
+      key: 'val.cycle',
+      params: { list: loop.map(nameOf).join(' → ') },
+    })
+  }
+  return { issues, bad: [...bad] }
+}
+
+/** A loop of paths (A → B → … → A), PLS-SEM needs a model without one. */
+function findCycle(doc: Doc): string[] | null {
+  const next = new Map<string, string[]>()
+  for (const p of doc.model.paths) next.set(p.from, [...(next.get(p.from) ?? []), p.to])
+  const state = new Map<string, 1 | 2>()
+  const walk = (u: string, stack: string[]): string[] | null => {
+    state.set(u, 1)
+    for (const v of next.get(u) ?? []) {
+      if (state.get(v) === 1) return [...stack.slice(stack.indexOf(v)), u, v]
+      if (!state.has(v)) {
+        const found = walk(v, [...stack, u])
+        if (found) return found
+      }
+    }
+    state.set(u, 2)
+    return null
+  }
+  for (const c of doc.model.constructs) {
+    if (!state.has(c.id)) {
+      const found = walk(c.id, [])
+      if (found) return found
+    }
+  }
+  return null
 }

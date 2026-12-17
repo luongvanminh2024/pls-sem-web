@@ -20,6 +20,16 @@ export interface EditorState {
   gesture: Doc | null
   /** Short message shown over the canvas for a few seconds. */
   notice: { text: string; at: number } | null
+  /** Tool in use: connect two circles, or attach a moderator to a path. */
+  mode: Mode
+  /** Double-clicked tool: stays on after each link until Esc. */
+  sticky: boolean
+  /** First circle chosen in the current tool. */
+  pending: string | null
+  /** Path under the moderator arrow (it snaps to its middle). */
+  hoverPath: string | null
+  /** Constructs marked red by the last model check. */
+  bad: string[]
 
   load: (doc: Doc) => void
   run: (change: (doc: Doc) => void) => void
@@ -31,7 +41,13 @@ export interface EditorState {
   select: (sel: string[]) => void
   setRenaming: (id: string | null) => void
   say: (text: string) => void
+  setMode: (mode: Mode, sticky?: boolean) => void
+  setPending: (id: string | null) => void
+  setHoverPath: (id: string | null) => void
+  setBad: (ids: string[]) => void
 }
+
+export type Mode = 'connect' | 'moderate' | null
 
 const push = (past: Doc[], doc: Doc) => [...past, doc].slice(-HISTORY)
 
@@ -43,9 +59,14 @@ export const useEditor = create<EditorState>()((set, get) => ({
   renaming: null,
   gesture: null,
   notice: null,
+  mode: null,
+  sticky: false,
+  pending: null,
+  hoverPath: null,
+  bad: [],
 
   load: (doc) => {
-    set({ doc, past: [], future: [], sel: [], renaming: null, gesture: null })
+    set({ doc, past: [], future: [], sel: [], renaming: null, gesture: null, mode: null, bad: [] })
   },
   run: (change) => {
     const before = get().doc
@@ -91,5 +112,17 @@ export const useEditor = create<EditorState>()((set, get) => ({
     window.setTimeout(() => {
       if (get().notice === notice) set({ notice: null })
     }, NOTICE_MS)
+  },
+  setMode: (mode, sticky = false) => {
+    set({ mode, sticky: mode !== null && sticky, pending: null, hoverPath: null })
+  },
+  setPending: (id) => {
+    set({ pending: id })
+  },
+  setHoverPath: (id) => {
+    if (get().hoverPath !== id) set({ hoverPath: id })
+  },
+  setBad: (ids) => {
+    set({ bad: ids })
   },
 }))

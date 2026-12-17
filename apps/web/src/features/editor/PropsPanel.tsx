@@ -53,6 +53,27 @@ export function PropsPanel() {
         <p className="strong">
           {name(p.from)} → {name(p.to)}
         </p>
+        {doc.model.moderations
+          .filter((m) => m.path === p.id)
+          .map((m) => (
+            <div key={m.id} className="alert info">
+              <span className="ico">⇢</span>
+              <div>
+                {t('props.moderatedBy', { m: name(m.moderator) })}{' '}
+                <button
+                  type="button"
+                  className="linklike"
+                  onClick={() => {
+                    useEditor.getState().run((d) => {
+                      d.model.moderations = d.model.moderations.filter((x) => x.id !== m.id)
+                    })
+                  }}
+                >
+                  {t('props.removeMod')}
+                </button>
+              </div>
+            </div>
+          ))}
         <button type="button" className="btn danger sm" onClick={remove}>
           {t('props.deletePath')}
         </button>
@@ -74,10 +95,16 @@ export function PropsPanel() {
   }
   const c = doc.model.constructs.find((x) => x.id === it.id)
   if (!c) return null
-  return <ConstructProps key={c.id} c={c} side={sideOf(doc, c.id)} onDelete={remove} />
+  const dimNames = (c.dimensions ?? []).map(
+    (d) => doc.model.constructs.find((x) => x.id === d)?.name ?? d,
+  )
+  return (
+    <ConstructProps key={c.id} c={c} side={sideOf(doc, c.id)} dims={dimNames} onDelete={remove} />
+  )
 }
 
-function ConstructProps({ c, side, onDelete }: { c: Construct; side: Side; onDelete: () => void }) {
+function ConstructProps(props: { c: Construct; side: Side; dims: string[]; onDelete: () => void }) {
+  const { c, side, dims, onDelete } = props
   const { t } = useTranslation()
   const [name, setName] = useState(c.name)
   const [shownFor, setShownFor] = useState(c.name)
@@ -123,6 +150,12 @@ function ConstructProps({ c, side, onDelete }: { c: Construct; side: Side; onDel
           }}
         />
       </div>
+      {c.type === 'higher_order' && (
+        <div className="alert info">
+          <span className="ico">◎</span>
+          <div>{t('props.hocOf', { list: dims.join(', ') })}</div>
+        </div>
+      )}
       <div className="field">
         <label>{t('props.mode')}</label>
         <div className="seg">
@@ -143,54 +176,58 @@ function ConstructProps({ c, side, onDelete }: { c: Construct; side: Side; onDel
           {t(c.measurement === 'formative' ? 'props.formHint' : 'props.reflHint')}
         </div>
       </div>
-      <div className="field">
-        <label>{t('props.indicators', { n: inds.length })}</label>
-        {inds.length ? (
-          <ul className="prop-list">
-            {inds.map((col) => (
-              <li key={col}>
-                {col}
-                <button
-                  type="button"
-                  title={t('props.remove')}
-                  aria-label={`${t('props.remove')}: ${col}`}
-                  onClick={() => {
-                    st().run((d) => {
-                      removeIndicator(d, c.id, col)
-                    })
-                  }}
-                >
-                  ✕
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="alert err">
-            <span className="ico">⛔</span>
-            <div>{t('val.noInd', { c: c.name })}</div>
-          </div>
-        )}
-      </div>
-      <div className="field">
-        <label>{t('props.side')}</label>
-        <div className="seg">
-          {SIDES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={side === s ? 'on' : ''}
-              onClick={() => {
-                st().run((d) => {
-                  setSide(d, c.id, s)
-                })
-              }}
-            >
-              {t(`side.${s}`)}
-            </button>
-          ))}
+      {c.type === 'first_order' && (
+        <div className="field">
+          <label>{t('props.indicators', { n: inds.length })}</label>
+          {inds.length ? (
+            <ul className="prop-list">
+              {inds.map((col) => (
+                <li key={col}>
+                  {col}
+                  <button
+                    type="button"
+                    title={t('props.remove')}
+                    aria-label={`${t('props.remove')}: ${col}`}
+                    onClick={() => {
+                      st().run((d) => {
+                        removeIndicator(d, c.id, col)
+                      })
+                    }}
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="alert err">
+              <span className="ico">⛔</span>
+              <div>{t('val.noInd', { c: c.name })}</div>
+            </div>
+          )}
         </div>
-      </div>
+      )}
+      {c.type === 'first_order' && (
+        <div className="field">
+          <label>{t('props.side')}</label>
+          <div className="seg">
+            {SIDES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={side === s ? 'on' : ''}
+                onClick={() => {
+                  st().run((d) => {
+                    setSide(d, c.id, s)
+                  })
+                }}
+              >
+                {t(`side.${s}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <button type="button" className="btn danger sm" onClick={onDelete}>
         {t('props.deleteC')}
       </button>

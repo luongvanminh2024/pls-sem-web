@@ -4,25 +4,56 @@ import {
   Background,
   ReactFlow,
   SelectionMode,
+  ViewportPortal,
   useReactFlow,
   type EdgeChangeset,
   type NodeChangeset,
   type NodeTypes,
   type EdgeTypes,
 } from '@xyflow/react'
-import { useMemo, type DragEvent } from 'react'
-import { useTranslation } from 'react-i18next'
-import { addConstruct, addIndicators, freeName, indSel, parseSel, pathSel } from './actions'
 import {
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  addConstruct,
+  addIndicators,
+  addModeration,
+  addPath,
+  freeName,
+  indSel,
+  parseSel,
+  pathSel,
+} from './actions'
+import {
+  HocEdgeView,
   Markers,
   MeasureEdgeView,
   ModEdgeView,
   PathEdgeView,
+  type HocEdge,
   type MeasureEdge,
   type ModEdge,
   type PathEdge,
 } from './edges'
-import { COLUMNS_MIME, IH, IW, R, indKey, indicatorCentres, placeOf, type Doc } from './model'
+import {
+  COLUMNS_MIME,
+  IH,
+  IW,
+  R,
+  circEdge,
+  indKey,
+  indicatorCentres,
+  pathEnds,
+  pathMid,
+  placeOf,
+  type Doc,
+  type Point,
+} from './model'
 import {
   ConstructNodeView,
   IndicatorNodeView,
@@ -32,12 +63,22 @@ import {
 import { useEditor } from './store'
 
 type AnyNode = ConstructNode | IndicatorNode
-type AnyEdge = MeasureEdge | PathEdge | ModEdge
+type AnyEdge = MeasureEdge | PathEdge | ModEdge | HocEdge
 
 const nodeTypes: NodeTypes = { construct: ConstructNodeView, indicator: IndicatorNodeView }
-const edgeTypes: EdgeTypes = { measure: MeasureEdgeView, path: PathEdgeView, mod: ModEdgeView }
+const edgeTypes: EdgeTypes = {
+  measure: MeasureEdgeView,
+  path: PathEdgeView,
+  mod: ModEdgeView,
+  hoc: HocEdgeView,
+}
 
-function buildNodes(doc: Doc, sel: Set<string>): AnyNode[] {
+/** How close (screen px) the moderator arrow must come to a path to snap to it. */
+const SNAP_PATH_PX = 14
+/** How far outside a circle the connect arrow still snaps to it (design.md: radius + 6). */
+const SNAP_CIRCLE = 6
+
+function buildNodes(doc: Doc, sel: Set<string>, bad: Set<string>): AnyNode[] {
   const out: AnyNode[] = []
   for (const c of doc.model.constructs) {
     const centres = indicatorCentres(doc, c)
@@ -64,7 +105,7 @@ function buildNodes(doc: Doc, sel: Set<string>): AnyNode[] {
       width: 2 * R,
       height: 2 * R,
       selected: sel.has(c.id),
-      data: { selected: sel.has(c.id) },
+      data: { selected: sel.has(c.id), bad: bad.has(c.id) },
     })
   }
   return out
@@ -94,6 +135,18 @@ function buildEdges(doc: Doc, sel: Set<string>): AnyEdge[] {
       selected: sel.has(id),
       data: { pid: p.id, selected: sel.has(id) },
     })
+  }
+  for (const c of doc.model.constructs) {
+    for (const dim of c.dimensions ?? []) {
+      out.push({
+        id: `hoc:${c.id}/${dim}`,
+        type: 'hoc',
+        source: c.id,
+        target: dim,
+        selectable: false,
+        data: { hoc: c.id, dim },
+      })
+    }
   }
   for (const m of doc.model.moderations) {
     const p = doc.model.paths.find((x) => x.id === m.path)
@@ -125,9 +178,18 @@ export function Canvas() {
   const { t } = useTranslation()
   const doc = useEditor((s) => s.doc)
   const sel = useEditor((s) => s.sel)
-  const { screenToFlowPosition } = useReactFlow()
+  const bad = useEditor((s) => s.bad)
+  const mode = useEditor((s) => s.mode)
+  const pending = useEditor((s) => s.pending)
+  const hoverPath = useEditor((s) => s.hoverPath)
+  const { screenToFlowPosition, getZoom } = useReactFlow()
+  const [cursor, setCursor] = useState<Point | null>(null)
+  // Shift/Ctrl held on the last press: a click then adds to the selection instead of replacing it
+  // (read from the pointer event too, not only from React Flow's own key tracking).
+  const adding = useRef(false)
   const selSet = useMemo(() => new Set(sel), [sel])
-  const nodes = useMemo(() => buildNodes(doc, selSet), [doc, selSet])
+  const badSet = useMemo(() => new Set(bad), [bad])
+  const nodes = useMemo(() => buildNodes(doc, selSet, badSet), [doc, selSet, badSet])
   const edges = useMemo(() => buildEdges(doc, selSet), [doc, selSet])
 
   const onNodesChange = (changes: NodeChangeset<AnyNode>) => {
@@ -162,12 +224,15 @@ export function Canvas() {
       if (st.gesture) st.live(apply)
       else st.run(apply)
     }
-    const picks = changes.getByType('select')
+    const picks = keepAdds(changes.getByType('select'))
     if (picks.length) st.select(nextSelection(useEditor.getState().sel, picks))
   }
 
+  const keepAdds = <T extends { selected: boolean }>(picks: T[]) =>
+    adding.current ? picks.filter((p) => p.selected) : picks
+
   const onEdgesChange = (changes: EdgeChangeset<AnyEdge>) => {
-    const picks = changes.getByType('select')
+    const picks = keepAdds(changes.getByType('select'))
     if (picks.length) {
       const st = useEditor.getState()
       st.select(nextSelection(st.sel, picks))
@@ -201,6 +266,74 @@ export function Canvas() {
     st.setRenaming(id)
   }
 
+  /** After one link the tool turns off, unless it was double-clicked (sticky). */
+  const linked = () => {
+    const st = useEditor.getState()
+    if (st.sticky) st.setPending(null)
+    else st.setMode(null)
+    st.select([])
+  }
+
+  const onNodeClick = (id: string) => {
+    const st = useEditor.getState()
+    if (!st.mode || parseSel(id).kind !== 'construct') return
+    if (st.mode === 'moderate' || !st.pending) {
+      st.setPending(id)
+      st.select([id])
+      return
+    }
+    if (st.pending === id) return
+    const from = st.pending
+    if (addPath(structuredClone(st.doc), from, id)) {
+      st.run((d) => {
+        addPath(d, from, id)
+      })
+      st.say(t('toast.pathAdded'))
+    }
+    linked()
+  }
+
+  const moderate = (pid: string) => {
+    const st = useEditor.getState()
+    const moderator = st.pending
+    if (st.mode !== 'moderate' || !moderator) return
+    const probe = structuredClone(st.doc)
+    const why = addModeration(probe, moderator, pid)
+    if (why === 'self') {
+      st.say(t('toast.modSelf'))
+      return
+    }
+    if (why) return
+    st.run((d) => addModeration(d, moderator, pid))
+    st.say(t('toast.modAdded'))
+    linked()
+  }
+
+  /** Follows the cursor while a tool waits for its second click; snaps to circles or paths. */
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = useEditor.getState()
+    if (!st.mode || !st.pending) {
+      if (cursor) setCursor(null)
+      return
+    }
+    const p = screenToFlowPosition({ x: e.clientX, y: e.clientY })
+    setCursor(p)
+    if (st.mode !== 'moderate') return
+    const limit = SNAP_PATH_PX / getZoom()
+    let best: string | null = null
+    let bestD = limit
+    for (const path of st.doc.model.paths) {
+      if (path.from === st.pending || path.to === st.pending) continue
+      const [a, b] = pathEnds(st.doc, path)
+      const d = distToSegment(p, a, b)
+      if (d < bestD) {
+        bestD = d
+        best = path.id
+      }
+    }
+    st.setHoverPath(best)
+  }
+
   const begin = () => {
     useEditor.getState().begin()
   }
@@ -215,6 +348,15 @@ export function Canvas() {
         if (e.dataTransfer.types.includes(COLUMNS_MIME)) e.preventDefault()
       }}
       onDrop={onDrop}
+      onPointerMove={onPointerMove}
+      onPointerDownCapture={(e) => {
+        adding.current = e.shiftKey || e.ctrlKey || e.metaKey
+      }}
+      onPointerLeave={() => {
+        setCursor(null)
+        useEditor.getState().setHoverPath(null)
+      }}
+      data-mode={mode ?? undefined}
     >
       <Markers />
       <ReactFlow<AnyNode, AnyEdge>
@@ -228,12 +370,28 @@ export function Canvas() {
         onNodeDragStop={end}
         onSelectionDragStart={begin}
         onSelectionDragStop={end}
+        onNodeClick={(_, node) => {
+          onNodeClick(node.id)
+        }}
+        onEdgeClick={(_, edge) => {
+          if (edge.type === 'path' && edge.data) moderate(edge.data.pid)
+          if (edge.type === 'mod') {
+            const m = doc.model.moderations.find((x) => `mod:${x.id}` === edge.id)
+            if (m) useEditor.getState().select([pathSel(m.path)])
+          }
+        }}
+        onPaneClick={() => {
+          if (hoverPath) moderate(hoverPath)
+        }}
+        nodesDraggable={!mode}
+        elementsSelectable={!mode}
         nodeOrigin={[0.5, 0.5]}
         nodesConnectable={false}
         deleteKeyCode={null}
         multiSelectionKeyCode={['Control', 'Meta', 'Shift']}
+        selectionKeyCode={null}
         selectionOnDrag
-        selectionMode={SelectionMode.Partial}
+        selectionMode={SelectionMode.Full}
         panOnDrag={[1, 2]}
         zoomOnDoubleClick={false}
         minZoom={0.4}
@@ -242,7 +400,69 @@ export function Canvas() {
         fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
       >
         <Background color="#C9D9EE" gap={20} size={1.2} />
+        {mode && pending && cursor && (
+          <ViewportPortal>
+            <Rubber doc={doc} mode={mode} from={pending} cursor={cursor} hoverPath={hoverPath} />
+          </ViewportPortal>
+        )}
       </ReactFlow>
     </div>
+  )
+}
+
+function distToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const len2 = dx * dx + dy * dy || 1
+  const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2))
+  return Math.hypot(p.x - (a.x + k * dx), p.y - (a.y + k * dy))
+}
+
+/**
+ * Arrow from the chosen circle to the cursor (design.md "Mũi tên chạy theo chuột"). Connect: blue
+ * dashed, solid once it snaps to another circle. Moderate: black dashed, tip on the path middle.
+ */
+function Rubber(props: {
+  doc: Doc
+  mode: 'connect' | 'moderate'
+  from: string
+  cursor: Point
+  hoverPath: string | null
+}) {
+  const { doc, mode, from, cursor, hoverPath } = props
+  const start = placeOf(doc, from)
+  let tip = cursor
+  let snap = false
+  if (mode === 'connect') {
+    const target = doc.model.constructs.find((c) => {
+      if (c.id === from) return false
+      const p = placeOf(doc, c.id)
+      return Math.hypot(p.x - cursor.x, p.y - cursor.y) <= R + SNAP_CIRCLE
+    })
+    if (target) {
+      const p = placeOf(doc, target.id)
+      tip = circEdge(p, start, R + 2)
+      snap = true
+    }
+  } else {
+    const path = hoverPath ? doc.model.paths.find((p) => p.id === hoverPath) : undefined
+    if (path) {
+      tip = pathMid(doc, path)
+      snap = true
+    }
+  }
+  const a = circEdge(start, tip)
+  const cls = `rubber${mode === 'moderate' ? ' mod-rubber' : ''}${snap ? ' snap' : ''}`
+  return (
+    <svg className="pls-rubber">
+      <line
+        x1={a.x}
+        y1={a.y}
+        x2={tip.x}
+        y2={tip.y}
+        className={cls}
+        markerEnd={`url(#pls-${mode === 'moderate' ? 'mod' : 'sel'})`}
+      />
+    </svg>
   )
 }

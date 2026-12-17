@@ -5,14 +5,15 @@ import '@xyflow/react/dist/base.css'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorOf } from '../upload/useUpload'
-import { deleteSelection } from './actions'
+import { deleteSelection, type Issue } from './actions'
 import { Canvas } from './Canvas'
 import './editor.css'
 import { IndicatorList } from './IndicatorList'
 import { emptyDoc } from './model'
 import { PropsPanel } from './PropsPanel'
-import { loadSource, readDraft, SAMPLE_ID, writeDraft, type EditorSource } from './source'
+import { loadSource, readDraft, writeDraft, type EditorSource } from './source'
 import { useEditor } from './store'
+import { Toolbar } from './Toolbar'
 
 type Loading =
   { phase: 'loading' } | { phase: 'error'; code: string } | { phase: 'ready'; source: EditorSource }
@@ -86,12 +87,14 @@ export function EditorScreen({ dataKey }: { dataKey: string }) {
 
 function Editor({ source }: { source: EditorSource }) {
   const { t } = useTranslation()
-  const canUndo = useEditor((s) => s.past.length > 0)
-  const canRedo = useEditor((s) => s.future.length > 0)
   const shownNotice = useEditor((s) => s.notice?.text)
+  const mode = useEditor((s) => s.mode)
+  const pending = useEditor((s) => s.pending)
+  const sticky = useEditor((s) => s.sticky)
+  const [issues, setIssues] = useState<Issue[] | null>(null)
 
   // Keyboard: Delete removes the selection, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo,
-  // Esc clears the selection. Ignored while typing in a box.
+  // Esc turns a tool off and clears the selection. Ignored while typing in a box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement
@@ -113,6 +116,7 @@ function Editor({ source }: { source: EditorSource }) {
         e.preventDefault()
         st.redo()
       } else if (e.key === 'Escape') {
+        st.setMode(null)
         st.select([])
       }
     }
@@ -122,50 +126,33 @@ function Editor({ source }: { source: EditorSource }) {
     }
   }, [t])
 
-  const back = source.key === SAMPLE_ID ? '#upload' : `#upload/${source.key}`
+  // The issue list goes away as soon as the model changes; the red marks too.
+  useEffect(
+    () =>
+      useEditor.subscribe((s, prev) => {
+        if (s.doc === prev.doc) return
+        if (s.bad.length) s.setBad([])
+        setIssues(null)
+      }),
+    [],
+  )
+
+  const step = mode === 'connect' ? (pending ? 'hint.connect2' : 'hint.connect1') : null
+  const modStep = mode === 'moderate' ? (pending ? 'hint.moderate2' : 'hint.moderate1') : null
+  const hintKey = step ?? modStep
+  const hint = hintKey ? t(hintKey) + (sticky ? ` · ${t('hint.sticky')}` : '') : null
+
   return (
     <section className="editor-screen">
-      <div className="toolbar">
-        <a className="btn ghost sm" href={back}>
-          {t('editor.data')}
-        </a>
-        <span className="toolbar-source" title={source.label}>
-          {source.label}
-        </span>
-        <div className="sep" />
-        <button
-          type="button"
-          className="btn icon ghost"
-          title={t('editor.undo')}
-          aria-label={t('editor.undo')}
-          disabled={!canUndo}
-          onClick={() => {
-            useEditor.getState().undo()
-          }}
-        >
-          ↶
-        </button>
-        <button
-          type="button"
-          className="btn icon ghost"
-          title={t('editor.redo')}
-          aria-label={t('editor.redo')}
-          disabled={!canRedo}
-          onClick={() => {
-            useEditor.getState().redo()
-          }}
-        >
-          ↷
-        </button>
-        <span className="spacer" />
-      </div>
+      <Toolbar source={source} onIssues={setIssues} />
       <div className="editor">
         <aside className="panel">
           <IndicatorList columns={source.columns} />
         </aside>
         <div className="canvas-wrap">
           <Canvas />
-          {shownNotice && <div className="canvas-hint">{shownNotice}</div>}
+          {(shownNotice ?? hint) && <div className="canvas-hint">{shownNotice ?? hint}</div>}
+          {issues && <Issues issues={issues} />}
         </div>
         <aside className="panel right">
           <div className="tabs">
@@ -179,5 +166,49 @@ function Editor({ source }: { source: EditorSource }) {
         </aside>
       </div>
     </section>
+  )
+}
+
+/** Result of the model check; clicking a line selects the construct it is about. */
+function Issues({ issues }: { issues: Issue[] }) {
+  const { t } = useTranslation()
+  if (!issues.length) {
+    return (
+      <div className="issues">
+        <div className="alert ok">
+          <span className="ico">✓</span>
+          <div>{t('val.ok')}</div>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="issues">
+      <div className="alert err" role="alert">
+        <span className="ico">⛔</span>
+        <div>
+          <b>{t('val.title', { n: issues.length })}</b>
+          <ul className="imputed-list">
+            {issues.map((it, i) => (
+              <li key={`${it.key}-${String(i)}`}>
+                {it.id ? (
+                  <button
+                    type="button"
+                    className="linklike"
+                    onClick={() => {
+                      useEditor.getState().select([it.id])
+                    }}
+                  >
+                    {t(it.key, it.params)}
+                  </button>
+                ) : (
+                  t(it.key, it.params)
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
   )
 }

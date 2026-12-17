@@ -747,5 +747,9 @@
   "editor.noColumns": "The data has no number columns to use as indicators.",
   "editor.sampleLabel": "mobi sample data (seminr)",
   "props.multiItems": "{n} items selected",
-  "props.deleteSel": "Delete selected items"
+  "props.deleteSel": "Delete selected items",
+  "val.empty": "No constructs yet: drag columns from the list on the left onto the canvas.",
+  "val.noPath": "No paths between constructs yet: press \"↗ Connect\".",
+  "val.hocDims": "Higher-order construct \"{c}\" needs at least 2 lower-order constructs.",
+  "editor.runLater": "The model is valid. Running the analysis is being built and comes in a later stage."
 }
