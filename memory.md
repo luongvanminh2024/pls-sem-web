@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 08:43:00 (giờ Việt Nam, UTC+07:00) (CI chỉ chạy phần có file đổi; đẩy tài liệu thì bỏ qua).
+> Cập nhật lần cuối:  (giờ Việt Nam, UTC+07:00) (xong D0; bắt đầu D1; D0.16 kiểm sau D6)
 
 ## Đang ở đâu
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | BA (phân tích, kế hoạch) | `docs/` | ✅ Xong bản kế hoạch, vẫn sửa nhỏ khi có quyết định mới | `docs/memory.md` |
 | Design (giao diện) | `design/` | 🟡 Gần xong: prototype Creative gần hoàn chỉnh | `design/memory.md` |
-| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 Đang code giai đoạn D0: **xong D0.1–D0.17** trừ phần kiểm D0.16 trên mạng (chờ lần chạy 03:00 ngày 18-12-2026). Bản thử nghiệm chạy trên Vercel + Render + Supabase, tự cập nhật khi đẩy code lên `main`. Push theo từng tính năng (commit tiếng Anh), cập nhật memory sau mỗi lần push. Số vàng R chạy trong CI. ⏰ D0.18 (unit test + chuyển A1 → A2 + bộ chạy thật) **dời xuống cuối kế hoạch**, sau D8, ngay trước khi chạy thật | `dev/memory.md` |
+| Dev (lập trình) | `dev/` (tài liệu), `apps/`, `packages/`, `infra/` (code) | 🟡 **Xong D0** (D0.1–D0.17): web, Django, R nối trọn vòng; bản thử nghiệm chạy trên Vercel + Render + Supabase, tự cập nhật khi đẩy code lên `main`; CI chỉ chạy phần có đổi, số vàng R chạy trong CI. **Đang làm D1 Tải dữ liệu (bước 1.1).** ⏰ Sau D6: nhắc kiểm D0.16 trên Vercel. ⏰ D0.18 (unit test + A2 + bộ chạy thật) ở cuối kế hoạch, sau D8 | `dev/memory.md` |
 | Test (kiểm thử) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 | Deploy (đưa lên mạng) | chưa có | ⏳ Chưa bắt đầu | tạo `memory.md` khi bắt đầu |
 
@@ -28,7 +28,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: kiểm **D0.16** sau 03:00 ngày 18-12-2026 (dòng `cron_daily`), rồi sang **D1** (tải dữ liệu) khi người dùng bảo. Bản thử nghiệm: https://plsweb-web-test.vercel.app (tự cập nhật khi đẩy code lên `main`).
+2. Dev: **D1 Tải dữ liệu**, đang bước 1.1 (màn M2, R đọc xlsx/csv/sav). Bản thử nghiệm: https://plsweb-web-test.vercel.app. ⏰ Sau D6: nhắc người dùng kiểm D0.16 (dòng `cron_daily` trên Vercel).
 3. ⏰ **Bước D0.18 (dời xuống cuối kế hoạch ngày 17-12-2026: sau D8, ngay trước khi chạy thật): nhắc người dùng viết unit test, chuyển từ A1 sang A2** (nhánh riêng + PR) và tạo bộ chạy thật riêng.
 
 ## Cách ghi memory (cho AI)

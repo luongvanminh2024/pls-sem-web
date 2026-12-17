@@ -1,12 +1,12 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 17-12-2026 08:43:00 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối:  (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
 - Commit/push gần nhất: `ci: run each part only when its own files change` lên `main`.
 
-🟡 Đang làm giai đoạn D0. **Đang làm D0.15 (phần code xong, chờ người dùng điền khoá) và D0.16 (code xong, chờ đưa lên Vercel)** (17-12-2026): đã đẩy (1) `accounts/adapters/supabase_jwt.py` (`SupabaseJwtVerifier`: tải khoá công khai ở `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, chỉ nhận ES256/RS256, kiểm issuer, audience `authenticated`, hạn; admin chỉ lấy từ `app_metadata.role`; `AUTH_BACKEND=supabase` + `SUPABASE_URL`), `devtools/try_supabase_jwt.py` 10/10 PASS (JWKS giả trên máy); `core/adapters/sentry_error_reporter.py` (vẫn ghi `app_errors`, thêm Sentry khi có `SENTRY_DSN`; `sentry_sdk.init` với `data_collection={'user_info': False, 'http_bodies': []}`, `max_request_body_size='never'`). Thư viện mới (đã giải thích cho người dùng): `PyJWT[crypto]` 2.15.1, `cryptography` 51.0.1, `sentry-sdk` 3.1.0 (bản 3 không có extra `[django]`, tham số `send_default_pii` đã bỏ). (2) Cấu hình đưa lên mạng: Vercel nhận Django không cần cấu hình (thấy `manage.py`, lấy `WSGI_APPLICATION`; đã bỏ `ASGI_APPLICATION` vì Vercel ưu tiên ASGI), `apps/api/.python-version` = 3.14, bỏ bảng `[project]` trong `pyproject.toml` để Vercel chỉ đọc `requirements.txt`, `apps/api/vercel.json` (300 giây, cron), `.vercelignore`; Supabase transaction pooler (cổng 6543) thì tắt prepared statements + server-side cursors; `SECURE_PROXY_SSL_HEADER` khi tắt DEBUG; `apps/web/vercel.json` chuyển `/api/*` sang `https://plsweb-api-test.vercel.app` (đổi nếu tên dự án khác); `render.yaml` ở gốc (R free, Singapore, Docker từ `apps/r-engine`, `BENCH_ENABLED=true` cho D0.17). Lệnh `manage.py lock_public_tables` bật RLS không policy cho mọi bảng `public` + thu quyền `anon`/`authenticated` (chạy sau mỗi `migrate` trên Supabase). (3) D0.16: `GET /api/v1/cron/daily` (Bearer `CRON_SECRET`, chưa đặt thì 503) + `manage.py run_daily`: `SELECT 1`, phiếu chưa xong quá 1 giờ thì lấy kết quả cuối từ `progress.json` hoặc `error` mã `abandoned`, ghi 1 dòng `cron_daily` (context `level: info`) vào `app_errors`; Vercel Cron `0 20 * * *` (03:00 giờ VN). `devtools/try_cron.py` 8/8 PASS. **Người dùng cần:** tạo Supabase `plsweb-test` (Singapore), Sentry (Django), Render API key, điền `infra/.env.test` (file mẫu đã tạo, bị git bỏ qua; không dán khoá vào chat). Sau đó: tạo bucket `plsweb` riêng tư trên Supabase, migrate + `lock_public_tables`, tạo 2 dự án Vercel (`plsweb-api-test` gốc `apps/api`, web gốc `apps/web`), Render từ `render.yaml`, HMAC_SECRET mới cho cả Vercel R lẫn Render, `CRON_SECRET`, `R_BACKEND=fallback`.
+🟡 **Xong giai đoạn D0** (D0.1–D0.17; D0.16 code xong và đã lên Vercel, phần kiểm trên Vercel để sau D6; D0.18 dời xuống cuối kế hoạch). **Đang làm D1 Tải dữ liệu, bước 1.1** (bắt đầu 17-12-2026). Lịch sử D0 chi tiết ở các khối "Xong …" bên dưới.
 
 **Nối GitHub cho 2 dự án Vercel thử nghiệm** (17-12-2026, theo yêu cầu người dùng): `plsweb-api-test` (root `apps/api`, framework django) và `plsweb-web-test` (root `apps/web`, framework vite, bật "include files outside root" để thấy `packages/i18n`) nối repo `luongvanminh2024/pls-sem-web`, nhánh production là `main` (tạm thời, vì đang làm A1 đẩy thẳng `main` và chưa có bộ chạy thật). Cài đặt bằng `vercel git connect` và `vercel api /v9/projects/<tên> -X PATCH` (trong Git Bash phải đặt `MSYS_NO_PATHCONV=1`). **Bỏ qua lần dựng không cần:** `scripts/vercel-ignore.sh` (khai báo `ignoreCommand` trong `vercel.json` của từng app) so commit mới với commit đã đưa lên lần trước (`VERCEL_GIT_PREVIOUS_SHA`, không có thì `HEAD^`); web theo dõi `apps/web` + `packages/i18n`, api theo dõi `apps/api`. Đã thử: push sửa README cả hai app → cả hai dựng từ Git (READY). **Sau này:** khi có bộ chạy thật (`plsweb-api`, `plsweb-web`, Supabase thật) thì bộ thật theo `main`, bộ test chuyển sang nhánh thử hoặc pull request; khoá mỗi môi trường riêng.
 
@@ -87,10 +87,11 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- Kiểm **D0.16** sau 03:00 ngày 18-12-2026 (dòng `cron_daily` trong `app_errors` của Supabase). Xong thì D0 coi như xong (D0.18 đã dời xuống cuối kế hoạch); bước tiếp theo là **D1** (giai đoạn 1 của `docs/plan.md`, tải dữ liệu), chờ người dùng bảo bắt đầu.
+- **D1 bước 1.1** (màn M2: chọn file, R đọc xlsx/csv/sav, bảng xem trước). Làm từng bước 1.1 → 1.11 (1.8 sau 3.1), xong mỗi bước thì báo và chờ người dùng xác nhận.
 
 ## Nhắc người dùng (đừng quên)
 
+- ⏰ **Sau khi xong D6: nhắc người dùng kiểm D0.16** (người dùng dặn 17-12-2026): việc định kỳ trên Vercel có ghi dòng `cron_daily` mức `info` mỗi ngày vào `app_errors` (xem ở A4 hoặc Supabase), và phiếu bị bỏ dở được đánh dấu xong/lỗi. Lần chạy đầu trên Vercel: 03:00 ngày 18-12-2026.
 - ⏰ **Bước D0.18 (17-12-2026: dời xuống cuối kế hoạch, sau D8, ngay trước khi chạy thật; số vàng R thì chạy trong CI ngay): nhắc người dùng (1) viết unit test cho phần đã làm, (2) chuyển từ A1 sang A2** (nhánh riêng + PR + bảo vệ `main`, chỉ gộp khi CI xanh). Người dùng dặn ngày 16-12-2026.
 
 ## Còn mở
