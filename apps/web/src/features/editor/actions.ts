@@ -31,6 +31,28 @@ export function freeName(doc: Doc, base: string): string {
   return `${base} ${String(i)}`
 }
 
+/**
+ * Name for a construct made from these columns: their shared start without the item
+ * number (IMAG1..IMAG5 → IMAG, Q1_a + Q1_b → Q1). Falls back to "<base> N" when the
+ * columns share fewer than two letters. A taken name gets " 2", " 3"… The user can
+ * still change it: the name box opens right after.
+ */
+export function suggestName(doc: Doc, columns: string[], base: string): string {
+  let stem = columns[0] ?? ''
+  for (const c of columns.slice(1)) {
+    let i = 0
+    while (i < stem.length && i < c.length && stem[i]?.toLowerCase() === c[i]?.toLowerCase()) i++
+    stem = stem.slice(0, i)
+  }
+  stem = stem.replace(/[\d\s._-]+$/, '')
+  if (columns.length === 1) stem = (columns[0] ?? '').replace(/[\s._-]*\d+$/, '')
+  if (stem.replace(/[^\p{L}]/gu, '').length < 2) return freeName(doc, base)
+  if (!doc.model.constructs.some((c) => sameName(c.name, stem))) return stem
+  let i = 2
+  while (doc.model.constructs.some((c) => sameName(c.name, `${stem} ${String(i)}`))) i++
+  return `${stem} ${String(i)}`
+}
+
 /** Adds a construct at a point; returns its id. */
 export function addConstruct(doc: Doc, name: string, at: Point, columns: string[]): string {
   const id = nextId(

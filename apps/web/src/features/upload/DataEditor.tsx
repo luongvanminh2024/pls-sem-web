@@ -5,6 +5,7 @@
 // them and recomputes the column means used for empty cells.
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { RedoIcon, UndoIcon } from '../../shared/ui/icons'
 import type { EditOp, Edits } from '../../shared/api/uploads'
 import {
   applyEdits,
@@ -247,7 +248,7 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
         </div>
         <div className="modal-body stack">
           <p className="muted small">{t('edit.sub', { n: grid.rowIds.length })}</p>
-          <div className="row wrap">
+          <div className="row wrap ed-tools">
             <button type="button" className="btn sm" onClick={addRow} disabled={busy}>
               {t('edit.add')}
             </button>
@@ -299,8 +300,39 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
             >
               {t('edit.quick')}
             </button>
+            <span className="spacer" />
+            <button
+              type="button"
+              className="btn sm"
+              onClick={doUndo}
+              title={t('edit.undo')}
+              aria-label={t('edit.undo')}
+              disabled={busy || undo.length === 0}
+            >
+              <UndoIcon />
+            </button>
+            <button
+              type="button"
+              className="btn sm"
+              onClick={doRedo}
+              title={t('edit.redo')}
+              aria-label={t('edit.redo')}
+              disabled={busy || redo.length === 0}
+            >
+              <RedoIcon />
+            </button>
+            <button
+              type="button"
+              className="btn sm"
+              onClick={reset}
+              disabled={busy || ops.length === 0}
+            >
+              {t('edit.reset')}
+            </button>
+          </div>
+          <div className="row">
             <select
-              className="input sm"
+              className="input sm hidden-cols"
               value=""
               disabled={hiddenNow.length === 0}
               onChange={(e) => {
@@ -316,31 +348,6 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
               ))}
               {hiddenNow.length > 0 && <option value="*">{t('edit.showAll')}</option>}
             </select>
-            <span className="spacer" />
-            <button
-              type="button"
-              className="btn sm"
-              onClick={doUndo}
-              disabled={busy || undo.length === 0}
-            >
-              {t('edit.undo')}
-            </button>
-            <button
-              type="button"
-              className="btn sm"
-              onClick={doRedo}
-              disabled={busy || redo.length === 0}
-            >
-              {t('edit.redo')}
-            </button>
-            <button
-              type="button"
-              className="btn sm"
-              onClick={reset}
-              disabled={busy || ops.length === 0}
-            >
-              {t('edit.reset')}
-            </button>
           </div>
           {confirmDel && (
             <div className="alert warn" role="alert">

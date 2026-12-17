@@ -669,3 +669,39 @@ table.desc th[scope='row'] {
 .r-op {
   color: #70c0b1;
 }
+
+/* "Edit data" window: footer buttons always visible; the table takes the room left */
+.editor-modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.editor-modal .modal-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-top: 4px;
+}
+.editor-modal .modal-body > p:first-child {
+  margin: 0;
+}
+.editor-modal .data-edit {
+  flex: 1 1 auto;
+  min-height: 180px;
+  max-height: none;
+}
+.editor-modal .modal-foot {
+  flex: none;
+}
+.editor-modal .modal-head h2 {
+  margin: 0;
+}
+.ed-tools .btn svg {
+  display: block;
+}
+.hidden-cols {
+  max-width: 100%;
+  min-width: 220px;
+}

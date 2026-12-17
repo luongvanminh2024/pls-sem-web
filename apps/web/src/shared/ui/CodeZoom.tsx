@@ -2,6 +2,7 @@
 // the whole code in a large font, copy and (for .R files) download; Esc, ✕ or a click outside
 // shrinks it back into the button. Used by every R code box (editor Code R tab, M4 R output,
 // Export R code).
+import { CheckIcon, CloseIcon, CopyIcon, DownloadIcon } from './icons'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -103,7 +104,7 @@ export function CodeZoom({ title, text, children, from, onClose }: Props) {
               aria-label={t('rcode.dl')}
               onClick={download}
             >
-              ⤓
+              <DownloadIcon />
             </button>
           )}
           <button
@@ -120,7 +121,7 @@ export function CodeZoom({ title, text, children, from, onClose }: Props) {
               })
             }}
           >
-            {copied ? '✓' : '⧉'}
+            {copied ? <CheckIcon /> : <CopyIcon />}
           </button>
           <button
             ref={closeBtn}
@@ -130,7 +131,7 @@ export function CodeZoom({ title, text, children, from, onClose }: Props) {
             aria-label={t('code.shrink')}
             onClick={close}
           >
-            ✕
+            <CloseIcon />
           </button>
         </div>
         <pre className="czoom-pre">{children}</pre>

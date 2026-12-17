@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CodeZoom } from '../../shared/ui/CodeZoom'
+import { CheckIcon, CopyIcon, DownloadIcon, ExpandIcon, RefreshIcon } from '../../shared/ui/icons'
 import { dataLine, highlightR, rCode, type Token } from './rcode'
 import type { EditorSource } from './source'
 import { SAMPLE_ID } from './source'
@@ -57,7 +58,7 @@ export function CodeTab({ source }: { source: EditorSource }) {
           aria-label={t('rcode.dl')}
           onClick={download}
         >
-          ⤓
+          <DownloadIcon />
         </button>
         <button
           type="button"
@@ -68,7 +69,7 @@ export function CodeTab({ source }: { source: EditorSource }) {
             setZoomFrom(e.currentTarget)
           }}
         >
-          ⤢
+          <ExpandIcon />
         </button>
         <button
           type="button"
@@ -80,7 +81,7 @@ export function CodeTab({ source }: { source: EditorSource }) {
             useEditor.getState().say(t('toast.codeRefreshed'))
           }}
         >
-          ↻
+          <RefreshIcon />
         </button>
         <button
           type="button"
@@ -89,7 +90,7 @@ export function CodeTab({ source }: { source: EditorSource }) {
           aria-label={t('code.copy')}
           onClick={copy}
         >
-          {copied ? '✓' : '⧉'}
+          {copied ? <CheckIcon /> : <CopyIcon />}
         </button>
       </div>
       <p className="small muted">{t('code.hint')}</p>

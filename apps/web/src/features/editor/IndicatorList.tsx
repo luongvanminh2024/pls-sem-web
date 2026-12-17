@@ -4,7 +4,7 @@
 import { useReactFlow } from '@xyflow/react'
 import { useState, type DragEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { addConstruct, addIndicators, freeName, parseSel } from './actions'
+import { addConstruct, addIndicators, parseSel, suggestName } from './actions'
 import { COLUMNS_MIME, usedColumns } from './model'
 import { useEditor } from './store'
 
@@ -80,7 +80,7 @@ export function IndicatorList({ columns }: { columns: string[] }) {
       : { x: 0, y: 0 }
     let id = ''
     st.run((d) => {
-      id = addConstruct(d, freeName(d, t('editor.newName')), at, list)
+      id = addConstruct(d, suggestName(d, list, t('editor.newName')), at, list)
     })
     st.select([id])
     st.setRenaming(id)

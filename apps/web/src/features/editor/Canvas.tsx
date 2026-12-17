@@ -24,7 +24,7 @@ import {
   addIndicators,
   addModeration,
   addPath,
-  freeName,
+  suggestName,
   indSel,
   parseSel,
   pathSel,
@@ -284,7 +284,7 @@ export function Canvas() {
     }
     let id = ''
     st.run((d) => {
-      id = addConstruct(d, freeName(d, t('editor.newName')), at, columns)
+      id = addConstruct(d, suggestName(d, columns, t('editor.newName')), at, columns)
     })
     st.select([id])
     st.setRenaming(id)
