@@ -1,10 +1,12 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 17-12-2026 17:20:55 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 17-12-2026 17:42:28 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
-- Commit/push gần nhất: `feat: upload a data file and preview it (D1 step 1.1)` lên `main`.
+- Commit/push gần nhất: 48bf4f8 `feat(web): model editor screen … (D2 step 2.1)` lên `main`.
+
+**Đang làm D2 Vẽ mô hình** (người dùng bảo làm liên tục các bước D2 ngày 17-12-2026, đẩy thẳng `main`, commit mỗi bước; kèm việc còn lại của D1: cảnh báo khi xoá cột đang dùng trong biến ẩn). **Xong 2.1** (commit 48bf4f8): màn `#editor/<upload id>` và `#editor/mobi` (`apps/web/src/features/editor/`). Thư viện mới: `@xyflow/react` 13.1.0 (React Flow, bản 13 dùng `NodeChangeset`/`EdgeChangeset` có `getByType`) và `zustand` 5.1.0. Mô hình trong store đúng dạng `model` + `layout` của .plsweb (`model.ts`: id ổn định c1, c2…, tên hiển thị `name`; `layout.indicators` = độ lệch ô vàng so với tâm vòng tròn, đã sửa mô tả trong `model.schema.json`). `store.ts`: lệnh `run` (giữ bản trước để hoàn tác), kéo = `begin/live/end`. Nút/cạnh vẽ bằng SVG cùng class prototype (`nodes.tsx`, `edges.tsx`, luật 🔒 chép vào `editor.css`), hình học tự tính từ tâm (không dùng handle; handle ẩn chỉ để React Flow chịu vẽ cạnh). `nodeOrigin [0.5,0.5]` nên vị trí node = tâm. Bản nháp lưu `localStorage` khoá `plsweb.draft.<upload id|mobi>`. Có sẵn quét khối (kéo chuột trái trên chỗ trống), kéo nhóm, con lăn phóng to, chuột giữa/phải dời khung. Panel phải đã có Phản ánh/Cấu tạo (2.3). Đã thử bằng trình duyệt với mẫu mobi: thả cột tạo biến ẩn, đặt tên, kéo vòng tròn và kéo tên, Ctrl+Z, tải lại vẫn còn. **Chú ý khi thử:** server dev Vite cũ ở cổng 5174 (không phải mình mở) bị lỗi "Invalid hook call" do cache thư viện cũ; mình chạy server riêng `npx vite --port 5180 --bypass-lock --force`.
 
 🟡 **Xong giai đoạn D0** (D0.1–D0.17; D0.16 code xong và đã lên Vercel, phần kiểm trên Vercel để sau D6; D0.18 dời xuống cuối kế hoạch). **Đang làm D1 Tải dữ liệu, bước 1.1** (bắt đầu 17-12-2026). Lịch sử D0 chi tiết ở các khối "Xong …" bên dưới.
 
