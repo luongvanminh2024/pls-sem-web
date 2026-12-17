@@ -1,8 +1,9 @@
 // Where the editor's columns come from (an upload, or the mobi sample), and the draft that is
 // saved in the browser after every change (dev/plan.md section 12a), so a reload or a lost
 // connection does not lose the drawing.
-import { getUpload, fetchDataTable } from '../../shared/api/uploads'
-import { shownEdits } from '../upload/useUpload'
+import { getUpload, fetchDataTable, type Edits } from '../../shared/api/uploads'
+import { editsOf, shownEdits } from '../upload/useUpload'
+import { columnCodes, type ColumnCode } from './file'
 import type { Doc } from './model'
 
 /** Columns of the seminr `mobi` sample (packages/schemas/examples/mobi.plsweb). */
@@ -33,6 +34,7 @@ export const MOBI_COLUMNS = [
   'PERV2',
 ]
 export const SAMPLE_ID = 'mobi'
+const MOBI_ROWS = 250
 
 export interface EditorSource {
   /** Upload id, or "mobi" for the sample. */
@@ -41,17 +43,58 @@ export interface EditorSource {
   label: string
   /** Number columns the user did not hide: the ones that can be indicators. */
   columns: string[]
+  /** Rows in the data (after edits). */
+  nRows: number
+  /** Where the data came from, as written in a .plsweb file. */
+  origin:
+    | { kind: 'file'; file_name: string }
+    | { kind: 'url'; url: string }
+    | {
+        kind: 'sample'
+        sample_name: string
+      }
+  /** Column headers of the original file, before any rename. */
+  headers: string[]
+  /** Original header -> code, from the renames saved for this upload. */
+  codes: ColumnCode[]
+  /** Saved edits of the upload (empty for the sample). */
+  edits: Edits
 }
 
 export async function loadSource(key: string, sampleLabel: string): Promise<EditorSource> {
-  if (key === SAMPLE_ID) return { key, label: sampleLabel, columns: MOBI_COLUMNS }
+  if (key === SAMPLE_ID) {
+    return {
+      key,
+      label: sampleLabel,
+      columns: MOBI_COLUMNS,
+      nRows: MOBI_ROWS,
+      origin: { kind: 'sample', sample_name: 'mobi' },
+      headers: MOBI_COLUMNS,
+      codes: [],
+      edits: { ops: [], hidden: [] },
+    }
+  }
   const upload = await getUpload(key)
-  const table = await fetchDataTable(upload.prepared_url || upload.data_url)
+  const original = await fetchDataTable(upload.data_url)
+  const table = upload.prepared_url ? await fetchDataTable(upload.prepared_url) : original
   const hidden = new Set(shownEdits(upload, table).hidden)
   const columns = table.columns
     .filter((c) => c.type === 'numeric' && !hidden.has(c.name))
     .map((c) => c.name)
-  return { key, label: upload.filename, columns }
+  const edits = editsOf(upload)
+  const headers = original.columns.map((c) => c.name)
+  return {
+    key,
+    label: upload.filename,
+    columns,
+    nRows: table.n_rows,
+    origin: upload.source_url
+      ? { kind: 'url', url: upload.source_url }
+      : { kind: 'file', file_name: upload.filename },
+    headers,
+    codes: columnCodes(headers, edits.ops),
+    edits,
+  }
 }
 
 const draftKey = (key: string) => `plsweb.draft.${key}`
@@ -84,5 +127,24 @@ export function writeDraft(key: string, doc: Doc) {
     else localStorage.setItem(draftKey(key), JSON.stringify(doc))
   } catch {
     // Storage full or blocked (private mode): the drawing still works, it is just not kept.
+  }
+}
+
+const nameKey = (key: string) => `plsweb.name.${key}`
+
+/** Model name typed in the toolbar, kept with the draft. */
+export function readName(key: string): string {
+  try {
+    return localStorage.getItem(nameKey(key)) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function writeName(key: string, name: string) {
+  try {
+    localStorage.setItem(nameKey(key), name)
+  } catch {
+    // Not kept; the name is only a label.
   }
 }

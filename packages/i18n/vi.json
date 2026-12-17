@@ -751,5 +751,17 @@
   "val.empty": "Chưa có biến ẩn nào: kéo cột từ danh sách bên trái vào khung vẽ.",
   "val.noPath": "Chưa có đường dẫn nào giữa các biến ẩn: bấm \"↗ Nối đường dẫn\".",
   "val.hocDims": "Biến bậc cao \"{c}\" cần ít nhất 2 biến ẩn con.",
-  "editor.runLater": "Mô hình hợp lệ. Phần chạy phân tích đang được làm, sẽ có ở giai đoạn sau."
+  "editor.runLater": "Mô hình hợp lệ. Phần chạy phân tích đang được làm, sẽ có ở giai đoạn sau.",
+  "editor.open": "Mở file",
+  "editor.modelName": "Tên mô hình",
+  "file.notPlsweb": "File này không phải mô hình .plsweb.",
+  "file.newerVersion": "File .plsweb này được tạo bởi bản mới hơn của web, bản này chưa mở được.",
+  "file.broken": "File .plsweb bị hỏng hoặc thiếu phần mô hình.",
+  "file.codesTitle": "Mô hình có {n} mã cột dùng được cho dữ liệu này",
+  "file.applyCodes": "Áp dụng mã cột",
+  "file.applying": "Đang đổi tên cột…",
+  "file.waking": "Đang khởi động máy tính toán…",
+  "file.codesApplied": "Đã đổi tên {n} cột theo mô hình",
+  "file.missingTitle": "Dữ liệu này thiếu {n} cột mà mô hình cần",
+  "file.dismiss": "Đóng"
 }

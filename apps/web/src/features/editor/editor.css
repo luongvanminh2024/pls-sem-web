@@ -512,3 +512,27 @@
 .issues .linklike {
   text-align: left;
 }
+
+.editor-screen .toolbar .model-name {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--night-ink);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  width: 200px;
+  flex: none;
+}
+.editor-screen .toolbar .model-name::placeholder {
+  color: var(--night-faint);
+}
+.editor-screen .toolbar .model-name:hover,
+.editor-screen .toolbar .model-name:focus {
+  border-color: var(--night-rule-2);
+  background: var(--night-sunken);
+  outline: none;
+}
+.stack-tight > * + * {
+  margin-top: 8px;
+}

@@ -61,7 +61,7 @@ export function errorOf(err: unknown): { code: string; params: Record<string, un
 }
 
 /** Calls R through Django, retrying while a sleeping R host wakes up. */
-async function whileWaking<T>(call: () => Promise<T>, onWaking: () => void): Promise<T> {
+export async function whileWaking<T>(call: () => Promise<T>, onWaking: () => void): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await call()

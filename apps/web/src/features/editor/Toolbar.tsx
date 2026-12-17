@@ -4,6 +4,7 @@
 import { useReactFlow } from '@xyflow/react'
 import { useTranslation } from 'react-i18next'
 import { addConstruct, addHigherOrder, freeName, parseSel, validate, type Issue } from './actions'
+import { ModelFileButtons, type OpenReport } from './ModelFile'
 import type { EditorSource } from './source'
 import { SAMPLE_ID } from './source'
 import { useEditor, type Mode } from './store'
@@ -14,9 +15,15 @@ const OK_MS = 2500
 export function Toolbar({
   source,
   onIssues,
+  name,
+  onName,
+  onOpened,
 }: {
   source: EditorSource
   onIssues: (issues: Issue[] | null) => void
+  name: string
+  onName: (name: string) => void
+  onOpened: (name: string, report: OpenReport) => void
 }) {
   const { t } = useTranslation()
   const canUndo = useEditor((s) => s.past.length > 0)
@@ -96,9 +103,16 @@ export function Toolbar({
       <a className="btn ghost sm" href={back}>
         {t('editor.data')}
       </a>
-      <span className="toolbar-source" title={source.label}>
-        {source.label}
-      </span>
+      <input
+        className="model-name"
+        value={name}
+        placeholder={t('editor.modelName')}
+        aria-label={t('editor.modelName')}
+        title={source.label}
+        onChange={(e) => {
+          onName(e.target.value)
+        }}
+      />
       <div className="sep" />
       <button
         type="button"
@@ -138,6 +152,7 @@ export function Toolbar({
         {t('editor.hoc')}
       </button>
       <span className="spacer" />
+      <ModelFileButtons source={source} name={name} onOpened={onOpened} />
       <button type="button" className="btn sm" onClick={check}>
         {t('editor.check')}
       </button>

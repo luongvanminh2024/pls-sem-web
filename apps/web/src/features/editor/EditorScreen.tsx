@@ -11,7 +11,8 @@ import './editor.css'
 import { IndicatorList } from './IndicatorList'
 import { emptyDoc } from './model'
 import { PropsPanel } from './PropsPanel'
-import { loadSource, readDraft, writeDraft, type EditorSource } from './source'
+import { OpenNote, type OpenReport } from './ModelFile'
+import { loadSource, readDraft, readName, writeDraft, writeName, type EditorSource } from './source'
 import { useEditor } from './store'
 import { Toolbar } from './Toolbar'
 
@@ -78,15 +79,21 @@ export function EditorScreen({ dataKey }: { dataKey: string }) {
       </main>
     )
   }
+  const reload = async () => {
+    const source = await loadSource(dataKey, t('editor.sampleLabel'))
+    setState({ phase: 'ready', source })
+  }
   return (
     <ReactFlowProvider>
-      <Editor source={state.source} />
+      <Editor source={state.source} reload={reload} />
     </ReactFlowProvider>
   )
 }
 
-function Editor({ source }: { source: EditorSource }) {
+function Editor({ source, reload }: { source: EditorSource; reload: () => Promise<void> }) {
   const { t } = useTranslation()
+  const [name, setName] = useState(() => readName(source.key))
+  const [opened, setOpened] = useState<OpenReport | null>(null)
   const shownNotice = useEditor((s) => s.notice?.text)
   const mode = useEditor((s) => s.mode)
   const pending = useEditor((s) => s.pending)
@@ -144,7 +151,23 @@ function Editor({ source }: { source: EditorSource }) {
 
   return (
     <section className="editor-screen">
-      <Toolbar source={source} onIssues={setIssues} />
+      <Toolbar
+        source={source}
+        onIssues={setIssues}
+        name={name}
+        onName={(n) => {
+          setName(n)
+          writeName(source.key, n)
+        }}
+        onOpened={(n, report) => {
+          if (n) {
+            setName(n)
+            writeName(source.key, n)
+          }
+          setIssues(null)
+          setOpened(report)
+        }}
+      />
       <div className="editor">
         <aside className="panel">
           <IndicatorList columns={source.columns} />
@@ -153,6 +176,16 @@ function Editor({ source }: { source: EditorSource }) {
           <Canvas />
           {(shownNotice ?? hint) && <div className="canvas-hint">{shownNotice ?? hint}</div>}
           {issues && <Issues issues={issues} />}
+          {!issues && opened && (
+            <OpenNote
+              report={opened}
+              source={source}
+              onApplied={reload}
+              onClose={() => {
+                setOpened(null)
+              }}
+            />
+          )}
         </div>
         <aside className="panel right">
           <div className="tabs">

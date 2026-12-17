@@ -278,6 +278,19 @@
           "items": { "$ref": "#/$defs/column_name" }
         },
         "n_rows": { "type": "integer", "minimum": 0 },
+        "column_codes": {
+          "type": "array",
+          "description": "Column codes the user gave (original header -> code), so the model can rename the columns of new data from the same survey the same way.",
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "additionalProperties": false,
+            "properties": {
+              "from": { "$ref": "#/$defs/column_name" },
+              "to": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,29}$" }
+            }
+          }
+        },
         "rows": {
           "type": "array",
           "description": "Row-major values after edits; null = missing. Present only at save_level >= 2.",
