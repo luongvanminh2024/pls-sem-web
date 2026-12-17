@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 16:47:53 (giờ Việt Nam, UTC+07:00) (xong code D1 1.1–1.7, 1.9–1.13; chờ người dùng góp ý; 1.8 để sau D3 bước 3.1).
+> Cập nhật lần cuối: 17-12-2026 17:08:30 (giờ Việt Nam, UTC+07:00) (xong code D1 1.1–1.7, 1.9–1.13; chờ người dùng góp ý; 1.8 để sau D3 bước 3.1).
 
 ## Đang ở đâu
 

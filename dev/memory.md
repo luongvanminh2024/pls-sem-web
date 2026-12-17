@@ -1,6 +1,6 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 17-12-2026 16:47:53 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 17-12-2026 17:08:30 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
@@ -20,7 +20,7 @@
 
 **Hướng dẫn chạy localhost cho người dùng:** `docs/chay-localhost.md` (17-12-2026; bản trên máy dùng `infra/.env` riêng, không dính Supabase/Vercel).
 
-**Xong D1 bước 1.9–1.11 về code** (17-12-2026, commit 0a609e6; chờ người dùng thử bằng Google Form và Microsoft Form thật): thẻ "Lấy dữ liệu từ link" trên M2. `POST /api/v1/uploads/from-link {url}`: **Django** (không phải R, đổi so với kế hoạch cũ, đã báo người dùng) đổi link Google Sheets thành link xuất CSV (`/export?format=csv&gid=`; link "công bố lên web" `/d/e/.../pub?output=csv`), link SharePoint/OneDrive công việc thêm `download=1`, OneDrive cá nhân (1drv.ms) dùng shares API; tải bằng `core/adapters/public_links.py` (chỉ https, chỉ host Google/Microsoft, kiểm từng lần chuyển hướng, chuyển tới trang đăng nhập = `link_not_shared`, giới hạn cỡ file) rồi ghi vào kho (`ObjectStorage.write_bytes` mới), sau đó trình duyệt gọi `/complete` như file. `POST /api/v1/uploads/{id}/refresh`: tải lại, R đọc lại, áp lại thao tác đã lưu (mã dòng ổn định nên ô sửa tay vẫn giữ). Link nguồn lưu ở `uploads.source_url` (D2/D3 sẽ chép vào mô hình). Đã thử với bảng mẫu công khai của Google (30 dòng) trên máy và trên Vercel. **Chưa thử được:** link Microsoft thật (không có tài khoản) và Google Sheet chưa chia sẻ.
+**Xong D1 bước 1.9–1.11 về code** (17-12-2026, commit 0a609e6; chờ người dùng thử bằng Google Form và Microsoft Form thật): thẻ "Lấy dữ liệu từ link" trên M2. `POST /api/v1/uploads/from-link {url}`: **Django** (không phải R, đổi so với kế hoạch cũ, đã báo người dùng) đổi link Google Sheets thành link xuất CSV (`/export?format=csv&gid=`; link "công bố lên web" `/d/e/.../pub?output=csv`), link SharePoint/OneDrive công việc thêm `download=1`, OneDrive cá nhân (1drv.ms) dùng shares API; tải bằng `core/adapters/public_links.py` (chỉ https, chỉ host Google/Microsoft, kiểm từng lần chuyển hướng, chuyển tới trang đăng nhập = `link_not_shared`, giới hạn cỡ file) rồi ghi vào kho (`ObjectStorage.write_bytes` mới), sau đó trình duyệt gọi `/complete` như file. `POST /api/v1/uploads/{id}/refresh`: tải lại, R đọc lại, áp lại thao tác đã lưu (mã dòng ổn định nên ô sửa tay vẫn giữ). Link nguồn lưu ở `uploads.source_url` (D2/D3 sẽ chép vào mô hình). Đã thử với bảng mẫu công khai của Google (30 dòng) trên máy và trên Vercel. Link Microsoft Forms thật (SharePoint `-my.sharepoint.com`, mã chia sẻ `IQ...`) đã chạy sau khi sửa (commit 55c1da9): SharePoint trả 302 kèm cookie khách FedAuth, phải gửi lại cookie nên mỗi lần tải có cookie jar riêng. Excel của Microsoft Forms dạng bài kiểm tra có nhiều cột trống (`Points - …`, `Feedback - …`). **Chưa thử:** Google Sheet chưa chia sẻ.
 
 **Xong D1 bước 1.2–1.7** (17-12-2026, người dùng cho làm liên tục tới hết D1, 1.8 để sau; commit 886617a): R tính trung bình cột (`data_table.means`) và mã dòng ổn định (`row_ids`: "1".."n" từ file, "n1","n2"… dòng thêm); ô trống cột số hiện trung bình màu cam + danh sách ô (1.2). Cột chữ: R trả ô chữ đầu tiên (`first_text_row/value`), giao diện báo theo cột; file quá lớn báo cả cỡ file (`file_too_large_size`) (1.3). Cửa sổ "Chỉnh sửa dữ liệu" (`DataEditor.tsx`, theo prototype openDataEditor): sửa ô (chữ thì báo đỏ), xoá/thêm dòng, xoá/ẩn cột (danh sách "Cột đã ẩn (n)"), hoàn tác/làm lại, khôi phục gốc, dòng tóm tắt, phân trang 50 dòng (1.4–1.6). Thay đổi lưu dạng danh sách thao tác (`uploads.edits` = {ops, hidden}; data.schema.json `edit_op`); `PUT /api/v1/uploads/{id}/edits` → R `POST /v1/prepare-data` áp thao tác lên data.json, tính lại trung bình, ghi `prepared.json` + `export.csv` (UTF-8 BOM) + `export.xlsx` (thư viện R mới `writexl` 2.0.1) với ô trống = trung bình (1.7). Trình duyệt áp thao tác tại chỗ để hiện ngay (`edits.ts`, giống `apply_edits` trong R) nhưng trung bình luôn lấy của R. Mở lại bằng `#upload/<id>`. Số vàng `apps/r-engine/tests/golden-data.R` (3 định dạng = mobi, 3 ô trống = trung bình, thao tác, xuất file) chạy trong CI. Migration `datasets.0002_edits` đã chạy trên Supabase. Đã thử trên máy và trên bản test Vercel. **Để D2:** cảnh báo khi xoá cột đang dùng trong biến ẩn.
 
@@ -99,7 +99,7 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- **Chờ người dùng góp ý 1.12–1.13** (người dùng dặn: làm xong thì dừng, họ góp ý rồi tính tiếp; chưa sang D2). Người dùng vẫn cần thử 1.9–1.11 bằng Form thật (link Microsoft chưa thử được). 1.8 làm sau D3 bước 3.1.
+- **Chờ người dùng góp ý 1.12–1.13** (người dùng dặn: làm xong thì dừng, họ góp ý rồi tính tiếp; chưa sang D2). Người dùng vẫn cần thử 1.9–1.11 bằng Form thật (link Microsoft đã chạy). 1.8 làm sau D3 bước 3.1.
 
 ## Nhắc người dùng (đừng quên)
 
