@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 09:39:27 (giờ Việt Nam, UTC+07:00) (xong D0; bắt đầu D1; D0.16 kiểm sau D6)
+> Cập nhật lần cuối: 17-12-2026 09:55:37 (giờ Việt Nam, UTC+07:00) (xong D1 bước 1.1 (tải file .csv/.xlsx/.sav, xem trước), chờ xác nhận).
 
 ## Đang ở đâu
 
@@ -28,7 +28,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: **D1 Tải dữ liệu**, đang bước 1.1 (màn M2, R đọc xlsx/csv/sav). Bản thử nghiệm: https://plsweb-web-test.vercel.app. ⏰ Sau D6: nhắc người dùng kiểm D0.16 (dòng `cron_daily` trên Vercel).
+2. Dev: người dùng kiểm **D1 bước 1.1** trên https://plsweb-web-test.vercel.app/#upload (3 file mẫu ở `apps/r-engine/tests/data/`), xác nhận xong thì làm **1.2** (ô trống điền trung bình). ⏰ Sau D6: nhắc kiểm D0.16.
 3. ⏰ **Bước D0.18 (dời xuống cuối kế hoạch ngày 17-12-2026: sau D8, ngay trước khi chạy thật): nhắc người dùng viết unit test, chuyển từ A1 sang A2** (nhánh riêng + PR) và tạo bộ chạy thật riêng.
 
 ## Cách ghi memory (cho AI)
