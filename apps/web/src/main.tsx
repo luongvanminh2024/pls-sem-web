@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import './app/i18n'
 import './styles/ui.css'
 import './styles/global.css'
+import './styles/fonts.css'
+import './styles/theme.css'
 import { App } from './app/App'
 import { applySavedTheme } from './shared/ui/theme'
 

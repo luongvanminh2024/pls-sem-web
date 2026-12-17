@@ -4,26 +4,13 @@
    `svg …` rules unchanged (colours, sizes, strokes, fonts). Do not restyle them. */
 
 .editor-screen {
-  --night: #061323;
-  --night-2: #0b1a2e;
-  --night-card: #0e2139;
-  --night-sunken: #0b1c31;
-  --night-rule: #1e3350;
-  --night-rule-2: #2c4566;
-  --night-ink: #efe7d4;
-  --night-muted: #a3b1c6;
-  --night-faint: #7c8ba1;
-  --night-hover-ink: #ffffff;
-  --night-danger: #ff8a80;
-  --night-danger-rule: #5a2c33;
-  --sky-ink: #6bb8ff;
+  /* night-* colours come from styles/theme.css (colour family + light mode) */
   --construct-fill: #1e90ff;
   --construct-stroke: #0b5cc2;
   --indicator-fill: #ffff00;
   --path: #1a1a1a;
   --moderator: #2f5d5d;
   --diagram-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, consolas, monospace;
 }
 
 /* ---------- toolbar ---------- */
@@ -253,7 +240,7 @@
 .ind-item.picked {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
-  box-shadow: 0 0 0 2px rgba(30, 144, 255, 0.16);
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 16%);
   font-weight: 600;
 }
 .ind-item.used {
@@ -669,21 +656,6 @@
 }
 
 /* ---------- light look (2.10): night panels turn to day; the diagram does not change ---------- */
-html.light .editor-screen {
-  --night: #eef4fc;
-  --night-2: #ffffff;
-  --night-card: #ffffff;
-  --night-sunken: #f1f6fc;
-  --night-rule: #d5e1f0;
-  --night-rule-2: #b9cce4;
-  --night-ink: #0b1a2e;
-  --night-muted: #4a5a70;
-  --night-faint: #6b7a90;
-  --night-hover-ink: #061323;
-  --night-danger: #c02a2a;
-  --night-danger-rule: #f0c4c4;
-  --sky-ink: #0b63c4;
-}
 html.light .code-pane {
   border-color: #141a22;
 }

@@ -1,0 +1,258 @@
+/* Theme of the approved prototype (design/prototype-creative/creative.css, design-creative.md):
+   colour tokens, the night scope (top bar, editor toolbar and panels), light mode and the colour
+   families. html.p-jade is the default family (applied in shared/ui/theme.ts); p-night is the
+   original starry blue, p-blue the teal blue. Fonts: Be Vietnam Pro (text), Fraunces (titles),
+   JetBrains Mono (small labels), self-hosted in styles/fonts.
+   🔒 Diagram lock: nothing here restyles circles, boxes, paths or their labels; the diagram keeps
+   #1E90FF / #FFFF00 and its own font in every family and mode. */
+
+:root {
+  /* night (dark scope) */
+  --night: #061323;
+  --night-2: #0b1a2e;
+  --night-card: #0e2139;
+  --night-rule: #1e3350;
+  --night-ink: #efe7d4;
+  --night-muted: #a3b1c6;
+  --sky: #1e90ff;
+  --sky-ink: #6bb8ff;
+  --sky-deep: #0b63c4;
+  --sky-band: rgb(var(--accent-rgb) / 38%);
+  --on-sky: #061323;
+  --accent-rgb: 30 144 255;
+  --sky-tint: #f3f8ff;
+  --night-sunken: #0b1c31;
+  --night-rule-2: #2c4566;
+  --night-faint: #7c8ba1;
+  --night-hover-ink: #fff;
+  --night-glass: rgb(6 19 35 / 88%);
+  --night-glass-card: rgb(14 33 57 / 82%);
+  --night-danger: #ff8a80;
+  --night-danger-rule: #5a2c33;
+  --night-info-rule: #24507e;
+
+  /* paper (light scope) */
+  --primary: #1e90ff;
+  --primary-hover: #4aa6ff;
+  --primary-soft: #e3f0ff;
+  --page: #f4efe4;
+  --surface: #fffcf6;
+  --surface-sunken: #ece5d6;
+  --text: #0b1a2e;
+  --text-muted: #4d5868;
+  --border: #dcd3c1;
+  --border-strong: #bfb39b;
+  --display: 'Fraunces', 'Iowan Old Style', georgia, serif;
+  --ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, consolas, monospace;
+  --r-md: 16px;
+  --shadow-card: 0 1px 0 rgb(11 26 46 / 4%), 0 10px 30px -18px rgb(11 26 46 / 35%);
+  --shadow-pop: 0 24px 60px -20px rgb(6 19 35 / 55%), 0 4px 12px rgb(6 19 35 / 18%);
+}
+
+body {
+  font-family: var(--ui);
+  background: var(--page);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h4 {
+  font-family: var(--ui);
+}
+
+/* ---------- night scope: variables flip, components follow ---------- */
+.topbar,
+.home,
+.editor-screen .toolbar,
+.editor > .panel {
+  --surface: var(--night-card);
+  --surface-sunken: var(--night-sunken);
+  --page: var(--night);
+  --text: var(--night-ink);
+  --text-muted: var(--night-muted);
+  --border: var(--night-rule);
+  --border-strong: var(--night-rule-2);
+  --primary-soft: rgb(var(--accent-rgb) / 16%);
+
+  color: var(--text);
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  height: 60px;
+  padding-top: 0;
+  padding-bottom: 0;
+  background: var(--night-glass);
+  backdrop-filter: saturate(140%) blur(10px);
+  border-bottom: 1px solid var(--night-rule);
+}
+.brand {
+  color: var(--night-ink);
+  font-family: var(--ui);
+  font-weight: 700;
+}
+.lang-switch {
+  background: var(--night-sunken);
+  border-color: var(--night-rule);
+}
+.lang-switch button[aria-pressed='true'] {
+  background: var(--sky);
+  color: var(--on-sky);
+}
+.theme-toggle {
+  color: var(--night-ink);
+  border-color: var(--night-rule);
+}
+
+/* home page sits on the night sky */
+.home {
+  background-color: var(--night);
+  background-image:
+    radial-gradient(900px 520px at 78% -10%, rgb(var(--accent-rgb) / 16%), transparent 60%),
+    radial-gradient(700px 480px at -10% 110%, rgb(var(--accent-rgb) / 10%), transparent 60%),
+    radial-gradient(rgb(163 177 198 / 8%) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    22px 22px;
+}
+
+/* ---------- buttons on paper follow the accent ---------- */
+.btn.primary {
+  background: var(--sky);
+  border-color: var(--sky);
+  color: var(--on-sky);
+}
+.btn.primary:hover:not([disabled]) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+/* ---------- light mode: night surfaces turn to day ---------- */
+html.light {
+  --night: #eef4fc;
+  --night-2: #fff;
+  --night-card: #fff;
+  --night-rule: #d5e1f0;
+  --night-rule-2: #b9cce4;
+  --night-ink: #0b1a2e;
+  --night-muted: #4a5a70;
+  --night-faint: #6b7a90;
+  --night-sunken: #f1f6fc;
+  --night-hover-ink: #061323;
+  --night-glass: rgb(255 255 255 / 86%);
+  --night-glass-card: rgb(255 255 255 / 88%);
+  --night-danger: #c02a2a;
+  --night-danger-rule: #f0c4c4;
+  --night-info-rule: #b9d6f7;
+  --sky-ink: #0b63c4;
+  --sky-band: rgb(var(--accent-rgb) / 26%);
+  --page: #f6f8fc;
+  --surface: #fff;
+  --surface-sunken: #eef3fa;
+  --text: #0b1a2e;
+  --text-muted: #4a5a70;
+  --border: #d5e1f0;
+  --border-strong: #b9cce4;
+}
+
+/* ---------- colour families (profile → Appearance; jade is the default) ---------- */
+html.p-jade {
+  --sky: #007a54;
+  --on-sky: #fff;
+  --sky-deep: #00684a;
+  --accent-rgb: 0 122 84;
+  --sky-tint: #eef8f3;
+  --sky-band: rgb(0 122 84 / 55%);
+  --primary: #007a54;
+  --primary-hover: #0a8f65;
+  --primary-soft: rgb(0 122 84 / 14%);
+}
+html.p-jade:not(.light) {
+  --night: #03251b;
+  --night-2: #062e22;
+  --night-card: #0a3a2c;
+  --night-rule: #165440;
+  --night-rule-2: #22694f;
+  --night-muted: #a7c2b6;
+  --night-faint: #7fa394;
+  --night-sunken: #052b20;
+  --night-glass: rgb(3 37 27 / 88%);
+  --night-glass-card: rgb(10 58 44 / 82%);
+  --night-info-rule: #1f6e55;
+  --sky-ink: #5fd6a4;
+}
+html.p-blue {
+  --sky: #006885;
+  --on-sky: #fff;
+  --sky-deep: #006885;
+  --accent-rgb: 0 104 133;
+  --sky-tint: #edf6f9;
+  --sky-band: rgb(0 104 133 / 60%);
+  --primary: #006885;
+  --primary-hover: #0a7c9c;
+  --primary-soft: rgb(0 104 133 / 14%);
+}
+html.p-blue:not(.light) {
+  --night: #021c26;
+  --night-2: #052532;
+  --night-card: #08303f;
+  --night-rule: #134759;
+  --night-rule-2: #1e5a70;
+  --night-muted: #a3beca;
+  --night-faint: #7a9aa8;
+  --night-sunken: #04222e;
+  --night-glass: rgb(2 28 38 / 88%);
+  --night-glass-card: rgb(8 48 63 / 82%);
+  --night-info-rule: #1b6079;
+  --sky-ink: #5cc6e4;
+}
+html.light.p-jade {
+  --night: #eef7f2;
+  --night-rule: #cfe5da;
+  --night-rule-2: #b3d4c4;
+  --night-sunken: #f0f8f4;
+  --night-info-rule: #b5ddcb;
+  --sky-ink: #00684a;
+  --sky-band: rgb(0 122 84 / 22%);
+  --page: #f5faf7;
+  --surface-sunken: #edf5f1;
+  --border: #cfe5da;
+  --border-strong: #b3d4c4;
+}
+html.light.p-blue {
+  --night: #edf5f8;
+  --night-rule: #cce0e7;
+  --night-rule-2: #b0cdd8;
+  --night-sunken: #eff6f9;
+  --night-info-rule: #b0d6e3;
+  --sky-ink: #006885;
+  --sky-band: rgb(0 104 133 / 22%);
+  --page: #f5f9fb;
+  --surface-sunken: #eef5f8;
+  --border: #cce0e7;
+  --border-strong: #b0cdd8;
+}
+
+/* paper in jade / blue: a cooler white instead of cream */
+html.p-jade:not(.light),
+html.p-blue:not(.light) {
+  --page: #f3f5f2;
+  --surface: #fff;
+  --surface-sunken: #ebefec;
+  --border: #d6ddd8;
+  --border-strong: #b9c4bd;
+}
+html.p-blue:not(.light) {
+  --page: #f2f5f7;
+  --surface-sunken: #e9eff2;
+  --border: #d3dde2;
+  --border-strong: #b6c5cd;
+}
