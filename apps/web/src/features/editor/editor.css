@@ -929,3 +929,71 @@ td.edited .cell-in {
     transition: none;
   }
 }
+
+/* ---------- canvas controls: fold, quick help, right-button pan ---------- */
+.canvas-hud .hud-fold {
+  font-size: 15px;
+}
+.canvas-hud .btn svg {
+  display: block;
+}
+.hud-help {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: min(420px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--night-card);
+  color: var(--night-ink);
+  border: 1px solid var(--night-rule-2);
+  box-shadow: var(--shadow-pop);
+  font-size: 13px;
+}
+.hud-help h4 {
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sky-ink);
+}
+.hud-help ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+.hud-help li + li {
+  margin-top: 4px;
+}
+.hud-help dl {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.hud-help dl > div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.hud-help dt {
+  flex: none;
+  min-width: 150px;
+}
+.hud-help dd {
+  margin: 0;
+  color: var(--night-muted);
+}
+.hud-help kbd {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--night-rule-2);
+  background: var(--night-sunken);
+}
+.pls-canvas[data-panning],
+.pls-canvas[data-panning] * {
+  cursor: grabbing !important;
+}

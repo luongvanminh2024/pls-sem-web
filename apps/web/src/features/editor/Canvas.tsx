@@ -186,7 +186,7 @@ export function Canvas() {
   const mode = useEditor((s) => s.mode)
   const pending = useEditor((s) => s.pending)
   const hoverPath = useEditor((s) => s.hoverPath)
-  const { screenToFlowPosition, getZoom } = useReactFlow()
+  const { screenToFlowPosition, getZoom, getViewport, setViewport } = useReactFlow()
   const [cursor, setCursor] = useState<Point | null>(null)
   // Shift/Ctrl held on the last press: a click then adds to the selection instead of replacing it
   // (read from the pointer event too, not only from React Flow's own key tracking).
@@ -366,9 +366,49 @@ export function Canvas() {
     setGuides({ x: null, y: null })
   }
 
+  // Right button (or left + right) held: move the view ourselves, with a hand cursor; React
+  // Flow keeps the middle button and the hand tool.
+  const panFrom = useRef<{ x: number; y: number } | null>(null)
+  const panning = useEditor((s) => s.panning)
+  const startPan = (e: React.PointerEvent<HTMLDivElement>) => {
+    panFrom.current = { x: e.clientX, y: e.clientY }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    useEditor.getState().setPanning(true)
+    e.stopPropagation()
+  }
+  const movePan = (e: React.PointerEvent<HTMLDivElement>) => {
+    const from = panFrom.current
+    if (!from) return
+    if ((e.buttons & 2) === 0) {
+      stopPan()
+      return
+    }
+    const v = getViewport()
+    void setViewport({ x: v.x + e.clientX - from.x, y: v.y + e.clientY - from.y, zoom: v.zoom })
+    panFrom.current = { x: e.clientX, y: e.clientY }
+    e.stopPropagation()
+  }
+  const stopPan = () => {
+    if (!panFrom.current) return
+    panFrom.current = null
+    useEditor.getState().setPanning(false)
+  }
+
   return (
     <div
       className="pls-canvas"
+      data-panning={panning || undefined}
+      onContextMenu={(e) => {
+        e.preventDefault()
+      }}
+      onPointerMoveCapture={(e) => {
+        if (panFrom.current) movePan(e)
+        else if (e.pointerType === 'mouse' && e.buttons & 2) startPan(e)
+      }}
+      onPointerUpCapture={(e) => {
+        if (panFrom.current && (e.buttons & 2) === 0) stopPan()
+      }}
+      onLostPointerCapture={stopPan}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes(COLUMNS_MIME)) e.preventDefault()
       }}
@@ -376,6 +416,7 @@ export function Canvas() {
       onPointerMove={onPointerMove}
       onPointerDownCapture={(e) => {
         adding.current = e.shiftKey || e.ctrlKey || e.metaKey
+        if (e.pointerType === 'mouse' && e.button === 2) startPan(e)
       }}
       onPointerLeave={() => {
         setCursor(null)
@@ -417,7 +458,7 @@ export function Canvas() {
         selectionKeyCode={null}
         selectionOnDrag={mode !== 'hand'}
         selectionMode={SelectionMode.Full}
-        panOnDrag={mode === 'hand' ? true : [1, 2]}
+        panOnDrag={mode === 'hand' ? true : [1]}
         zoomOnDoubleClick={false}
         onNodeDoubleClick={(_, node) => {
           const it = parseSel(node.id)

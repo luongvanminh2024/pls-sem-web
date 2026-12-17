@@ -95,8 +95,8 @@ export function rCode(doc: Doc, read: string, t: T): string {
     '',
     `# ${t('rcode.c7')}`,
     'plot(boot_model, title = "PLS-SEM")',
-    'save_plot("mo-hinh.png")',
-    'save_plot("mo-hinh.svg")',
+    `save_plot("${t('code.fileBase')}.png")`,
+    `save_plot("${t('code.fileBase')}.svg")`,
     '',
   ].join('\n')
 }

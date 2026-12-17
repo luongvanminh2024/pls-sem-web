@@ -85,3 +85,11 @@ export function RedoIcon(p: IconProps) {
     </Svg>
   )
 }
+
+export function ShrinkIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5L14 2M6.5 9.5L2 14" />
+    </Svg>
+  )
+}

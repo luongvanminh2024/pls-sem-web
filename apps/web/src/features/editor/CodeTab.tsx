@@ -32,7 +32,7 @@ export function CodeTab({ source }: { source: EditorSource }) {
     const url = URL.createObjectURL(new Blob([code], { type: 'text/plain' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'mo-hinh.R'
+    a.download = `${t('code.fileBase')}.R`
     a.click()
     URL.revokeObjectURL(url)
     useEditor.getState().say(t('toast.downloaded'))
@@ -99,7 +99,7 @@ export function CodeTab({ source }: { source: EditorSource }) {
       </pre>
       {zoomFrom && (
         <CodeZoom
-          title="mo-hinh.R"
+          title={`${t('code.fileBase')}.R`}
           text={code}
           from={zoomFrom}
           onClose={() => {

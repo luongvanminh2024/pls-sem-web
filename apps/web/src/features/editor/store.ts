@@ -20,6 +20,8 @@ export interface EditorState {
   renamingCol: string | null
   /** Dotted grid on the canvas (kept in the browser, "plsweb.grid"). */
   grid: boolean
+  /** The view is being moved with the right mouse button (or left + right) held. */
+  panning: boolean
   /** Snapshot taken by `begin`, while a drag is under way. */
   gesture: Doc | null
   /** Short message shown over the canvas for a few seconds. */
@@ -46,6 +48,7 @@ export interface EditorState {
   setRenaming: (id: string | null) => void
   setRenamingCol: (col: string | null) => void
   setGrid: (on: boolean) => void
+  setPanning: (on: boolean) => void
   say: (text: string) => void
   setMode: (mode: Mode, sticky?: boolean) => void
   setPending: (id: string | null) => void
@@ -75,6 +78,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   renaming: null,
   renamingCol: null,
   grid: readGrid(),
+  panning: false,
   gesture: null,
   notice: null,
   mode: null,
@@ -126,6 +130,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   setRenamingCol: (col) => {
     set({ renamingCol: col })
+  },
+  setPanning: (on) => {
+    set({ panning: on })
   },
   setGrid: (on) => {
     set({ grid: on })
