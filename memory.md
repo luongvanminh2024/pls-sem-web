@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 17-12-2026 17:19:26 (giờ Việt Nam, UTC+07:00) (xong code D1 1.1–1.7, 1.9–1.13; chờ người dùng góp ý; 1.8 để sau D3 bước 3.1).
+> Cập nhật lần cuối: 17-12-2026 17:20:55 (giờ Việt Nam, UTC+07:00) (D1 đã chốt: 1.1–1.7, 1.9–1.13 xong; 1.8 sau D3 bước 3.1; chờ người dùng bảo bắt đầu D2).
 
 ## Đang ở đâu
 
@@ -28,7 +28,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: D1 đã xong 1.1–1.7 (người dùng 17-12-2026 cho làm liên tục tới hết D1). 1.9–1.12 đã có code (1.12 thêm 17-12-2026: cột phân loại, tự ẩn email/timestamp, thống kê mô tả do R tính). 1.13 (đặt mã cột, gán mã nhanh, giữ mã khi lấy dữ liệu mới) đã xong, **chờ người dùng góp ý trước khi sang D2**; ánh xạ tên cho mô hình cũ + dữ liệu mới làm cùng 2.7 và D5. Người dùng còn thử 1.9–1.11 bằng Form thật. 1.8 để sau D3 bước 3.1. ⏰ Sau D6: nhắc kiểm D0.16.
+2. Dev: **D1 đã chốt ngày 17-12-2026** (1.1–1.7, 1.9–1.13). Việc còn lại gắn với bước sau: 1.8 (sau 3.1), cảnh báo xoá cột dùng trong biến ẩn (D2), tự áp mã biến cũ (2.7, D5). Chờ người dùng bảo mới làm **D2**, vẫn push thẳng `main`. ⏰ Sau D6: nhắc kiểm D0.16.
 3. ⏰ **Bước D0.18 (dời xuống cuối kế hoạch ngày 17-12-2026: sau D8, ngay trước khi chạy thật): nhắc người dùng viết unit test, chuyển từ A1 sang A2** (nhánh riêng + PR) và tạo bộ chạy thật riêng.
 
 ## Cách ghi memory (cho AI)

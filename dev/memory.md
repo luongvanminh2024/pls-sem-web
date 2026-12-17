@@ -1,6 +1,6 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 17-12-2026 17:19:26 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 17-12-2026 17:20:55 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
@@ -18,7 +18,7 @@
 
 **Xong bước 1.13** (commit d374c2d; người dùng duyệt 17-12-2026, chờ góp ý): thao tác `rename {renames:[{from,to}]}` (mã dạng `^[A-Za-z][A-Za-z0-9_]{0,29}$`, R báo `duplicate_column_name` khi trùng); nút "✎ Đặt mã cột" và "⚡ Gán mã nhanh" trong cửa sổ sửa; `unmatchedRenames` báo mã không còn khớp. Góp ý người dùng (17-12-2026, đã làm): ô mã điền sẵn gợi ý = chữ cái đầu các từ của tiêu đề nhóm câu (phần trước `[`, bỏ `(n)`, bỏ dấu, viết hoa, tối đa 7 chữ; `suggestPrefix`, `nextNumber` tiếp số chưa dùng). Thiết kế ban đầu: đổi tên cột (bấm tiêu đề đặt mã), "Gán mã nhanh" (chọn nhiều cột + tiền tố → CUSA1, CUSA2…), lưu như một thao tác `rename` theo tên gốc nên "Lấy câu trả lời mới" vẫn giữ tên; báo cột không còn khớp. **Để làm cùng 2.7 (.plsweb) và D5:** lưu ánh xạ "tiêu đề gốc → mã biến" trong mô hình; mở mô hình cũ + nạp dữ liệu mới (file hoặc link) thì tự đổi tên theo ánh xạ, chỉ cột mới mới gợi ý đặt tên, cột mô hình cần mà dữ liệu thiếu thì báo.
 
-**Tên file tải về thêm ngày** `_dd_mm_yyyy` (17-12-2026): người dùng dặn sửa nhỏ này **chỉ commit trên máy, không push**; lần push của tính năng sau sẽ mang nó lên. Tính năng sau quay lại commit + push như thường.
+**Tên file tải về thêm ngày** `_dd_mm_yyyy` (17-12-2026): lúc đầu chỉ commit trên máy theo ý người dùng, sau đó người dùng bảo chốt D1 và push (17-12-2026).
 
 **Hướng dẫn chạy localhost cho người dùng:** `docs/chay-localhost.md` (17-12-2026; bản trên máy dùng `infra/.env` riêng, không dính Supabase/Vercel).
 
@@ -101,7 +101,7 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- **Chờ người dùng góp ý 1.12–1.13** (người dùng dặn: làm xong thì dừng, họ góp ý rồi tính tiếp; chưa sang D2). Người dùng vẫn cần thử 1.9–1.11 bằng Form thật (link Microsoft đã chạy). 1.8 làm sau D3 bước 3.1.
+- **D1 đã chốt (17-12-2026)**: 1.1–1.7, 1.9–1.13 xong. Còn lại gắn với bước sau: 1.8 (sau 3.1), cảnh báo xoá cột đang dùng trong biến ẩn (D2), tự áp mã biến cũ cho mô hình cũ + dữ liệu mới (2.7, D5). Người dùng chưa thử Google Sheet chưa chia sẻ. **Chờ người dùng bảo mới bắt đầu D2**; vẫn làm trên `main`, không tạo nhánh.
 
 ## Nhắc người dùng (đừng quên)
 
