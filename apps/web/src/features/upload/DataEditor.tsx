@@ -10,6 +10,8 @@ import {
   applyEdits,
   checkRenames,
   mostlyNumeric,
+  nextNumber,
+  suggestPrefix,
   editedCells,
   gridOf,
   isEdited,
@@ -127,6 +129,18 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
     const start = Number.parseInt(naming.start, 10)
     const first = Number.isFinite(start) && start >= 0 ? start : 1
     return picked.map((from, k) => ({ from, to: `${text}${String(first + k)}` }))
+  }
+  /** Panel filled with the suggested code (user feedback 17-12-2026), still editable. */
+  const suggest = (mode: 'one' | 'many') => {
+    const prefix = suggestPrefix(picked)
+    const others = grid.columns.map((c) => c.name).filter((n) => !colSel.has(n))
+    const n = nextNumber(prefix, others)
+    return {
+      mode,
+      text: mode === 'one' ? `${prefix}${String(n)}` : prefix,
+      start: String(n),
+      bad: null,
+    }
   }
   const applyNames = () => {
     if (!naming) return
@@ -251,7 +265,7 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
               type="button"
               className="btn sm"
               onClick={() => {
-                setNaming({ mode: 'one', text: '', start: '1', bad: null })
+                setNaming(suggest('one'))
               }}
               disabled={busy || colSel.size !== 1}
               title={t('edit.renameTip')}
@@ -262,7 +276,7 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
               type="button"
               className="btn sm"
               onClick={() => {
-                setNaming({ mode: 'many', text: '', start: '1', bad: null })
+                setNaming(suggest('many'))
               }}
               disabled={busy || colSel.size === 0}
               title={t('edit.quickTip')}

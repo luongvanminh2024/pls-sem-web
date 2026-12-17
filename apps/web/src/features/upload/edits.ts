@@ -205,3 +205,35 @@ export function mostlyNumeric(grid: Grid): string[] {
     })
     .map((c) => c.name)
 }
+
+/** The question group of a form column: the part before "[" (Google Forms grids), no "(1)". */
+const groupOf = (title: string) =>
+  (title.split('[')[0] ?? title).replace(/\([^)]*\)/g, ' ').trim() || title
+
+/**
+ * 1.13 suggestion for a code: first letters of the words of the column's question group, without
+ * Vietnamese accents, upper case, 7 letters at most ("Mối quan tâm về môi trường" -> MQTVMT).
+ * For several columns the first one's group (columns of one Forms grid share it).
+ */
+export function suggestPrefix(titles: string[]): string {
+  const groups = titles.map(groupOf)
+  const base = groups[0] ?? ''
+  const plain = base.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'D')
+  const letters = plain
+    .split(/[^A-Za-z0-9]+/)
+    .filter((w) => /^[A-Za-z]/.test(w))
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('')
+  return (letters || 'X').slice(0, 7)
+}
+
+/** First free number after `prefix` among other columns (so MQTVMT1-3 taken -> 4). */
+export function nextNumber(prefix: string, columns: string[]): number {
+  const re = new RegExp(`^${prefix}(\\d+)$`, 'i')
+  let max = 0
+  for (const c of columns) {
+    const m = re.exec(c)
+    if (m?.[1]) max = Math.max(max, Number(m[1]))
+  }
+  return max + 1
+}

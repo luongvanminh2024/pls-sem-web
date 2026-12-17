@@ -739,7 +739,7 @@
   "edit.renameLine": "\"{from}\" → {to}",
   "edit.codeBad": "\"{v}\" chưa đúng dạng mã: bắt đầu bằng chữ cái, chỉ gồm chữ không dấu, số và dấu _, tối đa 30 ký tự.",
   "edit.codeTaken": "Tên \"{v}\" bị trùng với một cột khác. Hãy chọn mã khác.",
-  "edit.codeHelp": "Mã được nhớ theo tên gốc của cột (câu hỏi trong Form), nên khi bấm \"Lấy câu trả lời mới\" các cột vẫn giữ mã. Bấm \"Hoàn tác\" nếu đặt nhầm.",
+  "edit.codeHelp": "Mã gợi ý lấy chữ cái đầu của các từ trong tiêu đề cột (tối đa 7 chữ), bạn sửa lại được. Mã được nhớ theo tên gốc của cột (câu hỏi trong Form), nên khi bấm \"Lấy câu trả lời mới\" các cột vẫn giữ mã. Bấm \"Hoàn tác\" nếu đặt nhầm.",
   "upload.lostCodesTitle": "Có {n} mã biến không còn khớp cột nào:",
   "upload.lostCodesHelp": "Có thể câu hỏi đã được sửa chữ trong Form, nên cột mới mang tên câu hỏi mới. Bấm \"Chỉnh sửa dữ liệu\", chọn cột đó và đặt lại mã.",
   "uploadErr.duplicate_column_name": "Hai cột sẽ trùng tên \"{col}\". Hãy đặt mã khác cho một trong hai cột."

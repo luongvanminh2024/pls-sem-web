@@ -739,7 +739,7 @@
   "edit.renameLine": "\"{from}\" → {to}",
   "edit.codeBad": "\"{v}\" is not a valid code: start with a letter, use only letters without accents, digits and _, 30 characters at most.",
   "edit.codeTaken": "The name \"{v}\" is already used by another column. Choose another code.",
-  "edit.codeHelp": "Codes are remembered by the column's original name (the question in the form), so the columns keep their codes when you press \"Get new answers\". Press \"Undo\" if you made a mistake.",
+  "edit.codeHelp": "The suggested code is the first letter of each word of the column title (7 letters at most); you can change it. Codes are remembered by the column's original name (the question in the form), so the columns keep their codes when you press \"Get new answers\". Press \"Undo\" if you made a mistake.",
   "upload.lostCodesTitle": "{n} variable codes no longer match any column:",
   "upload.lostCodesHelp": "The question may have been reworded in the form, so the new column has the new question as its name. Press \"Edit data\", pick that column and give it its code again.",
   "uploadErr.duplicate_column_name": "Two columns would both be named \"{col}\". Give one of them another code."
