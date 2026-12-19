@@ -1,6 +1,6 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 17-12-2026 22:23:54 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 19-12-2026 13:03:46 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
@@ -105,7 +105,8 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- **D1 đã chốt (17-12-2026)**: 1.1–1.7, 1.9–1.13 xong. Còn lại gắn với bước sau: 1.8 (sau 3.1), cảnh báo xoá cột đang dùng trong biến ẩn (D2), tự áp mã biến cũ cho mô hình cũ + dữ liệu mới (2.7, D5). Người dùng chưa thử Google Sheet chưa chia sẻ. **Chờ người dùng bảo mới bắt đầu D2**; vẫn làm trên `main`, không tạo nhánh.
+- **D2 (19-12-2026)**: code xong hết 2.1–2.13 và hai lượt góp ý (commit cuối 8a16492). Không còn bước code nào của D2; chờ người dùng tự kiểm theo cột "Kiểm tra" (kể cả 2.9 trên điện thoại thật) và xác nhận để sang **D3**. Phần số trên sơ đồ của 2.8 làm ở D3. Docker Desktop đang tắt nên bản localhost:5173 chưa build lại từ 8a16492.
+- D1 đã chốt (17-12-2026): 1.1–1.7, 1.9–1.13 xong; 1.8 làm sau 3.1. Người dùng chưa thử Google Sheet chưa chia sẻ.
 
 ## Nhắc người dùng (đừng quên)
 
