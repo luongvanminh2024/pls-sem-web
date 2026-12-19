@@ -1,6 +1,6 @@
 # Memory: Dev (lập trình) — `dev/`
 
-> Cập nhật lần cuối: 19-12-2026 13:03:46 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
+> Cập nhật lần cuối: 19-12-2026 20:04:24 (giờ Việt Nam, UTC+07:00). Mục lục chung: `../memory.md`.
 
 ## Trạng thái
 
@@ -105,7 +105,8 @@ Kết luận: Vercel chậm khoảng gấp đôi máy bạn nhưng dư sức: tr
 
 ## Bước tiếp theo
 
-- **D2 (19-12-2026)**: code xong hết 2.1–2.13 và hai lượt góp ý (commit cuối 8a16492). Không còn bước code nào của D2; chờ người dùng tự kiểm theo cột "Kiểm tra" (kể cả 2.9 trên điện thoại thật) và xác nhận để sang **D3**. Phần số trên sơ đồ của 2.8 làm ở D3. Docker Desktop đang tắt nên bản localhost:5173 chưa build lại từ 8a16492.
+- **D3 bước 3.1 (19-12-2026, commit f95b1ea)**: xong, chờ người dùng kiểm. Nút ▶ Chạy mở hộp chờ (`features/results/RunDialog.tsx`, vòng theo dõi `runJob.ts`), gửi `POST /api/v1/jobs` với `model` + `upload_id` (hoặc `sample`); Django lưu `jobs/<id>/spec.json`, lúc gửi R mới tạo link tải `prepared.json` (nếu đã lưu sửa) hoặc `data.json`; `job.schema` thêm input kind `table`, R đọc bằng `message_to_table`. Kết quả giữ trong trình duyệt (`plsweb.run.<job id>`, 5 lượt gần nhất), màn `#results/<job id>` (`ResultsScreen.tsx`, sơ đồ `ResultDiagram.tsx`, số đường dẫn tự né vòng tròn nằm trên đường). Sao chép bảng dùng dấu thập phân của ngôn ngữ trình duyệt (vi: dấu phẩy) để dán Excel đúng ô. Số vàng thêm: R² hiệu chỉnh, 17 hệ số tải, số trên sơ đồ, đọc dữ liệu dạng bảng. Chưa thử được chạy trên dữ liệu tải lên qua trình duyệt vì Docker Desktop tắt giữa chừng (đã thử qua API: ra số). Tiếp theo: 1.8, rồi 3.2.
+- D2 đã chốt (19-12-2026, người dùng xác nhận).
 - D1 đã chốt (17-12-2026): 1.1–1.7, 1.9–1.13 xong; 1.8 làm sau 3.1. Người dùng chưa thử Google Sheet chưa chia sẻ.
 
 ## Nhắc người dùng (đừng quên)

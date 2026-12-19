@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 19-12-2026 13:03:46 (giờ Việt Nam, UTC+07:00) (D1 đã chốt; **D2 Vẽ mô hình code xong 2.1–2.13 và đã sửa theo góp ý đầu tiên của người dùng** (gợi ý tên biến ẩn, icon, hộp Chỉnh sửa dữ liệu, giao diện Jade + phông của prototype), commit cuối 8a16492 (thêm góp ý lần 2: thanh điều khiển khung vẽ); **đang chờ người dùng kiểm tra lại D2** trước khi sang D3).
+> Cập nhật lần cuối: 19-12-2026 20:04:24 (giờ Việt Nam, UTC+07:00) (D1, D2 đã chốt; **D3 bước 3.1 Chạy PLS cơ bản code xong**, commit f95b1ea: nút Chạy, màn Kết quả có số trên sơ đồ, thẻ 1 bảng kiểu Excel có nút sao chép; **đang chờ người dùng kiểm 3.1**, sau đó làm 1.8 rồi 3.2).
 
 ## Đang ở đâu
 
@@ -28,7 +28,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: **D1 đã chốt ngày 17-12-2026** (1.1–1.7, 1.9–1.13). Việc còn lại gắn với bước sau: 1.8 (sau 3.1), cảnh báo xoá cột dùng trong biến ẩn (D2), tự áp mã biến cũ (2.7, D5). Chờ người dùng bảo mới làm **D2**, vẫn push thẳng `main`. ⏰ Sau D6: nhắc kiểm D0.16.
+2. Dev: D1, D2 đã chốt. **D3: 3.1 xong (19-12-2026, f95b1ea), chờ người dùng kiểm**; sau 3.1 làm 1.8 rồi 3.2. Vẫn push thẳng `main`. ⏰ Sau D6: nhắc kiểm D0.16.
 3. ⏰ **Bước D0.18 (dời xuống cuối kế hoạch ngày 17-12-2026: sau D8, ngay trước khi chạy thật): nhắc người dùng viết unit test, chuyển từ A1 sang A2** (nhánh riêng + PR) và tạo bộ chạy thật riêng.
 
 ## Cách ghi memory (cho AI)
