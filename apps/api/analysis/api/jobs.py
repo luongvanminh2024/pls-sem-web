@@ -5,22 +5,26 @@ arrive with D1-D3; permissions ("who may see what") with D5-D6.
 """
 
 import uuid
-from typing import Literal
+from typing import Any, Literal
 
 from django.http import HttpRequest
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
-from analysis.services.runner import JobNotFoundError, JobRunner, JobView
+from analysis.services.runner import JobInputError, JobNotFoundError, JobRunner, JobView
+from core.api.errors import ApiProblemError
 
 router = Router(tags=['jobs'])
 
 
 class JobCreateIn(Schema):
-    """What to run."""
+    """What to run: a built-in sample model, or the user's drawing on an upload or a sample."""
 
     analysis: Literal['pls'] = 'pls'
-    sample: Literal['mobi'] = 'mobi'
+    sample: Literal['mobi'] | None = None
+    model: dict[str, Any] | None = None  # model.schema.json "model"; R checks it in full
+    run_settings: dict[str, Any] | None = None
+    upload_id: uuid.UUID | None = None
 
 
 class JobOut(Schema):
@@ -62,7 +66,21 @@ def _call(fn, job_id: uuid.UUID):  # type: ignore[no-untyped-def]
 def create_job(request: HttpRequest, payload: JobCreateIn) -> tuple[int, JobOut]:
     """Record a queued job. The answer comes at once; running is a separate call."""
     runner = JobRunner()
-    job = runner.create_sample_job(payload.sample)
+    if payload.model is None:
+        if payload.sample is None:
+            raise ApiProblemError(422, 'no_data')
+        job = runner.create_sample_job(payload.sample)
+        return 201, _out(runner.view(job))
+    try:
+        job = runner.create_model_job(
+            model=payload.model,
+            run_settings=payload.run_settings,
+            sample=payload.sample,
+            upload_id=payload.upload_id,
+        )
+    except JobInputError as err:
+        status = 404 if err.code == 'upload_not_found' else 422
+        raise ApiProblemError(status, err.code) from err
     return 201, _out(runner.view(job))
 
 

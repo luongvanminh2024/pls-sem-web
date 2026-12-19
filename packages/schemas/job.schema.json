@@ -49,7 +49,7 @@
         },
         "input": {
           "type": "object",
-          "description": "Data to analyse: a short-lived pre-signed download URL (no key needed) or a built-in sample.",
+          "description": "Data to analyse: a short-lived pre-signed download URL (no key needed) of an uploaded file or of a prepared data table (data.json written by R from an upload, edits applied), or a built-in sample.",
           "required": [
             "kind"
           ],
@@ -58,6 +58,7 @@
             "kind": {
               "enum": [
                 "url",
+                "table",
                 "sample"
               ]
             },
@@ -119,6 +120,21 @@
               "then": {
                 "required": [
                   "sample_name"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "table"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "url",
+                  "sha256"
                 ]
               }
             }

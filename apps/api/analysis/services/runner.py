@@ -5,6 +5,7 @@ first, from progress.json in storage; both paths end in the same `_finish`.
 """
 
 import hashlib
+import json
 import logging
 import os
 import uuid
@@ -22,6 +23,7 @@ from analysis.services.job_request import (
     load_sample,
     progress_key,
     result_key,
+    spec_key,
 )
 from analysis.services.jobs import JobService
 from core import container
@@ -32,8 +34,13 @@ from core.ports import (
     ComputeUnavailableError,
     ObjectStorage,
 )
+from datasets.models import Upload
+from datasets.repositories.uploads import UploadRepository
 
 logger = logging.getLogger(__name__)
+
+MAX_MODEL_BYTES = 200_000  # a model JSON this large is not a drawing any more
+DATA_LINK_TTL_S = 3600
 
 # progress.json unchanged this long while dispatched/running = R is gone (JOB_STALE_S to override)
 STALE_AFTER_S = int(os.environ.get('JOB_STALE_S') or 120)
@@ -42,6 +49,14 @@ RESULT_LINK_TTL_S = 600
 
 class JobNotFoundError(Exception):
     """No job with this id."""
+
+
+class JobInputError(Exception):
+    """The job cannot be made: unknown upload, data not ready, model too large."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 @dataclass(frozen=True)
@@ -73,6 +88,70 @@ class JobRunner:
         load_sample(sample)  # fails early on an unknown sample
         return self.jobs.create(analysis='pls', owner_id=owner_id, input_path=f'sample:{sample}')
 
+    def create_model_job(
+        self,
+        *,
+        model: dict[str, Any],
+        run_settings: dict[str, Any] | None,
+        sample: str | None,
+        upload_id: uuid.UUID | None,
+        owner_id: uuid.UUID | None = None,
+    ) -> Job:
+        """A queued job on the user's own drawing (step 3.1), on an upload or a built-in sample.
+
+        The model, settings and data source are kept in storage (spec.json); the data link
+        itself is made fresh at dispatch, so a job waiting in a queue never holds a dead link.
+        """
+        body = json.dumps(model)
+        if len(body) > MAX_MODEL_BYTES:
+            raise JobInputError('model_too_large')
+        if upload_id is not None:
+            source: dict[str, Any] = {'upload_id': str(upload_id)}
+            upload = UploadRepository().get(upload_id)
+            if upload is None:
+                raise JobInputError('upload_not_found')
+            if upload.status != Upload.Status.READY:
+                raise JobInputError('data_not_ready')
+        elif sample:
+            load_sample(sample)
+            source = {'sample': sample}
+        else:
+            raise JobInputError('no_data')
+        job = self.jobs.create(analysis='pls', owner_id=owner_id, input_path='spec')
+        spec = {'model': model, 'run_settings': run_settings or {}, 'source': source}
+        self.storage.write_bytes(
+            spec_key(job.id), json.dumps(spec).encode('utf-8'), 'application/json'
+        )
+        return job
+
+    def _input_of(self, job: Job) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        """Model, run settings and the R input block of a job."""
+        if job.input_path.startswith('sample:'):
+            sample = load_sample(job.input_path.removeprefix('sample:'))
+            return sample['model'], sample['run_settings'], sample['input']
+        spec = self.storage.read_json(spec_key(job.id))
+        if not spec:
+            raise JobInputError('spec_missing')
+        source = spec.get('source') or {}
+        if 'sample' in source:
+            input_spec: dict[str, Any] = {'kind': 'sample', 'sample_name': source['sample']}
+        else:
+            upload = UploadRepository().get(uuid.UUID(str(source.get('upload_id'))))
+            if upload is None or upload.status != Upload.Status.READY:
+                raise JobInputError('data_not_ready')
+            # The edited table when the user saved edits, else the table as read.
+            key, sha = (
+                (upload.prepared_key, upload.prepared_sha256)
+                if upload.prepared_sha256
+                else (upload.data_key, upload.data_sha256)
+            )
+            input_spec = {
+                'kind': 'table',
+                'url': self.storage.presign_get(key, DATA_LINK_TTL_S),
+                'sha256': sha,
+            }
+        return spec['model'], spec.get('run_settings') or {}, input_spec
+
     def _get(self, job_id: uuid.UUID) -> Job:
         job = self.repo.get(job_id)
         if job is None:
@@ -89,12 +168,16 @@ class JobRunner:
         job = self._get(job_id)
         if job.status != job_state.QUEUED:
             return self.view(job)
-        sample = load_sample(job.input_path.removeprefix('sample:'))
+        try:
+            model, run_settings, input_spec = self._input_of(job)
+        except JobInputError as err:
+            self.jobs.move(job.id, job_state.ERROR, error_code=err.code, error_source='api')
+            return self.view(self._get(job_id))
         request = build_job_request(
             job,
-            model=sample['model'],
-            run_settings=sample['run_settings'],
-            input_spec=sample['input'],
+            model=model,
+            run_settings=run_settings,
+            input_spec=input_spec,
             storage=self.storage,
         )
 

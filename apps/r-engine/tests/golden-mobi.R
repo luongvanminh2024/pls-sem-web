@@ -2,7 +2,10 @@
 # because a wrong number is the hardest bug to notice). Base R only: no extra package.
 # Checks:
 #   1. the 9 path coefficients equal the reviewed values below (checked by hand in D0.6);
-#   2. path coefficients and R² equal a plain seminr run of the same model (scripts/reference-mobi.R).
+#   2. path coefficients and R² equal a plain seminr run of the same model (scripts/reference-mobi.R);
+#   3. (step 3.1) adjusted R², the 17 outer loadings and the diagram numbers equal plain seminr, a
+#      few loadings equal reviewed values, and a job reading the data as a prepared table (input
+#      kind "table", what the web app sends for an upload) gives the same numbers.
 # Run from apps/r-engine with the repo mounted, e.g.
 #   docker run --rm -v "<repo>:/repo" -w /repo/apps/r-engine --entrypoint Rscript plsweb-r-engine tests/golden-mobi.R
 # Exits 1 on the first mismatch.
@@ -64,6 +67,53 @@ for (r in r2) {
   check(isTRUE(abs(as.numeric(r[[2]]) - ref$rSquared["Rsq", construct]) < 1e-10),
     paste("R squared same as plain seminr:", construct))
 }
+
+for (r in r2) {
+  construct <- as.character(r[[1]])
+  check(isTRUE(abs(as.numeric(r[[3]]) - ref$rSquared["AdjRsq", construct]) < 1e-10),
+    paste("adjusted R squared same as plain seminr:", construct))
+}
+
+# Step 3.1: outer loadings (tab 1 table and the numbers on the measurement arrows).
+golden_loadings <- c(IMAG1 = 0.745287, IMAG2 = 0.598907, CUEX1 = 0.764122, CUSL2 = 0.202050, CUSCO = 1)
+loads <- block("loadings")$rows
+check(length(loads) == 17L, "engine returns the 17 mobi loadings")
+overlay <- block("overlay")
+for (r in loads) {
+  item <- as.character(r[[1]])
+  construct <- as.character(r[[2]])
+  v <- as.numeric(r[[3]])
+  check(isTRUE(abs(v - ref$outer_loadings[item, construct]) < 1e-10),
+    paste("loading same as plain seminr:", item))
+  check(isTRUE(abs(overlay$indicators[[construct]][[item]]$estimate - v) < 1e-12),
+    paste("diagram loading same as table:", item))
+  if (item %in% names(golden_loadings)) {
+    check(isTRUE(abs(v - golden_loadings[[item]]) < 1e-5),
+      sprintf("%-30s %.6f (golden %.6f)", paste("loading", item), v, golden_loadings[[item]]))
+  }
+}
+flags <- vapply(block("loadings")$highlights, function(h) paste(h$row, h$level), character(1))
+check(identical(sort(flags), sort(c("1 warn", "2 warn", "6 warn", "7 warn", "15 bad"))),
+  "loadings < 0.708 flagged warn, < 0.40 flagged bad")
+for (p in doc$model$paths) {
+  check(isTRUE(abs(overlay$paths[[p$id]]$estimate - ref$path_coef[p$from, p$to]) < 1e-10),
+    paste("diagram path same as plain seminr:", p$id))
+}
+
+# Step 3.1: the same job with the data as a prepared table (data.json of an upload).
+msg_text <- to_json_text(table_to_message(data_env$mobi))
+msg_file <- tempfile(fileext = ".json")
+writeBin(charToRaw(enc2utf8(msg_text)), msg_file)
+tbl <- read_input(list(kind = "table", url = paste0("file://", msg_file), sha256 = sha256_hex(msg_text)))
+via_table <- run_analysis("pls", doc$model, tbl, doc$run_settings)
+tbl_paths <- Filter(function(b) identical(b$id, "path_coefficients"), via_table$blocks)[[1]]$rows
+check(isTRUE(all.equal(
+  vapply(tbl_paths, function(r) as.numeric(r[[2]]), numeric(1)),
+  unname(engine), tolerance = 1e-12
+)), "prepared-table input gives the same path coefficients")
+bad_sha <- tryCatch(read_input(list(kind = "table", url = paste0("file://", msg_file), sha256 = strrep("0", 64))),
+  plsweb_error = function(e) "rejected", error = function(e) conditionMessage(e))
+check(identical(bad_sha, "rejected"), "prepared-table input with a wrong checksum is rejected")
 
 if (length(failures)) {
   cat(length(failures), "check(s) failed\n")

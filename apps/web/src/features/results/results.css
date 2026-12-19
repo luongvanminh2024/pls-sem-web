@@ -1,0 +1,340 @@
+/* M4 results screen and the run dialog, from design/prototype-creative (styles.css +
+   creative.css: .diagram-card, .legend, .tabs, .xl-wrap, table.data.xl, .rout, .note).
+   🔒 Diagram lock: the diagram reuses the editor's `.pls-canvas svg …` rules (editor.css); the
+   number labels below are the prototype's `svg .elabel / .llabel / .interaction` rules. */
+
+.results-screen {
+  --construct-fill: #1e90ff;
+  --construct-stroke: #0b5cc2;
+  --indicator-fill: #ffff00;
+  --path: #1a1a1a;
+  --moderator: #2f5d5d;
+  --diagram-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 20px 60px;
+}
+
+.results-bar {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.results-name {
+  font-family: var(--display);
+  font-size: 18px;
+}
+
+/* ---------- diagram ---------- */
+.diagram-card {
+  position: relative;
+  height: 460px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+}
+.results-diagram .results-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.results-diagram svg .construct,
+.results-diagram svg .construct text.name {
+  cursor: default;
+}
+.results-diagram svg .elabel text {
+  font: 400 13px var(--font);
+  fill: #1a1a1a;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.results-diagram svg .llabel text {
+  font: 400 10.5px var(--font);
+  fill: #1a1a1a;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+}
+.results-diagram svg .interaction rect {
+  fill: var(--moderator);
+}
+.results-diagram svg .interaction text {
+  font: 400 13px var(--font);
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 10px;
+}
+.legend .sw {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: -2px;
+  border: 1px solid rgb(0 0 0 / 8%);
+}
+.legend .sw-blue {
+  background: var(--construct-fill);
+  border-radius: 50%;
+}
+.legend .sw-red {
+  background: var(--error-soft);
+}
+.legend .sw-amber {
+  background: var(--warning-soft);
+}
+
+/* ---------- tabs ---------- */
+.results-tabs-card {
+  margin-top: 16px;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  padding: 0 10px;
+}
+.tab {
+  border: 0;
+  background: none;
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 550;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.tab:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.tab.on {
+  color: var(--sky-deep);
+  border-bottom-color: var(--sky);
+}
+.tab .n {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  background: var(--surface-sunken);
+  margin-right: 6px;
+}
+.tab.on .n {
+  background: var(--sky);
+  color: var(--on-sky);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 2px;
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* ---------- Excel-style tables ---------- */
+.xl-block {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.xl-head {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.xl-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.results-screen .icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.results-screen .icon-btn:hover {
+  border-color: var(--sky);
+}
+.xl-wrap {
+  overflow-x: auto;
+}
+table.data.xl {
+  width: auto;
+  min-width: 280px;
+  border-collapse: collapse;
+  border: 1px solid #8ea9c1;
+}
+table.data.xl th,
+table.data.xl td {
+  border: 1px solid #bfbfbf;
+  padding: 5px 10px;
+}
+table.data.xl th {
+  background: #217346;
+  color: #fff;
+  font-weight: 600;
+  border-color: #1a5c38;
+  position: static;
+}
+table.data.xl tbody tr:nth-child(even) td {
+  background: #f7fbf8;
+}
+table.data.xl tr:hover td {
+  background: #eaf4ee;
+}
+table.data.xl td {
+  color: #1a1a1a;
+  background: #fff;
+}
+table.data td.flag-red {
+  background: var(--error-soft) !important;
+  color: var(--error);
+  font-weight: 650;
+}
+table.data td.flag-amber {
+  background: var(--warning-soft) !important;
+  color: var(--warning);
+  font-weight: 650;
+}
+table.data td.flag-green {
+  color: var(--success);
+  font-weight: 600;
+}
+.note {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  border-left: 3px solid var(--border-strong);
+  padding: 4px 10px;
+  margin-top: 12px;
+}
+
+/* ---------- raw R output ---------- */
+.rout {
+  margin-top: 16px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: 1px solid #0b0f14;
+}
+.rout-head {
+  background: #1f2731;
+  color: #c7d1dc;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.rout-head code {
+  font: 12px var(--mono);
+  color: #8fa3b8;
+}
+.rout-head button:not(.icon-btn) {
+  background: #2c3642;
+  color: #e6edf3;
+  border: 1px solid #3a4654;
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.results-screen .rout-head .icon-btn.dark {
+  background: transparent;
+  color: #c7d1dc;
+  border-color: #3a4654;
+}
+.rout pre {
+  margin: 0;
+  background: #0d1117;
+  color: #e6edf3;
+  font: 12.5px/1.55 var(--mono);
+  padding: 14px;
+  overflow: auto;
+  max-height: 320px;
+  font-variant-ligatures: none;
+}
+.rout.collapsed pre {
+  display: none;
+}
+
+/* ---------- run dialog ---------- */
+.run-modal .row {
+  gap: 10px;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 2px solid var(--primary-soft);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.progress {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.progress > div {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+.run-error {
+  color: var(--error);
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+  .progress > div {
+    transition: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .results-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .diagram-card {
+    height: 380px;
+  }
+  .results-screen {
+    padding: 12px 10px 40px;
+  }
+}

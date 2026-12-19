@@ -16,6 +16,13 @@ const sampleJob: JobCreateIn = { analysis: 'pls', sample: 'mobi' }
 export const createSampleJob = () =>
   apiFetch<Job>('/api/v1/jobs', { method: 'POST', body: JSON.stringify(sampleJob) })
 
+/** A job on the user's own drawing (step 3.1): the model plus an upload id or the sample name. */
+export const createModelJob = (body: Omit<JobCreateIn, 'analysis'>) =>
+  apiFetch<Job>('/api/v1/jobs', {
+    method: 'POST',
+    body: JSON.stringify({ analysis: 'pls', ...body }),
+  })
+
 export const runJob = (id: string) => apiFetch<Job>(`/api/v1/jobs/${id}/run`, { method: 'POST' })
 
 export const getJob = (id: string) => apiFetch<Job>(`/api/v1/jobs/${id}`)

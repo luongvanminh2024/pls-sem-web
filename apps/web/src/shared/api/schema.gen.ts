@@ -333,7 +333,7 @@ export interface components {
         };
         /**
          * JobCreateIn
-         * @description What to run.
+         * @description What to run: a built-in sample model, or the user's drawing on an upload or a sample.
          */
         JobCreateIn: {
             /**
@@ -342,12 +342,18 @@ export interface components {
              * @constant
              */
             analysis: "pls";
-            /**
-             * Sample
-             * @default mobi
-             * @constant
-             */
-            sample: "mobi";
+            /** Model */
+            model?: {
+                [key: string]: unknown;
+            } | null;
+            /** Run Settings */
+            run_settings?: {
+                [key: string]: unknown;
+            } | null;
+            /** Sample */
+            sample?: "mobi" | null;
+            /** Upload Id */
+            upload_id?: string | null;
         };
         /**
          * JobOut

@@ -25,6 +25,11 @@ def progress_key(job_id: object) -> str:
     return f'jobs/{job_id}/progress.json'
 
 
+def spec_key(job_id: object) -> str:
+    """Storage key of what a model job runs on (model, run settings, data source)."""
+    return f'jobs/{job_id}/spec.json'
+
+
 def result_key(job_id: object) -> str:
     """Storage key of a job's result.json."""
     return f'jobs/{job_id}/result.json'

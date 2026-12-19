@@ -41,7 +41,8 @@ to_json_text <- function(x) {
   as.character(jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA, null = "null", na = "null"))
 }
 
-#' Load the input data of a job_request as a data.frame.
+#' Load the input data of a job_request as a data.frame: a built-in sample, a prepared
+#' data table (kind "table") or an uploaded file (kind "url").
 read_input <- function(input) {
   if (identical(input$kind, "sample")) {
     env <- new.env()
@@ -50,6 +51,10 @@ read_input <- function(input) {
       plsweb_abort("unknown_sample", sprintf("Unknown sample '%s'", input$sample_name), list(name = input$sample_name))
     }
     return(get(input$sample_name, envir = env))
+  }
+  if (identical(input$kind, "table")) {
+    # Prepared data table of an upload (data.json written by R; edits applied, empty cells filled).
+    return(message_to_table(fetch_table_message(input$url, input$sha256))$df)
   }
   path <- download_input(input$url, input$file_format %||% "")
   on.exit(unlink(path), add = TRUE)

@@ -2,7 +2,9 @@
 // (one click = one link, double click = stays on until Esc), empty construct, higher-order
 // construct, model check and Run.
 import { useReactFlow } from '@xyflow/react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { RunDialog } from '../results/RunDialog'
 import { addConstruct, addHigherOrder, freeName, parseSel, validate, type Issue } from './actions'
 import { ModelFileButtons, type OpenReport } from './ModelFile'
 import type { EditorSource } from './source'
@@ -34,6 +36,7 @@ export function Toolbar({
   const mode = useEditor((s) => s.mode)
   const sticky = useEditor((s) => s.sticky)
   const { screenToFlowPosition } = useReactFlow()
+  const [running, setRunning] = useState(false)
 
   const tool = (m: Exclude<Mode, null>) => ({
     className: `btn sm${mode === m ? ' primary' : ''}${mode === m && sticky ? ' sticky' : ''}`,
@@ -168,11 +171,21 @@ export function Toolbar({
         type="button"
         className="btn primary btn-run"
         onClick={() => {
-          if (check()) useEditor.getState().say(t('editor.runLater'))
+          if (check()) setRunning(true)
         }}
       >
         {t('editor.run')}
       </button>
+      {running && (
+        <RunDialog
+          doc={useEditor.getState().doc}
+          dataKey={source.key}
+          name={name}
+          onClose={() => {
+            setRunning(false)
+          }}
+        />
+      )}
     </div>
   )
 }

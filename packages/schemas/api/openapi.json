@@ -209,7 +209,7 @@
         "type": "object"
       },
       "JobCreateIn": {
-        "description": "What to run.",
+        "description": "What to run: a built-in sample model, or the user's drawing on an upload or a sample.",
         "properties": {
           "analysis": {
             "const": "pls",
@@ -217,11 +217,53 @@
             "title": "Analysis",
             "type": "string"
           },
+          "model": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "run_settings": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Settings"
+          },
           "sample": {
-            "const": "mobi",
-            "default": "mobi",
-            "title": "Sample",
-            "type": "string"
+            "anyOf": [
+              {
+                "const": "mobi",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample"
+          },
+          "upload_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id"
           }
         },
         "title": "JobCreateIn",

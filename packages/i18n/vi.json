@@ -752,7 +752,6 @@
   "val.empty": "Chưa có biến ẩn nào: kéo cột từ danh sách bên trái vào khung vẽ.",
   "val.noPath": "Chưa có đường dẫn nào giữa các biến ẩn: bấm \"↗ Nối đường dẫn\".",
   "val.hocDims": "Biến bậc cao \"{c}\" cần ít nhất 2 biến ẩn con.",
-  "editor.runLater": "Mô hình hợp lệ. Phần chạy phân tích đang được làm, sẽ có ở giai đoạn sau.",
   "editor.open": "Mở file",
   "editor.modelName": "Tên mô hình",
   "file.notPlsweb": "File này không phải mô hình .plsweb.",
@@ -794,5 +793,19 @@
   "editor.help_k2": "Thoát công cụ đang dùng, bỏ chọn",
   "editor.help_k3": "Hoàn tác",
   "editor.help_k4": "Làm lại",
-  "editor.help_k5": "Chọn thêm vòng tròn hoặc ô vàng"
+  "editor.help_k5": "Chọn thêm vòng tròn hoặc ô vàng",
+  "run.sending": "Đang gửi mô hình cho máy tính toán…",
+  "run.sendingSub": "Mô hình và dữ liệu đã được gửi đi, đang chờ đến lượt tính.",
+  "run.busy": "Máy tính toán đang bận, đang chờ lượt…",
+  "run.resending": "Máy tính toán vừa khởi động lại, đang gửi lại…",
+  "run.basic": "Đang chạy PLS…",
+  "run.basicSub": "Đang ước lượng hệ số đường dẫn, hệ số tải và R².",
+  "run.failed": "Chạy không thành công (mã lỗi: {code}). Hãy đóng hộp này, kiểm tra lại mô hình rồi bấm Chạy.",
+  "results.gone": "Không tìm thấy kết quả của lượt chạy này trong trình duyệt. Hãy mở lại mô hình và bấm Chạy.",
+  "results.home": "Về trang chủ",
+  "results.engine": "seminr {v} · {d}",
+  "results.tabLater": "Sẽ có ở bước sau",
+  "legend.coef": "= số trên mũi tên (hệ số đường dẫn, hệ số tải)",
+  "rout.copy": "Sao chép kết quả R",
+  "rout.enlarge": "Phóng to kết quả R"
 }

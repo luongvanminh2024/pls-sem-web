@@ -752,7 +752,6 @@
   "val.empty": "No constructs yet: drag columns from the list on the left onto the canvas.",
   "val.noPath": "No paths between constructs yet: press \"↗ Connect\".",
   "val.hocDims": "Higher-order construct \"{c}\" needs at least 2 lower-order constructs.",
-  "editor.runLater": "The model is valid. Running the analysis is being built and comes in a later stage.",
   "editor.open": "Open file",
   "editor.modelName": "Model name",
   "file.notPlsweb": "This file is not a .plsweb model.",
@@ -794,5 +793,19 @@
   "editor.help_k2": "Leave the current tool, clear the selection",
   "editor.help_k3": "Undo",
   "editor.help_k4": "Redo",
-  "editor.help_k5": "Add circles or yellow boxes to the selection"
+  "editor.help_k5": "Add circles or yellow boxes to the selection",
+  "run.sending": "Sending the model to the engine…",
+  "run.sendingSub": "The model and data are on their way; waiting for a turn.",
+  "run.busy": "The engine is busy, waiting for a turn…",
+  "run.resending": "The engine just restarted, sending again…",
+  "run.basic": "Running PLS…",
+  "run.basicSub": "Estimating path coefficients, loadings and R².",
+  "run.failed": "The run failed (error code: {code}). Close this box, check the model and press Run again.",
+  "results.gone": "The results of this run are not in this browser. Open the model again and press Run.",
+  "results.home": "Back to home",
+  "results.engine": "seminr {v} · {d}",
+  "results.tabLater": "Coming in a later step",
+  "legend.coef": "= number on an arrow (path coefficient, loading)",
+  "rout.copy": "Copy the R output",
+  "rout.enlarge": "Enlarge the R output"
 }
