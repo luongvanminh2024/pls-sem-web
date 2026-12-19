@@ -25,6 +25,11 @@
   font-size: 18px;
 }
 
+.results-stale {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
 /* ---------- diagram ---------- */
 .diagram-card {
   position: relative;

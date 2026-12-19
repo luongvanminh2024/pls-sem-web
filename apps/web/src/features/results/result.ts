@@ -1,6 +1,7 @@
 // The result document R writes (packages/schemas/result.schema.json), the parts the results
 // screen reads, and the runs kept in the browser so a reload of #results/<job id> still has the
 // drawing the numbers belong to.
+import type { Edits } from '../../shared/api/uploads'
 import type { Doc } from '../editor/model'
 
 export interface Column {
@@ -83,7 +84,16 @@ export interface SavedRun {
   doc: Doc
   result: ResultDoc
   at: number
+  /** The data edits the run used (dataStamp), to tell when the data changed since (step 1.8). */
+  data?: string
 }
+
+/** What the numbers depend on in the saved edits: the operations, not which columns are hidden. */
+export const dataStamp = (edits: Edits) => JSON.stringify(edits.ops)
+
+/** The run's data was edited since: its numbers are out of date ("needs a re-run"). */
+export const isStale = (run: SavedRun, edits: Edits) =>
+  run.data !== undefined && run.data !== dataStamp(edits)
 
 const PREFIX = 'plsweb.run.'
 const memory = new Map<string, SavedRun>()
@@ -106,6 +116,24 @@ export function saveRun(run: SavedRun) {
   } catch {
     // Storage full or blocked: the results screen still gets the run from memory.
   }
+}
+
+/** Newest run made from this upload (or the sample), from this browser. */
+export function lastRunOf(key: string): SavedRun | null {
+  let best: SavedRun | null = null
+  const consider = (r: SavedRun | null) => {
+    if (r && r.key === key && (!best || r.at > best.at)) best = r
+  }
+  for (const r of memory.values()) consider(r)
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith(PREFIX)) continue
+      consider(JSON.parse(localStorage.getItem(k) ?? 'null') as SavedRun | null)
+    }
+  } catch {
+    // Storage blocked: memory only.
+  }
+  return best
 }
 
 export function loadRun(jobId: string): SavedRun | null {

@@ -2,9 +2,10 @@
 // properties on the right. Opened as #editor/<upload id> or #editor/mobi for the sample.
 import { ReactFlowProvider } from '@xyflow/react'
 import '@xyflow/react/dist/base.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { saveEdits } from '../../shared/api/uploads'
+import { isStale, lastRunOf, type SavedRun } from '../results/result'
 import { DataEditor } from '../upload/DataEditor'
 import { errorOf, shownEdits, whileWaking } from '../upload/useUpload'
 import { deleteSelection, renameColumns, type Issue } from './actions'
@@ -114,6 +115,19 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
   const pending = useEditor((s) => s.pending)
   const sticky = useEditor((s) => s.sticky)
   const [issues, setIssues] = useState<Issue[] | null>(null)
+  // Step 1.8: the last run used data that has been edited since.
+  const last = lastRunOf(source.key)
+  const stale = last !== null && isStale(last, source.edits)
+  const firstEdits = useRef(true)
+  useEffect(() => {
+    if (firstEdits.current) {
+      firstEdits.current = false
+      return
+    }
+    if (stale) useEditor.getState().say(t('props.rerun'))
+    // Only when the saved edits change (after a save in the data editor or the column panel).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source.edits])
 
   // Keyboard: Delete removes the selection, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo,
   // Esc turns a tool off and clears the selection. Ignored while typing in a box or in a dialog.
@@ -252,6 +266,7 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
           />
           {(shownNotice ?? hint) && <div className="canvas-hint">{shownNotice ?? hint}</div>}
           {issues && <Issues issues={issues} />}
+          {!issues && !opened && stale && <StaleNote run={last} />}
           {!issues && opened && (
             <OpenNote
               report={opened}
@@ -300,6 +315,25 @@ function Editor({ source, reload }: { source: EditorSource; reload: () => Promis
         </aside>
       </div>
     </section>
+  )
+}
+
+/** "The data changed after the last run": the old results need a re-run (step 1.8). */
+function StaleNote({ run }: { run: SavedRun }) {
+  const { t } = useTranslation()
+  return (
+    <div className="issues">
+      <div className="alert warn" role="status">
+        <span className="ico">⚠</span>
+        <div className="stack-tight">
+          <b>{t('stale.title')}</b>
+          <div className="small">{t('stale.editor')}</div>
+          <a className="small" href={`#results/${run.jobId}`}>
+            {t('stale.old')}
+          </a>
+        </div>
+      </div>
+    </div>
   )
 }
 

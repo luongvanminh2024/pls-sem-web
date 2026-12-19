@@ -807,5 +807,10 @@
   "results.tabLater": "Coming in a later step",
   "legend.coef": "= number on an arrow (path coefficient, loading)",
   "rout.copy": "Copy the R output",
-  "rout.enlarge": "Enlarge the R output"
+  "rout.enlarge": "Enlarge the R output",
+  "editor.rerun": "▶ Run again",
+  "stale.title": "Old results need a re-run",
+  "stale.editor": "The data was edited after the last run. Press ▶ Run again to update the results.",
+  "stale.old": "See the old results",
+  "stale.results": "The numbers below come from the data before it was edited. Press Run again to use the new data."
 }

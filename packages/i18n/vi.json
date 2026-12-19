@@ -807,5 +807,10 @@
   "results.tabLater": "Sẽ có ở bước sau",
   "legend.coef": "= số trên mũi tên (hệ số đường dẫn, hệ số tải)",
   "rout.copy": "Sao chép kết quả R",
-  "rout.enlarge": "Phóng to kết quả R"
+  "rout.enlarge": "Phóng to kết quả R",
+  "editor.rerun": "▶ Chạy lại",
+  "stale.title": "Kết quả cũ cần chạy lại",
+  "stale.editor": "Dữ liệu đã được sửa sau lần chạy gần nhất. Bấm ▶ Chạy lại để cập nhật kết quả.",
+  "stale.old": "Xem kết quả cũ",
+  "stale.results": "Các số dưới đây tính từ dữ liệu trước khi sửa. Bấm Chạy lại để tính với dữ liệu mới."
 }

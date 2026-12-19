@@ -1,14 +1,20 @@
 // M4 results screen (prototype #results): back to the editor, the model with R's numbers on it,
 // then the result tabs. Step 3.1 fills tab 1 (basic PLS): Excel-style tables, each with a copy
 // button whose text pastes cell by cell into Excel, and the raw R output.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckIcon, CopyIcon, ExpandIcon } from '../../shared/ui/icons'
 import { CodeZoom } from '../../shared/ui/CodeZoom'
+import { getUpload, type Edits } from '../../shared/api/uploads'
+import { SAMPLE_ID } from '../editor/source'
+import { editsOf } from '../upload/useUpload'
 import { ResultDiagram } from './ResultDiagram'
+import { RunDialog } from './RunDialog'
 import {
   TABS,
+  dataStamp,
   fmt,
+  isStale,
   loadRun,
   overlayOf,
   type Block,
@@ -38,6 +44,8 @@ export function ResultsScreen({ jobId }: { jobId: string }) {
   const { t } = useTranslation()
   const run = loadRun(jobId)
   const [tab, setTab] = useState('basic')
+  const [rerun, setRerun] = useState(false)
+  const current = useCurrentEdits(run?.key)
 
   if (!run) {
     return (
@@ -73,6 +81,37 @@ export function ResultsScreen({ jobId }: { jobId: string }) {
           })}
         </span>
       </div>
+
+      {current && isStale(run, current) && (
+        <div className="alert warn results-stale" role="status">
+          <span className="ico">⚠</span>
+          <div className="stack-tight">
+            <b>{t('stale.title')}</b>
+            <div className="small">{t('stale.results')}</div>
+          </div>
+          <span className="spacer" />
+          <button
+            type="button"
+            className="btn sm primary"
+            onClick={() => {
+              setRerun(true)
+            }}
+          >
+            {t('editor.rerun')}
+          </button>
+        </div>
+      )}
+      {rerun && current && (
+        <RunDialog
+          doc={run.doc}
+          dataKey={run.key}
+          name={run.name}
+          data={dataStamp(current)}
+          onClose={() => {
+            setRerun(false)
+          }}
+        />
+      )}
 
       <div className="card diagram-card">
         <div className="pls-canvas results-diagram">
@@ -123,6 +162,24 @@ export function ResultsScreen({ jobId }: { jobId: string }) {
       </div>
     </main>
   )
+}
+
+/** The upload's saved edits now (null for the sample, or until loaded), to spot a stale run. */
+function useCurrentEdits(key: string | undefined): Edits | null {
+  const [edits, setEdits] = useState<Edits | null>(null)
+  useEffect(() => {
+    if (!key || key === SAMPLE_ID) return
+    let live = true
+    getUpload(key)
+      .then((u) => {
+        if (live) setEdits(editsOf(u))
+      })
+      .catch(() => undefined) // no notice when the upload cannot be read; the numbers still show
+    return () => {
+      live = false
+    }
+  }, [key])
+  return edits
 }
 
 /** Tab 1 in the prototype's layout: paths on top, then loadings beside R². */

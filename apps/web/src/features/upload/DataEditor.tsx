@@ -5,6 +5,7 @@
 // them and recomputes the column means used for empty cells.
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { lastRunOf } from '../results/result'
 import { RedoIcon, UndoIcon } from '../../shared/ui/icons'
 import type { EditOp, Edits } from '../../shared/api/uploads'
 import {
@@ -46,6 +47,8 @@ interface Editing {
 export function DataEditor({ ready, initial, onClose, onSave }: Props) {
   const { t, i18n } = useTranslation()
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 4 })
+  // A model already ran on this data: saving makes those results out of date (step 1.8).
+  const hasRun = lastRunOf(ready.upload.upload_id) !== null
   const [ops, setOps] = useState<EditOp[]>(initial.ops)
   const [hidden, setHidden] = useState<string[]>(initial.hidden)
   const [undo, setUndo] = useState<EditOp[][]>([])
@@ -248,6 +251,12 @@ export function DataEditor({ ready, initial, onClose, onSave }: Props) {
         </div>
         <div className="modal-body stack">
           <p className="muted small">{t('edit.sub', { n: grid.rowIds.length })}</p>
+          {hasRun && (
+            <div className="alert warn">
+              <span className="ico">⚠</span>
+              <div>{t('edit.rerun')}</div>
+            </div>
+          )}
           <div className="row wrap ed-tools">
             <button type="button" className="btn sm" onClick={addRow} disabled={busy}>
               {t('edit.add')}

@@ -5,6 +5,7 @@ import { useReactFlow } from '@xyflow/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RunDialog } from '../results/RunDialog'
+import { dataStamp, isStale, lastRunOf } from '../results/result'
 import { addConstruct, addHigherOrder, freeName, parseSel, validate, type Issue } from './actions'
 import { ModelFileButtons, type OpenReport } from './ModelFile'
 import type { EditorSource } from './source'
@@ -37,6 +38,8 @@ export function Toolbar({
   const sticky = useEditor((s) => s.sticky)
   const { screenToFlowPosition } = useReactFlow()
   const [running, setRunning] = useState(false)
+  const last = lastRunOf(source.key)
+  const stale = last !== null && isStale(last, source.edits)
 
   const tool = (m: Exclude<Mode, null>) => ({
     className: `btn sm${mode === m ? ' primary' : ''}${mode === m && sticky ? ' sticky' : ''}`,
@@ -174,13 +177,14 @@ export function Toolbar({
           if (check()) setRunning(true)
         }}
       >
-        {t('editor.run')}
+        {t(stale ? 'editor.rerun' : 'editor.run')}
       </button>
       {running && (
         <RunDialog
           doc={useEditor.getState().doc}
           dataKey={source.key}
           name={name}
+          data={dataStamp(source.edits)}
           onClose={() => {
             setRunning(false)
           }}

@@ -15,12 +15,15 @@ export function RunDialog({
   doc,
   dataKey,
   name,
+  data,
   onClose,
 }: {
   doc: Doc
   /** Upload id, or "mobi" for the sample. */
   dataKey: string
   name: string
+  /** dataStamp of the data edits this run uses. */
+  data: string
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -47,6 +50,7 @@ export function RunDialog({
           doc: snapshot,
           result: done.result,
           at: Date.now(),
+          data,
         })
         window.location.hash = `#results/${done.job.job_id}`
       })
