@@ -2,7 +2,7 @@
 
 > File này là **mục lục trạng thái** của cả dự án. AI đọc file này trước, rồi mở `memory.md` của giai đoạn đang làm.
 > Giữ ngắn. Mỗi khi xong một việc, sửa dòng "Đang ở đâu" và "Bước tiếp theo", ghi ngày.
-> Cập nhật lần cuối: 19-12-2026 20:04:24 (giờ Việt Nam, UTC+07:00) (D1, D2 đã chốt; **D3 bước 3.1 Chạy PLS cơ bản code xong**, commit f95b1ea: nút Chạy, màn Kết quả có số trên sơ đồ, thẻ 1 bảng kiểu Excel có nút sao chép; **đang chờ người dùng kiểm 3.1**, sau đó làm 1.8 rồi 3.2).
+> Cập nhật lần cuối: 19-12-2026 20:43:39 (giờ Việt Nam, UTC+07:00) (D1, D2 đã chốt; **D3 bước 3.1 xong** (f95b1ea) và **bước 1.8 xong** (7a0ace6: sửa dữ liệu thì kết quả cũ báo "cần chạy lại", có nút Chạy lại); **đang chờ người dùng kiểm 3.1 + 1.8**, sau đó làm 3.2).
 
 ## Đang ở đâu
 
@@ -28,7 +28,7 @@
 ## Bước tiếp theo
 
 1. Chốt nốt phần Design (xem `design/memory.md`, mục "Còn mở").
-2. Dev: D1, D2 đã chốt. **D3: 3.1 xong (19-12-2026, f95b1ea), chờ người dùng kiểm**; sau 3.1 làm 1.8 rồi 3.2. Vẫn push thẳng `main`. ⏰ Sau D6: nhắc kiểm D0.16.
+2. Dev: D1, D2 đã chốt. **D3: 3.1 xong (f95b1ea), 1.8 xong (7a0ace6), chờ người dùng kiểm**; tiếp theo 3.2. Vẫn push thẳng `main`. ⏰ Sau D6: nhắc kiểm D0.16.
 3. ⏰ **Bước D0.18 (dời xuống cuối kế hoạch ngày 17-12-2026: sau D8, ngay trước khi chạy thật): nhắc người dùng viết unit test, chuyển từ A1 sang A2** (nhánh riêng + PR) và tạo bộ chạy thật riêng.
 
 ## Cách ghi memory (cho AI)
